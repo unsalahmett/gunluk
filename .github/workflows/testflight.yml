@@ -39,6 +39,10 @@ jobs:
       # Sertifika, profil ve build numarası EAS'tan gelir; Supabase değişkenleri
       # EAS'taki production ortamından okunur. Derleme bu makinede yapılır.
       - name: iOS build (yerel)
+        env:
+          # Intel makinede xcodebuild -showBuildSettings yavaş; fastlane'in varsayılan 3 sn'si yetmiyor.
+          FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "180"
+          FASTLANE_XCODEBUILD_SETTINGS_RETRIES: "6"
         run: eas build --local --platform ios --profile testflight --non-interactive --output "$RUNNER_TEMP/app.ipa"
 
       - name: App Store Connect'e yükle
@@ -51,3 +55,12 @@ jobs:
           printf '%s' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
           xcrun altool --upload-app --type ios --file "$RUNNER_TEMP/app.ipa" \
             --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+
+      # Kırılırsa Xcode'un ayrıntılı log'u Actions sayfasında indirilebilir olsun.
+      - name: Xcode log'ları
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcode-logs
+          path: ~/Library/Logs/gym/
+          if-no-files-found: ignore
