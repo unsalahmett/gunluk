@@ -21,6 +21,7 @@
     "testflight": {
       "distribution": "store",
       "environment": "production",
+      "channel": "testflight",
       "autoIncrement": true
     }
   },

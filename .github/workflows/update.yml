@@ -1,0 +1,40 @@
+# Yalnız Ahmet'in fork'unda: testflight dalına her push'ta JS'i EAS Update ile gönderir.
+# PO'lar uygulamayı açınca yeni hali gelir; build ve TestFlight beklenmez.
+name: EAS Update
+
+on:
+  push:
+    branches: [testflight]
+  workflow_dispatch:
+
+concurrency:
+  group: eas-update
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Bağımlılıklar
+        working-directory: .
+        run: npm ci
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      # Supabase değişkenleri EAS'taki production ortamından gelir (build'le aynı).
+      - name: eas update
+        run: eas update --channel testflight --environment production --platform ios --auto --non-interactive
