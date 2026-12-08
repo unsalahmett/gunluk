@@ -13,8 +13,9 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-latest
-    timeout-minutes: 60
+    # macOS arm64 kuyruğu kapasite yüzünden iptal ediyordu; Intel havuzu ayrı.
+    runs-on: macos-26-intel
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: apps/mobile
