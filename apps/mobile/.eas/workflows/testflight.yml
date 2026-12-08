@@ -1,0 +1,21 @@
+# Push tetiği kapalı: otomatik akış artık .github/workflows/testflight.yml'de (GitHub Actions).
+# Gerekirse elle: npx eas-cli@latest workflow:run .eas/workflows/testflight.yml
+name: TestFlight (EAS, elle)
+
+jobs:
+  build_ios:
+    name: iOS build
+    type: build
+    params:
+      platform: ios
+      profile: testflight
+
+  testflight:
+    name: TestFlight'a gönder
+    needs: [build_ios]
+    type: testflight
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: testflight
+      internal_groups:
+        - PO
