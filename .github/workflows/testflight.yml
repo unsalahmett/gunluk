@@ -1,58 +1,32 @@
-# Yalnız Ahmet'in fork'unda: testflight dalına native değişiklikle push -> GitHub'ın macOS
-# makinesinde Expo prebuild + fastlane ile iOS build (EAS kuyruğu yok) -> TestFlight.
+# Yalnız Ahmet'in fork'unda: native dosya değişince EAS'ta (bulutta) iOS build başlatır,
+# build bitince EAS kendisi TestFlight'a gönderir (--auto-submit). İmza ve sertifikaları EAS yönetir.
+# Bu iş build'i sıraya koyup biter; bekleme EAS'ta olur, GitHub dakikası harcanmaz.
 # Yalnız JS değiştiyse build alınmaz; update.yml EAS Update ile gönderir.
 name: TestFlight
-# retry.yml deneme sayısını ve makineyi bu başlıktan okur; formatı değiştirme.
-run-name: "TestFlight [${{ inputs.runner || 'macos-26-intel' }} #${{ inputs.attempt || '1' }}]"
 
 on:
   push:
     branches: [testflight]
-    # Native tarafı etkileyen dosyalar. Gözden kaçan olursa fingerprint farklı çıkar ve
-    # eski build güncellemeyi almaz (çökmez); o zaman Actions'tan elle çalıştır.
     paths:
       - package-lock.json
       - apps/mobile/package.json
       - apps/mobile/app.json
       - apps/mobile/app.config.ts
+      - apps/mobile/eas.json
       - apps/mobile/assets/**
-      - apps/mobile/fastlane/**
       - packages/*/package.json
       - .github/workflows/testflight.yml
   workflow_dispatch:
-    inputs:
-      runner:
-        description: macOS makinesi
-        default: macos-26-intel
-        type: choice
-        options: [macos-26-intel, macos-15]
-      attempt:
-        description: Deneme sayısı (retry.yml doldurur)
-        default: "1"
-
-concurrency:
-  group: testflight
-  cancel-in-progress: true
 
 jobs:
   ios:
-    # Varsayılan Intel: arm64 (macos-15) kuyruğu kapasite yüzünden çok uzun, Intel makine hemen geliyor
-    # (build daha yavaş, ~40 dk). Intel gelmezse retry.yml bir kez arm64 dener.
-    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
-    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: apps/mobile
-    env:
-      # xcodebuild -showBuildSettings yavaş kalırsa fastlane'in varsayılan 3 sn'si yetmiyor.
-      FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "180"
-      FASTLANE_XCODEBUILD_SETTINGS_RETRIES: "6"
     steps:
       - uses: actions/checkout@v4
-
-      - uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
 
       - uses: actions/setup-node@v4
         with:
@@ -68,51 +42,5 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
-      # Supabase değişkenleri EAS'taki production ortamından .env.local'a (update.yml ile aynı kaynak).
-      - name: Ortam değişkenleri
-        run: eas env:pull --environment production --non-interactive
-
-      - name: Prebuild
-        run: |
-          echo "IOS_BUILD_NUMBER=$(( ${{ github.run_number }} + 100 ))" >> "$GITHUB_ENV"
-          IOS_BUILD_NUMBER=$(( ${{ github.run_number }} + 100 )) npx expo prebuild --platform ios --clean --no-install
-
-      - uses: actions/cache@v4
-        with:
-          path: apps/mobile/ios/Pods
-          key: pods-${{ runner.os }}-${{ hashFiles('package-lock.json', 'apps/mobile/app.json', 'apps/mobile/app.config.ts') }}
-
-      - name: Pod install
-        working-directory: apps/mobile/ios
-        run: pod install
-
-      - name: Keychain + Apple WWDR
-        run: |
-          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
-          KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | tr -d '"')
-          security default-keychain -s "$KEYCHAIN_PATH"
-          for g in G3 G6; do
-            curl -sS -o "$RUNNER_TEMP/AppleWWDRCA$g.cer" "https://www.apple.com/certificateauthority/AppleWWDRCA$g.cer"
-            security import "$RUNNER_TEMP/AppleWWDRCA$g.cer" -k "$KEYCHAIN_PATH" -T /usr/bin/codesign
-          done
-
-      - name: Build + TestFlight (fastlane)
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          IOS_DIR: ${{ github.workspace }}/apps/mobile/ios
-        run: fastlane beta
-
-      # Kırılırsa Xcode'un ayrıntılı log'u Actions sayfasında indirilebilir olsun.
-      - name: Xcode log'ları
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: xcode-logs
-          path: ~/Library/Logs/gym/
-          if-no-files-found: ignore
+      - name: EAS build + TestFlight
+        run: eas build --platform ios --profile testflight --auto-submit --non-interactive --no-wait

@@ -58,7 +58,7 @@ jobs:
           fi
           echo "changed=true" >> "$GITHUB_OUTPUT"
           # Native dosya değiştiyse build gerekir (testflight.yml'deki paths ile aynı liste).
-          if git diff --name-only "$BEFORE" HEAD | grep -qE '^(package-lock\.json|apps/mobile/(package\.json|app\.json|app\.config\.ts|assets/|fastlane/)|packages/[^/]+/package\.json)'; then
+          if git diff --name-only "$BEFORE" HEAD | grep -qE '^(package-lock\.json|apps/mobile/(package\.json|app\.json|app\.config\.ts|eas\.json|assets/)|packages/[^/]+/package\.json)'; then
             echo "native=true" >> "$GITHUB_OUTPUT"
           else
             echo "native=false" >> "$GITHUB_OUTPUT"
