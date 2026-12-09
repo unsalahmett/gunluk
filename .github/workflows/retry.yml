@@ -1,0 +1,40 @@
+# Yalnız Ahmet'in fork'unda: TestFlight işi macOS makinesi bulunamadığı için iptal olursa
+# yeniden başlatır: 2. deneme yine macos-15 (arm64), 3. deneme macos-26-intel. Sonra bırakır.
+# Gerçek build hatasında (makine gelmiş, iş çalışmış) yeniden denemez.
+# Not: workflow_run yalnız varsayılan daldaki (testflight) dosyayla çalışır.
+name: TestFlight yeniden dene
+
+on:
+  workflow_run:
+    workflows: [TestFlight]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Makine bulunamadıysa yeniden başlat
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          TITLE: ${{ github.event.workflow_run.display_title }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          RUNNER_NAME=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" --jq '.jobs[0].runner_name // ""')
+          if [ -n "$RUNNER_NAME" ]; then
+            echo "Makine gelmiş ($RUNNER_NAME), hata build'de. Yeniden denemiyorum."; exit 0
+          fi
+          # Başlık: "TestFlight [macos-15 #1]"; push'la başlayan işlerde başlık commit mesajı olur, o zaman 1. deneme.
+          ATTEMPT=$(echo "$TITLE" | sed -nE 's/.*#([0-9]+)\]$/\1/p'); ATTEMPT=${ATTEMPT:-1}
+          if [ "$ATTEMPT" -eq 1 ]; then NEXT=macos-15
+          elif [ "$ATTEMPT" -eq 2 ]; then NEXT=macos-26-intel
+          else echo "::warning::3 denemede de makine bulunamadı. Sonra elle çalıştır."; exit 0; fi
+          echo "Makine bulunamadı (deneme $ATTEMPT). Sıradaki: $NEXT"
+          gh workflow run testflight.yml --repo "$REPO" --ref "${BRANCH:-testflight}" \
+            -f runner="$NEXT" -f attempt="$((ATTEMPT + 1))"

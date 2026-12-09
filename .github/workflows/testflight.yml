@@ -2,6 +2,8 @@
 # makinesinde Expo prebuild + fastlane ile iOS build (EAS kuyruğu yok) -> TestFlight.
 # Yalnız JS değiştiyse build alınmaz; update.yml EAS Update ile gönderir.
 name: TestFlight
+# retry.yml deneme sayısını ve makineyi bu başlıktan okur; formatı değiştirme.
+run-name: "TestFlight [${{ inputs.runner || 'macos-15' }} #${{ inputs.attempt || '1' }}]"
 
 on:
   push:
@@ -18,6 +20,15 @@ on:
       - packages/*/package.json
       - .github/workflows/testflight.yml
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS makinesi
+        default: macos-15
+        type: choice
+        options: [macos-15, macos-26-intel]
+      attempt:
+        description: Deneme sayısı (retry.yml doldurur)
+        default: "1"
 
 concurrency:
   group: testflight
@@ -25,8 +36,8 @@ concurrency:
 
 jobs:
   ios:
-    # arm64. Kuyrukta "not acquired" ile iptal olursa macos-26-intel'e çevir (daha yavaş).
-    runs-on: macos-15
+    # Varsayılan arm64. Makine bulunamazsa retry.yml önce bir kez daha arm64, sonra Intel dener.
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 60
     defaults:
       run:
