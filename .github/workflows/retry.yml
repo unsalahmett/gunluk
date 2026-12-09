@@ -1,6 +1,7 @@
 # Yalnız Ahmet'in fork'unda: TestFlight işi macOS makinesi bulunamadığı için iptal olursa
-# yeniden başlatır: 2. deneme yine macos-15 (arm64), 3. deneme macos-26-intel. Sonra bırakır.
+# yeniden başlatır: 1. deneme macos-26-intel (varsayılan), 2. deneme macos-15 (arm64). Sonra bırakır.
 # Gerçek build hatasında (makine gelmiş, iş çalışmış) yeniden denemez.
+# Yeni bir push/elle çalıştırma eskisini iptal ettiyse (concurrency) yeniden denemez; yoksa yeni run'ı iptal ederdi.
 # Not: workflow_run yalnız varsayılan daldaki (testflight) dosyayla çalışır.
 name: TestFlight yeniden dene
 
@@ -30,11 +31,15 @@ jobs:
           if [ -n "$RUNNER_NAME" ]; then
             echo "Makine gelmiş ($RUNNER_NAME), hata build'de. Yeniden denemiyorum."; exit 0
           fi
-          # Başlık: "TestFlight [macos-15 #1]"; push'la başlayan işlerde başlık commit mesajı olur, o zaman 1. deneme.
+          ACTIVE=$(gh api "repos/$REPO/actions/workflows/testflight.yml/runs?per_page=10" \
+            --jq "[.workflow_runs[] | select(.id != $RUN_ID and (.status == \"queued\" or .status == \"in_progress\" or .status == \"waiting\" or .status == \"pending\"))] | length")
+          if [ "$ACTIVE" -gt 0 ]; then
+            echo "Daha yeni bir TestFlight run'ı var; bu iptal onun yüzünden. Yeniden denemiyorum."; exit 0
+          fi
+          # Başlık testflight.yml run-name: "TestFlight [macos-15 #1]".
           ATTEMPT=$(echo "$TITLE" | sed -nE 's/.*#([0-9]+)\]$/\1/p'); ATTEMPT=${ATTEMPT:-1}
           if [ "$ATTEMPT" -eq 1 ]; then NEXT=macos-15
-          elif [ "$ATTEMPT" -eq 2 ]; then NEXT=macos-26-intel
-          else echo "::warning::3 denemede de makine bulunamadı. Sonra elle çalıştır."; exit 0; fi
+          else echo "::warning::Intel ve arm64'te makine bulunamadı. Sonra elle çalıştır."; exit 0; fi
           echo "Makine bulunamadı (deneme $ATTEMPT). Sıradaki: $NEXT"
           gh workflow run testflight.yml --repo "$REPO" --ref "${BRANCH:-testflight}" \
             -f runner="$NEXT" -f attempt="$((ATTEMPT + 1))"
