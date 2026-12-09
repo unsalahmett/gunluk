@@ -23,6 +23,9 @@ platform :ios do
 
     auth = [
       "-allowProvisioningUpdates",
+      # Archive önce Apple Development profiliyle imzalar; Xcode'un bunu bulutta
+      # oluşturabilmesi için cihaz kaydına da izin vermesi gerekiyor.
+      "-allowProvisioningDeviceRegistration",
       "-authenticationKeyPath #{key_path}",
       "-authenticationKeyID #{key_id}",
       "-authenticationKeyIssuerID #{issuer_id}"
