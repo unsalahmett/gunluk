@@ -62,6 +62,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
+          set -o pipefail
           pip install --quiet "PyJWT[crypto]"
           curl -sSfL "${{ steps.build.outputs.ipa }}" -o "$RUNNER_TEMP/app.ipa"
           python3 ci/asc-upload.py "$RUNNER_TEMP/app.ipa" "$ASC_APP_ID" \
@@ -82,8 +83,10 @@ jobs:
           if [ "$UPLOAD_RESULT" = "success" ]; then
             TEXT=":white_check_mark: iOS build $NUM TestFlight'a yüklendi, Apple'ın işlemesi 5-10 dk. <$BUILD_URL|Build>"
           elif [ "$BUILD_RESULT" = "success" ]; then
+            # Not: ${VAR:-...} içinde kesme işareti (') bash'i bozuyor; varsayılanı ayrı yazıyoruz.
             ERR=$(tail -n 1 "$RUNNER_TEMP/upload.log" 2>/dev/null)
-            TEXT=":warning: iOS build $NUM hazır ama TestFlight'a yüklenemedi: ${ERR:-ayrıntı GitHub'da}. <$BUILD_URL|Build> · <$RUN_URL|GitHub>"
+            [ -n "$ERR" ] || ERR="ayrıntı GitHub sayfasında"
+            TEXT=":warning: iOS build $NUM hazır ama TestFlight'a yüklenemedi: $ERR. <$BUILD_URL|Build> · <$RUN_URL|GitHub>"
           else
             B=$(eas build:list --platform ios --limit 1 --json --non-interactive | jq '.[0]')
             ERR=$(echo "$B" | jq -r '.error.message // empty')
