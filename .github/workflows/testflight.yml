@@ -1,7 +1,7 @@
-# Yalnız Ahmet'in fork'unda: native dosya değişince EAS'ta (bulutta) iOS build başlatır,
-# build bitince EAS kendisi TestFlight'a gönderir (--auto-submit). İmza ve sertifikaları EAS yönetir.
-# Bu iş build'i sıraya koyup biter; bekleme EAS'ta olur, GitHub dakikası harcanmaz.
-# Yalnız JS değiştiyse build alınmaz; update.yml EAS Update ile gönderir.
+# Yalnız Ahmet'in fork'unda: native dosya değişince EAS'ta (bulutta) iOS build alır.
+# İmza ve sertifikaları EAS yönetir. EAS Submit kuyruğunu beklememek için .ipa'yı burada
+# indirip Apple'ın Build Uploads API'siyle App Store Connect'e kendimiz yükleriz (ubuntu, Mac yok).
+# Sonucu Slack'e yazar. Yalnız JS değiştiyse build alınmaz; update.yml EAS Update ile gönderir.
 name: TestFlight
 
 on:
@@ -18,10 +18,13 @@ on:
       - .github/workflows/testflight.yml
   workflow_dispatch:
 
+env:
+  ASC_APP_ID: "6844623005"
+
 jobs:
   ios:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 240
     defaults:
       run:
         working-directory: apps/mobile
@@ -42,5 +45,49 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
-      - name: EAS build + TestFlight
-        run: eas build --platform ios --profile testflight --auto-submit --non-interactive --no-wait
+      - name: EAS build
+        id: build
+        run: |
+          eas build --platform ios --profile testflight --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
+          B=$(jq '.[0]' "$RUNNER_TEMP/build.json")
+          echo "url=https://expo.dev/accounts/ahmetunsal/projects/gunluk/builds/$(echo "$B" | jq -r .id)" >> "$GITHUB_OUTPUT"
+          echo "ipa=$(echo "$B" | jq -r .artifacts.buildUrl)" >> "$GITHUB_OUTPUT"
+          echo "version=$(echo "$B" | jq -r .appVersion)" >> "$GITHUB_OUTPUT"
+          echo "number=$(echo "$B" | jq -r .appBuildVersion)" >> "$GITHUB_OUTPUT"
+
+      - name: App Store Connect'e yükle
+        id: upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip install --quiet "PyJWT[crypto]"
+          curl -sSfL "${{ steps.build.outputs.ipa }}" -o "$RUNNER_TEMP/app.ipa"
+          python3 ci/asc-upload.py "$RUNNER_TEMP/app.ipa" "$ASC_APP_ID" \
+            "${{ steps.build.outputs.version }}" "${{ steps.build.outputs.number }}" 2>&1 | tee "$RUNNER_TEMP/upload.log"
+
+      # Başarılı da olsa kırılsa da sonucu Slack'e yazar.
+      - name: Slack'e haber ver
+        if: always()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BUILD_RESULT: ${{ steps.build.outcome }}
+          UPLOAD_RESULT: ${{ steps.upload.outcome }}
+          BUILD_URL: ${{ steps.build.outputs.url }}
+          NUM: ${{ steps.build.outputs.number }}
+        run: |
+          [ -n "$SLACK_WEBHOOK_URL" ] || { echo "SLACK_WEBHOOK_URL yok, atlıyorum."; exit 0; }
+          if [ "$UPLOAD_RESULT" = "success" ]; then
+            TEXT=":white_check_mark: iOS build $NUM TestFlight'a yüklendi, Apple'ın işlemesi 5-10 dk. <$BUILD_URL|Build>"
+          elif [ "$BUILD_RESULT" = "success" ]; then
+            ERR=$(tail -n 1 "$RUNNER_TEMP/upload.log" 2>/dev/null)
+            TEXT=":warning: iOS build $NUM hazır ama TestFlight'a yüklenemedi: ${ERR:-ayrıntı GitHub'da}. <$BUILD_URL|Build> · <$RUN_URL|GitHub>"
+          else
+            B=$(eas build:list --platform ios --limit 1 --json --non-interactive | jq '.[0]')
+            ERR=$(echo "$B" | jq -r '.error.message // empty')
+            URL="https://expo.dev/accounts/ahmetunsal/projects/gunluk/builds/$(echo "$B" | jq -r .id)"
+            TEXT=":x: iOS build kırıldı: ${ERR:-ayrıntı build sayfasında}. <$URL|Build> · <$RUN_URL|GitHub>"
+          fi
+          jq -n --arg text "$TEXT" '{text: $text}' | curl -sS -X POST -H 'Content-type: application/json' --data @- "$SLACK_WEBHOOK_URL"
