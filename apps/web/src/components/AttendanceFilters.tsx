@@ -17,12 +17,14 @@ type Props = {
   participantId: string | null;
   path: string;
   squads: Squad[];
+  /** false: "Tüm ekipler" seçeneği gösterilmez (tek ekibi olan mentor, GNL-3.3-T4). */
+  allSquadsOption?: boolean;
   values: AttendanceFilterValues;
 };
 
 // Ekip ve tarih aralığı filtresi (GNL-3.4 AC1). Değişiklik adresi günceller; tablo sunucuda yeniden
 // hazırlanır ama sayfa yenilenmez (AC6). Filtreler adreste durduğu için bağlantı paylaşılabilir.
-export default function AttendanceFilters({ participantId, path, squads, values }: Props) {
+export default function AttendanceFilters({ participantId, path, squads, allSquadsOption = true, values }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -48,7 +50,7 @@ export default function AttendanceFilters({ participantId, path, squads, values 
             apply({ ...values, squadId: e.target.value === "" ? null : Number(e.target.value) })
           }
         >
-          <option value="">Tüm ekipler</option>
+          {allSquadsOption ? <option value="">Tüm ekipler</option> : null}
           {squads.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}

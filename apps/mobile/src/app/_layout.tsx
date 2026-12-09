@@ -1,9 +1,12 @@
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
 import { OturumSaglayici, useOturum } from '../oturum/OturumSaglayici';
+import { FONT_FILES } from '../theme/fonts';
 import ToastHost from '../ui/ToastHost';
 
 // Uygulamanın kökü. Oturum varsa uygulama ekranları, yoksa giriş ekranları açılır (Stack.Protected).
@@ -21,8 +24,18 @@ export default function KokDuzen() {
 function Gezinti() {
   const { oturum, yukleniyor } = useOturum();
 
-  // Kayıtlı oturum telefondan okunurken giriş ekranı bir an görünüp kaybolmasın.
-  if (yukleniyor) {
+  // Uygulamanın yazı tipi (Plus Jakarta Sans, theme/fonts.ts). Yüklenemezse uygulama sistem yazı tipiyle
+  // açılır; hata yutulmaz, kaydedilir.
+  const [fontsLoaded, fontError] = useFonts(FONT_FILES);
+  useEffect(() => {
+    if (fontError) {
+      console.error('Yazı tipi yüklenemedi; sistem yazı tipi kullanılıyor', fontError);
+    }
+  }, [fontError]);
+  const fontsPending = !fontsLoaded && !fontError;
+
+  // Kayıtlı oturum telefondan okunurken ya da yazı tipi yüklenirken giriş ekranı bir an görünüp kaybolmasın.
+  if (yukleniyor || fontsPending) {
     return (
       <View style={styles.yukleniyor}>
         <ActivityIndicator color={RENK.metin} />

@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
 import EntryKindBadge from '../records/EntryKindBadge';
@@ -16,12 +17,14 @@ type FeedCardProps = {
 
 /**
  * Akıştaki kayıt kartı (tasarım: "Akış"): avatar, ad, "Squad · gün · saat", tür etiketi ve kayıt metni (en çok 4 satır).
+ * Kendi kartına dokununca kayıt detayı açılır; detay ekranı yalnız kullanıcının kendi kaydı içindir (GNL-1.10-T3),
+ * başkasının kartı dokunulmaz.
  * Beğeni, yorum, etiket ve görsel alanları ilgili task'lar onaylanınca eklenecek.
  */
 export default function FeedCard({ entry, today }: FeedCardProps) {
   const meta = [entry.squadName, formatEntryWhen(entry.createdAt, today)].filter(Boolean).join(' · ');
-  return (
-    <View style={styles.card}>
+  const content = (
+    <>
       <View style={styles.header}>
         <Avatar
           initials={initialsOf(entry.authorInitials.name, entry.authorInitials.surname)}
@@ -41,7 +44,21 @@ export default function FeedCard({ entry, today }: FeedCardProps) {
       <Text style={styles.body} numberOfLines={4}>
         {entry.body}
       </Text>
-    </View>
+    </>
+  );
+
+  if (!entry.isMine) {
+    return <View style={styles.card}>{content}</View>;
+  }
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      onPress={() => router.push({ pathname: '/my-records/[id]', params: { id: entry.id } })}
+      accessibilityRole="button"
+      accessibilityHint="Kaydın detayını açar"
+    >
+      {content}
+    </Pressable>
   );
 }
 
@@ -54,6 +71,7 @@ const styles = StyleSheet.create({
     gap: 12,
     ...CARD_SHADOW,
   },
+  pressed: { opacity: 0.7 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   headerText: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: RENK.metin },

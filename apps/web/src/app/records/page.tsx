@@ -6,6 +6,7 @@ import AccessDenied from "@/components/AccessDenied";
 import Pagination from "@/components/Pagination";
 import RecordsFilterForm from "@/components/RecordsFilterForm";
 import RecordsTable from "@/components/RecordsTable";
+import SignOutButton from "@/components/SignOutButton";
 import { fetchSprintOptions, fetchSquadOptions } from "@/lib/filter-options";
 import { checkRecordsAccess } from "@/lib/panel-access";
 import {
@@ -66,7 +67,10 @@ async function RecordsContent({ searchParams }: Pick<PageProps<"/records">, "sea
 
   return (
     <main className={styles.page}>
-      <h1>Kayıtlar</h1>
+      <div className={styles.header}>
+        <h1>Kayıtlar</h1>
+        <SignOutButton />
+      </div>
       {mentorSquads && (
         <p className={styles.squads}>
           {mentorSquads.length > 1 ? "Ekipler" : "Ekip"}: {mentorSquads.map((s) => s.name).join(", ")}

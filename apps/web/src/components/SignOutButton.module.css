@@ -1,0 +1,9 @@
+.form {
+  display: inline;
+}
+
+.button {
+  padding: 4px 12px;
+  font: inherit;
+  cursor: pointer;
+}

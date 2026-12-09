@@ -1,15 +1,14 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IkincilButon } from '../../giris/GirisBilesenleri';
 import { RENK } from '../../giris/tema';
-import { AUDIENCE_OPTIONS } from '../../requests/audience';
-import RequestForm, { type NewRequest } from '../../requests/RequestForm';
-import { PROJECT_PROPOSAL_FIELDS } from '../../requests/project-proposal';
+import RequestForm from '../../requests/RequestForm';
 import type { RequestType } from '../../requests/request-types';
 import { fetchRequestTypes } from '../../requests/request-types-query';
+import { createDeviceRequestSubmitter } from '../../requests/submit';
 
 type LoadState =
   | { status: 'loading' }
@@ -18,10 +17,12 @@ type LoadState =
 
 // Yeni talep ekranı: talep formu (GNL-2.1-T4). Talepler sekmesindeki "Talep oluştur" ile açılır.
 // Tür ve alt tür listesi tablodan okunur.
-// Kaydetme işlemi (GNL-2.1-T6, 20) gelene kadar "Gönder" yalnızca gönderilecek veriyi gösterir;
-// kaydetme gelince gönderimden sonra Taleplerim listesine dönülecek.
+// "Gönder" ekleri yükleyip talebi kaydeder (GNL-2.1-T6); başarıda takip numarası görünür ve "Taleplerim'e dön"
+// ile Taleplerim listesine dönülür (liste ekrana dönünce yeniden okunur, talep "Açık" görünür).
 export default function NewRequestScreen() {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
+  // Tek örnek: yüklenmiş ekler "Tekrar dene"de yeniden yüklenmesin.
+  const [submitter] = useState(createDeviceRequestSubmitter);
 
   // Her artışta liste yeniden istenir ("Tekrar dene").
   const [attempt, setAttempt] = useState(0);
@@ -72,34 +73,12 @@ export default function NewRequestScreen() {
 
   const types = loadState.types;
 
-  function submitRequest(request: NewRequest) {
-    const type = types.find((t) => t.id === request.typeId);
-    const subtype = type?.subtypes.find((s) => s.id === request.subtypeId);
-    const audience = AUDIENCE_OPTIONS.find((o) => o.value === request.audience);
-
-    // Alt tür isteğe bağlı; seçilmediyse özette satırı hiç gösterilmez.
-    const summary = [
-      `Tür: ${type?.name ?? '-'}`,
-      ...(subtype ? [`Alt tür: ${subtype.name}`] : []),
-      `Başlık: ${request.title}`,
-      `Açıklama: ${request.description}`,
-      `Kim görebilir: ${audience?.label ?? '-'}`,
-      // Proje önerisi değilse bu satırlar hiç yok: alanlar gönderilmez.
-      ...(request.projectProposal
-        ? PROJECT_PROPOSAL_FIELDS.map((field) => `${field.title}: ${request.projectProposal?.[field.key]}`)
-        : []),
-      `Ekler: ${request.attachments.length}`,
-    ].join('\n');
-
-    Alert.alert('Gönderilecek talep (deneme)', summary);
-  }
-
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.header}>
         <BackButton />
       </View>
-      <RequestForm types={types} onSubmit={submitRequest} />
+      <RequestForm types={types} onSubmit={submitter} onDone={() => router.replace('/requests')} />
     </SafeAreaView>
   );
 }

@@ -60,12 +60,12 @@ export async function uploadEntryImage({
   if (result.status >= 200 && result.status < 300) return;
   // Önceki deneme sunucuda tamamlanıp yanıt telefona ulaşmadıysa dosya zaten oradadır: aynı yol yalnız bu
   // görsele aittir, yüklenmiş sayılır.
-  if (isDuplicate(result.status, result.body)) return;
+  if (isDuplicateUpload(result.status, result.body)) return;
   throw new EntryImageUploadError(`Görsel yüklenemedi (HTTP ${result.status}): ${result.body}`, result.status);
 }
 
 // Storage "zaten var" yanıtı: HTTP 409 ya da gövdede statusCode "409" / Duplicate.
-function isDuplicate(status: number, body: string): boolean {
+export function isDuplicateUpload(status: number, body: string): boolean {
   if (status === 409) return true;
   try {
     const parsed: unknown = JSON.parse(body);
