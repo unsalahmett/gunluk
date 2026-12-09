@@ -16,6 +16,20 @@ platform :ios do
       key_filepath: key_path
     )
 
+    # Archive, Apple Development sertifikasıyla imzalanıyor. Her CI makinesi sıfır keychain'le
+    # geldiği için önceki run'ın oluşturduğu sertifikanın private key'i burada yok ve Xcode
+    # "Revoke certificate" deyip duruyor. Mac'te geliştirme yapılmadığı için development
+    # sertifikalarını her run'da silip Xcode'un yenisini bu keychain'de oluşturmasına izin veriyoruz.
+    # Dağıtım (TestFlight) sertifikalarına dokunulmaz.
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.from(hash: api_key)
+    dev_certs = Spaceship::ConnectAPI::Certificate.all(
+      filter: { certificateType: "DEVELOPMENT,IOS_DEVELOPMENT" }
+    )
+    dev_certs.each do |cert|
+      UI.message("Eski development sertifikası siliniyor: #{cert.name} (#{cert.id})")
+      cert.delete!
+    end
+
     ios_dir = ENV.fetch("IOS_DIR")
     workspace = Dir[File.join(ios_dir, "*.xcworkspace")].first
     UI.user_error!("ios/ altında .xcworkspace yok; prebuild ve pod install çalıştı mı?") unless workspace
