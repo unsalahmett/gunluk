@@ -21,6 +21,12 @@ export function kindLabel(kind: string): string {
 
 const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
+/** "2026-12-05" → "5 Ara". Kayıt kartının alt satırı için (tasarım: "10 Ara · Gün 14"). */
+export function formatShortDate(recordDate: string): string {
+  const [, month, day] = recordDate.split('-').map(Number);
+  return `${day} ${MONTHS[month - 1]}`;
+}
+
 /** "2026-12-05" → "5 Ara 2026". Cihazın Intl desteğine bağlı kalmamak için elle biçimlenir. */
 export function formatRecordDate(recordDate: string): string {
   const [year, month, day] = recordDate.split('-').map(Number);

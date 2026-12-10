@@ -3,11 +3,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { textPreview } from '@gunluk/shared';
 
 import type { RecordSummary } from './record-types';
+import EntryKindBadge from './EntryKindBadge';
+import OffProgramTag from './OffProgramTag';
 import {
   OFF_PROGRAM_LABEL,
   formatEditedAt,
   formatProgramDay,
   formatRecordDate,
+  formatShortDate,
   kindLabel as labelForKind,
 } from './record-labels';
 
@@ -19,7 +22,11 @@ type Props = {
 
 // GNL-1.10 AC3: tarih, program günü, tür ve metnin ilk 140 karakteri.
 // 23 · GNL-1.2-T4 (AC4): program dışı günde kayıtta "Program dışı gün" etiketi görünür.
+// 24 · GNL-1.3-T3: tür etiketi EntryKindBadge (ikon + ad, tasarım sistemi §4.4; Akış ve Profil'le aynı bileşen).
 // Görünürlük etiketi yok (GNL-1.8 AC3, PO revizyonu 6 Aralık).
+// Görünüm tasarım dosyasından (Demo Tasarımı · Son ekranlar · Profil ve kayıtlarım): beyaz kart, hafif gölge,
+// üstte etiketler, metin, altta küçük gri tarih satırı. Metin satır sayısıyla kısılmaz: AC3 ilk 140 karakterin
+// tamamını ister (textPreview keser). Beğeni ve yorum sayıları onaylı kapsamda olmadığı için yok.
 function RecordCard({ record, onPress }: Props) {
   const programDay = formatProgramDay(record.programDay);
   const kindLabel = labelForKind(record.kind);
@@ -33,20 +40,21 @@ function RecordCard({ record, onPress }: Props) {
       accessibilityLabel={`${date}, ${kindLabel} kaydı${record.isOffProgram ? `, ${OFF_PROGRAM_LABEL}` : ''}${edited ? `, ${edited}` : ''}`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <View style={styles.topRow}>
-        <Text style={styles.date}>{date}</Text>
-        {programDay ? <Text style={styles.programDay}>{programDay}</Text> : null}
-      </View>
-
       <View style={styles.tags}>
-        <Text style={styles.tag}>{kindLabel}</Text>
-        {record.isOffProgram ? <Text style={[styles.tag, styles.offProgramTag]}>{OFF_PROGRAM_LABEL}</Text> : null}
+        <EntryKindBadge kind={record.kind} />
+        {record.isOffProgram ? <OffProgramTag /> : null}
       </View>
-
-      {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı. */}
-      {edited ? <Text style={styles.edited}>{edited}</Text> : null}
 
       <Text style={styles.body}>{textPreview(record.body)}</Text>
+
+      <View style={styles.meta}>
+        <Text style={styles.metaText}>
+          {formatShortDate(record.recordDate)}
+          {programDay ? ` · ${programDay}` : ''}
+        </Text>
+        {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı. */}
+        {edited ? <Text style={styles.metaText}>{edited}</Text> : null}
+      </View>
     </Pressable>
   );
 }
@@ -55,53 +63,40 @@ export default memo(RecordCard);
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: '#d9dce1',
-    padding: 16,
-    gap: 10,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 8,
+    // Tasarım: 0 5px 35px rgba(30,34,40,0.07)
+    shadowColor: '#1E2228',
+    shadowOpacity: 0.07,
+    shadowRadius: 17,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 2,
   },
   pressed: {
     opacity: 0.7,
   },
-  topRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  date: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#1c1f24',
-  },
-  programDay: {
-    fontSize: 13,
-    color: '#5b6270',
-  },
   tags: {
     flexDirection: 'row',
-    gap: 6,
-  },
-  tag: {
-    fontSize: 12,
-    color: '#1c1f24',
-    backgroundColor: '#eef0f3',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    overflow: 'hidden',
-  },
-  offProgramTag: {
-    backgroundColor: '#fdf1d6',
-  },
-  edited: {
-    fontSize: 13,
-    color: '#5b6270',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   body: {
     fontSize: 15,
-    lineHeight: 21,
-    color: '#2b2f36',
+    lineHeight: 22,
+    color: '#212121',
+  },
+  meta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: 14,
+    rowGap: 2,
+  },
+  metaText: {
+    fontSize: 12,
+    lineHeight: 16,
+    color: '#60697B',
   },
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -9,18 +9,17 @@ import {
   View,
 } from 'react-native';
 
+import EntryKindBadge from './EntryKindBadge';
+import OffProgramTag from './OffProgramTag';
 import type { RecordDetail } from './record-types';
-import {
-  OFF_PROGRAM_LABEL,
-  formatCreatedAt,
-  formatEditedAt,
-  formatProgramDay,
-  kindLabel,
-} from './record-labels';
+import { formatCreatedAt, formatEditedAt, formatProgramDay } from './record-labels';
+import { useReloadOnFocus } from '../lib/use-reload-on-focus';
 import { fetchRecord } from './record-detail-query';
 
 type Props = {
   recordId: string;
+  /** Kayıt okununca çağrılır; route "Düzenle"yi sahibine göstermek için kullanır (31 · GNL-1.12-T2). */
+  onLoaded?: (record: RecordDetail) => void;
 };
 
 type State =
@@ -32,11 +31,20 @@ type State =
 // 21 · GNL-1.10-T3 (AC4): karta dokununca tam metin ve görsellerle detay açılır.
 // Görünürlük bilgisi yok: PO revizyonuyla (6 Aralık, GNL-1.8) her kayıt programa kayıtlı herkese açık.
 // 23 · GNL-1.2-T4 (AC4, AC5): oluşturulma tarihi-saati, program günü, sprint ve Program dışı gün etiketi.
-// Diğer story'ler bu ekrana ekleme yapar: tür etiketi (24), düzenle ve sil.
-export default function RecordDetailScreen({ recordId }: Props) {
+// 24 · GNL-1.3-T3: tür etiketi EntryKindBadge (Akış ve Profil'le aynı bileşen).
+// Görünüm tasarım dosyasından (Demo Tasarımı · Kayıt detayı): etiketler, altında tek satır gri bilgi
+// (tarih-saat · program günü · sprint), metin, görseller; Düzenlendi altta bilgi kartında.
+// Düzenlemeden (31 · GNL-1.12-T2) dönünce kayıt sessizce yeniden okunur (yükleniyor göstergesi çıkmaz).
+// Diğer story'ler bu ekrana ekleme yapar: sil.
+export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
   // "Tekrar dene" bu sayacı artırır; yükleme effect'i yeniden çalışır.
   const [attempt, setAttempt] = useState(0);
+  // Route her çizimde yeni fonksiyon verebilir; kayıt bu yüzden yeniden okunmasın diye son hâli ref'te tutulur.
+  const onLoadedRef = useRef(onLoaded);
+  useEffect(() => {
+    onLoadedRef.current = onLoaded;
+  }, [onLoaded]);
 
   useEffect(() => {
     let cancelled = false;
@@ -44,6 +52,7 @@ export default function RecordDetailScreen({ recordId }: Props) {
       .then((record) => {
         if (cancelled) return;
         setState(record ? { status: 'ready', record } : { status: 'not_found' });
+        if (record) onLoadedRef.current?.(record);
       })
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -59,6 +68,9 @@ export default function RecordDetailScreen({ recordId }: Props) {
     setState({ status: 'loading' });
     setAttempt((previous) => previous + 1);
   }, []);
+
+  const reload = useCallback(() => setAttempt((previous) => previous + 1), []);
+  useReloadOnFocus(reload);
 
   if (state.status === 'loading') {
     return (
@@ -89,29 +101,27 @@ export default function RecordDetailScreen({ recordId }: Props) {
 
   const { record } = state;
   const programDay = formatProgramDay(record.programDay);
+  // Tasarımdaki tek bilgi satırı: "Perşembe, 3 Aralık 14:30 · 12. gün · Sprint 1". Boş olan parça atlanır.
+  const metaParts = [formatCreatedAt(record.createdAt), programDay, record.sprintName];
+  const metaLine = metaParts.filter((part): part is string => Boolean(part)).join(' · ');
+  // Ekran okuyucu sprint adını "Sprint: …" diye okur (#62'deki gibi).
+  const metaLabel = [metaParts[0], metaParts[1], record.sprintName ? `Sprint: ${record.sprintName}` : null]
+    .filter((part): part is string => Boolean(part))
+    .join(', ');
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.meta}>
-        <Text style={styles.date}>{formatCreatedAt(record.createdAt)}</Text>
-        {programDay ? <Text style={styles.secondary}>{programDay}</Text> : null}
-      </View>
-
       <View style={styles.tags}>
-        <Text style={styles.tag}>{kindLabel(record.kind)}</Text>
-        {record.isOffProgram ? <Text style={[styles.tag, styles.offProgramTag]}>{OFF_PROGRAM_LABEL}</Text> : null}
+        <EntryKindBadge kind={record.kind} />
+        {record.isOffProgram ? <OffProgramTag /> : null}
       </View>
 
-      {record.sprintName ? (
-        <Text style={styles.secondary} accessibilityLabel={`Sprint: ${record.sprintName}`}>
-          {record.sprintName}
-        </Text>
-      ) : null}
-
-      {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı. */}
-      {record.editedAt ? (
-        <Text style={styles.secondary}>Düzenlendi · {formatEditedAt(record.editedAt)}</Text>
-      ) : null}
+      <Text
+        style={styles.secondary}
+        accessibilityLabel={metaLabel}
+      >
+        {metaLine}
+      </Text>
 
       <Text style={styles.body} selectable>
         {record.body}
@@ -133,49 +143,43 @@ export default function RecordDetailScreen({ recordId }: Props) {
           ))}
         </View>
       ) : null}
+
+      {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı.
+          Tasarımdaki bilgi kartı (Demo Tasarımı · Kayıt detayı): etiket solda, değer sağda. */}
+      {record.editedAt ? (
+        <View style={styles.infoCard}>
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Düzenlendi</Text>
+            <Text style={styles.infoValue}>{formatEditedAt(record.editedAt)}</Text>
+          </View>
+        </View>
+      ) : null}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  // Tasarım (Demo Tasarımı · Kayıt detayı): 18 px kenar boşluğu, öğeler arası 14 px.
   content: {
-    padding: 16,
-    gap: 16,
-  },
-  meta: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  date: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1c1f24',
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 24,
+    gap: 14,
   },
   secondary: {
     fontSize: 13,
-    color: '#5b6270',
+    lineHeight: 18,
+    color: '#60697B',
   },
   tags: {
     flexDirection: 'row',
-    gap: 6,
-  },
-  tag: {
-    fontSize: 12,
-    color: '#1c1f24',
-    backgroundColor: '#eef0f3',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    overflow: 'hidden',
-  },
-  offProgramTag: {
-    backgroundColor: '#fdf1d6',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   body: {
-    fontSize: 16,
+    fontSize: 15.5,
     lineHeight: 24,
-    color: '#2b2f36',
+    color: '#212121',
   },
   images: {
     gap: 12,
@@ -183,9 +187,34 @@ const styles = StyleSheet.create({
   imageFrame: {
     width: '100%',
     aspectRatio: 1,
-    borderRadius: 12,
+    borderRadius: 8,
     overflow: 'hidden',
-    backgroundColor: '#eef0f3',
+    backgroundColor: '#EDEFF4',
+  },
+  infoCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    shadowColor: '#1E2228',
+    shadowOpacity: 0.07,
+    shadowRadius: 17,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 2,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 11,
+  },
+  infoLabel: {
+    fontSize: 14,
+    color: '#60697B',
+  },
+  infoValue: {
+    fontSize: 14,
+    color: '#212121',
   },
   center: {
     flex: 1,

@@ -7,7 +7,11 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { RENK } from '../giris/tema';
 import { OturumSaglayici, useOturum } from '../oturum/OturumSaglayici';
 import { FONT_FILES } from '../theme/fonts';
+import { lockLightTheme } from '../theme/lock-light-theme';
 import ToastHost from '../ui/ToastHost';
+
+// Tema açığa kilitli (koyu tema yok; Android'de arka plandan dönünce koyuya geçmesin). Bkz. theme/lock-light-theme.ts.
+lockLightTheme();
 
 // Uygulamanın kökü. Oturum varsa uygulama ekranları, yoksa giriş ekranları açılır (Stack.Protected).
 // Yeni ekran ekleyen: oturum gerektiren route'u ilk Protected grubuna, girişten önce açılanı ikinciye yaz.
@@ -50,8 +54,8 @@ function Gezinti() {
       <Stack.Protected guard={girisVar}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="create-record" />
-        <Stack.Screen name="my-records/index" />
         <Stack.Screen name="my-records/[id]" />
+        <Stack.Screen name="my-records/edit/[id]" />
         {/* Talep formu ve talep detayı, sekme çubuğunun üstünde açılır. */}
         <Stack.Screen name="requests/new" />
         <Stack.Screen name="requests/[id]" />

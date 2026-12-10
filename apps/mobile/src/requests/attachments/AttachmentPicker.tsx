@@ -18,6 +18,11 @@ import { useAttachmentLimits } from './use-attachment-limits';
 type Props = {
   value: PickedAttachment[];
   onChange: (next: PickedAttachment[]) => void;
+  /**
+   * Talepte zaten duran ek sayısı (19 · GNL-2.4-T2, düzenleme). Sınır mevcut ve yeni eklerin toplamına uygulanır.
+   * Yeni talepte 0.
+   */
+  existingCount?: number;
 };
 
 /**
@@ -26,7 +31,8 @@ type Props = {
  * konum verisi silinir; biçimi, boyutu ya da sayısı sınırı aşan dosya hata mesajıyla reddedilir.
  * Sınırlar gunluk.settings'ten okunur; okunamazsa ek eklenmez (varsayılan değer yok).
  */
-export default function AttachmentPicker({ value, onChange }: Props) {
+export default function AttachmentPicker({ value, onChange, existingCount = 0 }: Props) {
+  const totalCount = existingCount + value.length;
   const { limits, loading: limitsLoading, failed: limitsFailed, reload } = useAttachmentLimits();
   const [, requestPermission, getPermission] = useCameraPermissions();
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -41,7 +47,7 @@ export default function AttachmentPicker({ value, onChange }: Props) {
       setProblems(['Ek sınırları okunamadı. Tekrar dene.']);
       return false;
     }
-    const count = checkAttachmentCount(value.length, limits);
+    const count = checkAttachmentCount(totalCount, limits);
     if (!count.ok) {
       setProblems([count.message]);
       return false;
@@ -51,7 +57,7 @@ export default function AttachmentPicker({ value, onChange }: Props) {
 
   async function add(picked: PickedAttachment[]) {
     if (picked.length === 0 || !limits) return;
-    const result = await processPicked(picked, value.length, limits, deviceProcessDeps);
+    const result = await processPicked(picked, totalCount, limits, deviceProcessDeps);
     if (result.accepted.length > 0) onChange([...value, ...result.accepted]);
     setProblems(result.rejected.map((item) => `${item.name}: ${item.message}`));
   }
@@ -135,7 +141,7 @@ export default function AttachmentPicker({ value, onChange }: Props) {
   return (
     <View style={styles.container}>
       <Text style={styles.label}>
-        {limits ? `Ek ekle (${value.length}/${limits.maxAttachments})` : 'Ek ekle'}
+        {limits ? `Ek ekle (${totalCount}/${limits.maxAttachments})` : 'Ek ekle'}
       </Text>
       <View style={styles.row}>
         <SourceButton label="Kamera" onPress={openCamera} disabled={off} />

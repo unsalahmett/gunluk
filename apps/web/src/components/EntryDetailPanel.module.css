@@ -1,0 +1,88 @@
+/* Sağdan açılan kayıt detay paneli. Sayfanın üstünde durur; arkadaki alan hafif karartılır. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(28 31 36 / 0.25);
+}
+
+.panel {
+  position: relative;
+  width: min(480px, 100%);
+  height: 100%;
+  overflow-y: auto;
+  padding: 24px;
+  background: #fff;
+  box-shadow: -8px 0 24px rgb(28 31 36 / 0.12);
+  font-size: 14px;
+  text-align: left;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.close {
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 12px 0 20px;
+}
+
+.meta dt {
+  color: #5c6370;
+}
+
+.meta dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.body {
+  margin: 0 0 20px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.images {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #f3f4f6;
+}
+
+.empty {
+  margin: 16px 0 0;
+  color: #5c6370;
+}

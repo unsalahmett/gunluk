@@ -20,6 +20,8 @@ type Props = {
   filterBar?: ReactElement | null;
   // Bir filtre seçiliyse boş liste "Bu filtreye uyan talep yok" der (AC3), "Henüz talebin yok" demez.
   filtered?: boolean;
+  // Listenin en üstüne konan blok (Profil'de kişi bilgisi); başlık ve filtrenin üstünde, liste boşken de görünür.
+  listHeader?: ReactElement | null;
 };
 
 export default function MyRequestsList({
@@ -32,6 +34,7 @@ export default function MyRequestsList({
   footer = null,
   filterBar = null,
   filtered = false,
+  listHeader = null,
 }: Props) {
   // Sıra (en yeniden en eskiye, AC2) sorgudan gelir; sayfalar eklendikçe bozulmasın diye burada
   // yeniden sıralanmaz.
@@ -43,12 +46,27 @@ export default function MyRequestsList({
       keyExtractor={(request) => request.id}
       contentContainerStyle={isEmpty ? [styles.list, styles.emptyContainer] : styles.list}
       ListHeaderComponent={
-        isEmpty && !filtered ? undefined : (
+        <>
+          {listHeader}
+          {isEmpty && !filtered ? undefined : (
           <View style={styles.header}>
-            <Text style={styles.heading}>Taleplerim</Text>
+            {/* Liste doluyken de yeni talep açılabilsin: boş durumdaki düğme yalnız liste boşken görünür. */}
+            <View style={styles.headingRow}>
+              <Text style={styles.heading}>Taleplerim</Text>
+              <Pressable
+                testID="create-request-button"
+                style={styles.createSmall}
+                onPress={onCreateRequest}
+                accessibilityRole="button"
+                accessibilityLabel="Talep oluştur"
+              >
+                <Text style={styles.createText}>+ Talep oluştur</Text>
+              </Pressable>
+            </View>
             {filterBar}
           </View>
-        )
+          )}
+        </>
       }
       // Boş liste de FlatList içinde: aşağı çekip yenileme orada da çalışsın.
       ListEmptyComponent={
@@ -121,7 +139,8 @@ const MIN_TOUCH_SIZE = 44;
 const styles = StyleSheet.create({
   list: { padding: 16, gap: 10 },
   header: { gap: 8 },
-  heading: { fontSize: 22, fontWeight: '700', marginBottom: 4 },
+  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  heading: { fontSize: 22, fontWeight: '700', marginBottom: 4, flexShrink: 1 },
   row: {
     minHeight: MIN_TOUCH_SIZE,
     borderWidth: 1,
@@ -156,6 +175,13 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingVertical: 12,
     paddingHorizontal: 24,
+  },
+  createSmall: {
+    minHeight: MIN_TOUCH_SIZE,
+    justifyContent: 'center',
+    backgroundColor: BLUE,
+    borderRadius: 8,
+    paddingHorizontal: 14,
   },
   createText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });

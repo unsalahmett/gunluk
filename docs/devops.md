@@ -10,7 +10,7 @@ Deploy için elle bir şey yapılmaz; **birleştirme deploy'u başlatır.**
 
 | Ne olunca | Ne olur | Nerede görülür |
 |---|---|---|
-| PR açılınca ya da PR'a push gelince | Vercel yayın yapmaz: PR önizlemesi 6 Aralık'ta kapatıldı (günlük 100 yayın sınırı, [`apps/web/vercel.json`](../apps/web/vercel.json)) | — |
+| PR açılınca ya da PR'a push gelince | Vercel yayın yapmaz: PR önizlemesi 6 Aralık'ta kapatıldı (günlük 100 yayın sınırı, [`vercel.json`](../vercel.json), repo kökünde; Vercel yalnız `dev` ve `main`'den yayın alır) | — |
 | PR `dev`'e birleşince | Test ortamı güncellenir | Test adresi ([`altyapi.md`](altyapi.md)) |
 | Release PR'ı (`dev` → `main`) birleşince | Demo güncellenir (Vercel'de "Production") | Demo adresi ([`altyapi.md`](altyapi.md)) |
 | Mobil | Birleştirme yayın yapmaz; Tech Lead EAS'te build alır (aşağıda) | [EAS build listesi](https://expo.dev/accounts/divizyon-yazilim-gelisim-programi/projects/gunluk/builds) |

@@ -1,0 +1,164 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AnaButon, IkincilButon, UyariKutusu } from '../../../giris/GirisBilesenleri';
+import { RENK } from '../../../giris/tema';
+import { izinVarMi } from '../../../oturum/izin';
+import { useOturum } from '../../../oturum/OturumSaglayici';
+import { fetchRecord } from '../../../records/record-detail-query';
+import { formatLongDate } from '../../../records/record-date';
+import type { RecordDetail } from '../../../records/record-types';
+import RecordForm from '../../../records/RecordForm';
+import RecordHeader from '../../../records/RecordHeader';
+import type { SaveResult } from '../../../records/record-rules';
+import { updateEntry } from '../../../records/update-entry';
+import { showToast } from '../../../ui/toast';
+
+type LoadState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  // Kayıt yok, sahibi değil ya da güncelleme izni yok: form açılmaz.
+  | { status: 'notEditable' }
+  | { status: 'ready'; record: RecordDetail };
+
+// 31 · GNL-1.12-T2 · Kayıt düzenleme ekranı. Kayıt detayındaki "Düzenle" ile açılır.
+// Kayıt formu (RecordForm) mevcut tür, metin ve görsellerle açılır (AC2); doğrulamalar oluşturmadakiyle aynı (AC3).
+// Kaydet gunluk.update_entry ile kaydı görselleriyle tek işlemde günceller; kaldırılan görsellerin dosyaları
+// kaydettikten sonra Storage'dan silinir. Başarıda detaya dönülür, detay yeniden okunur.
+// Kim düzenleyebilir: kaydın sahibi ve gunluk/entries/update izni olan (AC1). Burada yalnız ekran içindir;
+// asıl kural veritabanında (update_entry, entries güncelleme politikası).
+export default function EditRecordScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { kullanici } = useOturum();
+  const userId = kullanici?.id ?? null;
+  const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let stale = false;
+    Promise.all([fetchRecord(id), izinVarMi('entries', 'update')]).then(
+      ([record, allowed]) => {
+        if (stale) return;
+        if (!record || !allowed || record.ownerId !== userId) {
+          setState({ status: 'notEditable' });
+          return;
+        }
+        // Görsellerin bir kısmı okunamadıysa form açılmaz: eksik listeyle kaydetmek okunamayan görseli kayıttan
+        // çıkarıp silerdi (update_entry listede olmayanı kaldırır).
+        if (!record.imagesComplete) {
+          setState({ status: 'error' });
+          return;
+        }
+        setState({ status: 'ready', record });
+      },
+      (error: unknown) => {
+        // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
+        console.error('Düzenlenecek kayıt okunamadı', error);
+        if (!stale) setState({ status: 'error' });
+      },
+    );
+    return () => {
+      stale = true;
+    };
+  }, [id, userId, attempt]);
+
+  const retry = useCallback(() => {
+    setState({ status: 'loading' });
+    setAttempt((n) => n + 1);
+  }, []);
+
+  if (state.status === 'loading') {
+    return (
+      <Frame>
+        <View style={styles.center}>
+          <ActivityIndicator color={RENK.metin} />
+        </View>
+      </Frame>
+    );
+  }
+
+  if (state.status === 'error') {
+    return (
+      <Frame>
+        <View style={styles.center}>
+          <UyariKutusu>Kayıt yüklenemedi. Bağlantını kontrol edip tekrar dene.</UyariKutusu>
+          <AnaButon baslik="Tekrar dene" onPress={retry} />
+        </View>
+      </Frame>
+    );
+  }
+
+  if (state.status === 'notEditable') {
+    return (
+      <Frame>
+        <View style={styles.center}>
+          <Text style={styles.message}>Bu kaydı yalnızca sahibi düzenleyebilir.</Text>
+          <IkincilButon baslik="Geri dön" onPress={() => router.back()} />
+        </View>
+      </Frame>
+    );
+  }
+
+  const { record } = state;
+
+  async function save(entry: Parameters<typeof updateEntry>[0]): Promise<SaveResult> {
+    const result = await updateEntry(entry);
+    if (result.ok) {
+      showToast('Kaydedildi');
+      router.back();
+    }
+    return result;
+  }
+
+  return (
+    <Frame>
+      <RecordForm
+        initial={{
+          id: record.id,
+          kind: record.kind,
+          body: record.body,
+          // Bütün görseller imzalı gelir (imagesComplete yukarıda denetlendi).
+          images: record.images.flatMap((image) =>
+            typeof image.source === 'object' && image.source !== null && 'uri' in image.source && image.source.uri
+              ? [{ storagePath: image.storagePath, previewUri: image.source.uri }]
+              : [],
+          ),
+          dateLabel: formatLongDate(record.recordDate),
+        }}
+        onSave={save}
+      />
+    </Frame>
+  );
+}
+
+// Native başlık kapalı; yeni kayıt ekranındaki gibi kapat (X) düğmeli başlık.
+function Frame({ children }: { children: ReactNode }) {
+  return (
+    <SafeAreaView style={styles.frame} edges={['top']}>
+      <RecordHeader title="Kaydı düzenle" />
+      {children}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  frame: {
+    flex: 1,
+    backgroundColor: RENK.zemin,
+  },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: 16,
+    padding: 24,
+  },
+  message: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: RENK.metin,
+    textAlign: 'center',
+  },
+});

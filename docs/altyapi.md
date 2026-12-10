@@ -9,7 +9,7 @@ Sorumlu: DevOps (Kerem Şahin). Dal ve PR kuralları [`gelistirme-standartlari.m
 | Ortam | Ne için | Adres | Veritabanı | Nasıl güncellenir | Durum |
 |---|---|---|---|---|---|
 | Yerel | Geliştirme | Web: `http://localhost:3000` · Mobil: Expo Go ile QR | Ortak Supabase | Kendi bilgisayarında `npm run dev:web` / `npm run dev:mobile` | Hazır |
-| PR önizlemesi | — | — | — | — | Kapalı (6 Aralık): Vercel'in günlük 100 yayın sınırı 4 ürün arasında ortak; `feature/` ve `dependabot/` dallarında yayın yapılmaz ([`apps/web/vercel.json`](../apps/web/vercel.json)). Web değişiklikleri birleşmeden önce yerelde, birleştikten sonra Test'te denenir |
+| PR önizlemesi | — | — | — | — | Kapalı (6 Aralık): Vercel'in günlük 100 yayın sınırı 4 ürün arasında ortak; `feature/` ve `dependabot/` dallarında yayın yapılmaz ([`vercel.json`](../vercel.json), repo kökünde). Web değişiklikleri birleşmeden önce yerelde, birleştikten sonra Test'te denenir |
 | Test (`dev` dalı) | Birleşen işlerin birlikte denenmesi | https://gunluk-git-dev-divizyons-projects.vercel.app | Ortak Supabase | PR `dev`'e birleşince otomatik | Hazır |
 | Demo (`main` dalı) | Program ekibine ve review'lara gösterilen sürüm | https://gunluk.divizyon.dev · aynı yayın: https://gunluk-nu.vercel.app | Ortak Supabase | Release PR'ı `main`'e birleşince otomatik | Adres açık, ama henüz `main`'i göstermiyor (aşağıya bak) |
 | Mobil test build'i | Telefona kurulabilen test sürümü (Android APK) | [EAS build listesi](https://expo.dev/accounts/divizyon-yazilim-gelisim-programi/projects/gunluk/builds) · en yeni `dev` build'inin sayfasında kurulum linki var | Ortak Supabase | Tech Lead EAS'te tetikler (`eas build -p android --profile dev`) | Android hazır, iOS yok (aşağıya bak) |

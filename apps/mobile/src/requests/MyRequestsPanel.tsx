@@ -1,11 +1,10 @@
 import { router, useIsFocused } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { IkincilButon } from '../../giris/GirisBilesenleri';
-import { RENK } from '../../giris/tema';
-import type { RequestSummary } from '../../requests/my-requests';
+import { IkincilButon } from '../giris/GirisBilesenleri';
+import { RENK } from '../giris/tema';
+import type { RequestSummary } from './my-requests';
 import {
   ALL_FILTERS,
   fetchMyRequestsFilterOptions,
@@ -13,20 +12,21 @@ import {
   sameFilters,
   type MyRequestsFilterOptions,
   type MyRequestsFilters,
-} from '../../requests/my-requests-filters';
-import { fetchMyRequests } from '../../requests/my-requests-query';
-import MyRequestsFilterBar from '../../requests/MyRequestsFilterBar';
-import MyRequestsList from '../../requests/MyRequestsList';
+} from './my-requests-filters';
+import { fetchMyRequests } from './my-requests-query';
+import MyRequestsFilterBar from './MyRequestsFilterBar';
+import MyRequestsList from './MyRequestsList';
 
 type ListState =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'ready'; requests: RequestSummary[]; nextCursor: string | null };
 
-// Talepler sekmesi: Taleplerim listesi (GNL-2.6-T2), veri 09 · Taleplerim sorgusundan (GNL-2.6-T1).
+// Taleplerim listesi (GNL-2.6-T2), veri 09 · Taleplerim sorgusundan (GNL-2.6-T1). Profil ekranının içinde durur
+// (PO kararı: Talepler Profil'e taşındı); `header` listenin en üstüne konur (kişi bilgisi).
 // "Talep oluştur" formu ayrı ekranda açar (requests/new.tsx, GNL-2.1-T4); detay requests/[id].tsx.
 // Durum ve tür filtresi (31 · GNL-2.7-T1): varsayılan Tümü; değişince liste ilk sayfadan yeniden istenir.
-export default function RequestsTab() {
+export default function MyRequestsPanel({ header = null }: { header?: ReactElement | null }) {
   const [state, setState] = useState<ListState>({ status: 'loading' });
 
   // Her artışta ilk sayfa yeniden istenir ("Tekrar dene" ve aşağı çekip yenileme).
@@ -139,28 +139,32 @@ export default function RequestsTab() {
 
   if (state.status === 'loading') {
     return (
-      <SafeAreaView style={[styles.screen, styles.centered]} edges={['top', 'left', 'right']}>
-        <ActivityIndicator color={RENK.metin} />
-      </SafeAreaView>
+      <View style={styles.screen}>
+        <View style={styles.fixedHeader}>{header}</View>
+        <View style={styles.centered}>
+          <ActivityIndicator color={RENK.metin} />
+        </View>
+      </View>
     );
   }
 
   if (state.status === 'error') {
     return (
-      <SafeAreaView style={[styles.screen, styles.centered]} edges={['top', 'left', 'right']}>
-        <View style={styles.error}>
+      <View style={styles.screen}>
+        <View style={styles.fixedHeader}>{header}</View>
+        <View style={[styles.centered, styles.error]}>
           <Text style={styles.errorTitle}>Talepler yüklenemedi</Text>
           <Text style={styles.errorText}>Bağlantını kontrol edip tekrar dene.</Text>
           <IkincilButon baslik="Tekrar dene" onPress={retry} />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    // Alttaki boşluğu sekme çubuğu bırakır; burada yalnız üst ve yanlar.
-    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+    <View style={styles.screen}>
       <MyRequestsList
+        listHeader={header}
         requests={state.requests}
         onCreateRequest={() => router.push('/requests/new')}
         onSelectRequest={(request) =>
@@ -186,13 +190,15 @@ export default function RequestsTab() {
           ) : null
         }
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: RENK.zemin },
-  centered: { justifyContent: 'center', padding: 24 },
+  // Liste dışındaki (yükleniyor/hata) durumlarda üst blok liste kenar boşluğuyla aynı hizada durur.
+  fixedHeader: { paddingHorizontal: 16, paddingTop: 16 },
+  centered: { flex: 1, justifyContent: 'center', padding: 24 },
   error: { gap: 12 },
   errorTitle: { fontSize: 18, fontWeight: '700', color: RENK.metin, textAlign: 'center' },
   errorText: { fontSize: 14, color: RENK.ikincil, textAlign: 'center' },

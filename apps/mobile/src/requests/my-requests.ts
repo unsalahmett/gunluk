@@ -28,7 +28,7 @@ export type RequestDetails = RequestSummary & {
   // Talebi üstlenen sorumluların adları (request_claims)
   claimedBy: string[];
   // Talebin sorumlu sayılan kişileri: üstlenenler (request_claims) ve elle atanan kişi (assigned_user_id).
-  // Mesajdaki "Katkı" etiketi buna bakar (GNL-2.10-T3). Grup üyeliği RLS izin vermediği için okunmaz.
+  // Grup üyeliği RLS izin vermediği için okunmaz.
   responsibleUserIds: string[];
   // Oturumdaki kişi bu talebi hâlâ değiştirip iptal edebilir mi? Veritabanı söyler
   // (gunluk.can_edit_request, GNL-2.4-T1): yalnız sahip, Açık/Üstlenildi ve ilk yanıt gelmeden.

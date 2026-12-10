@@ -29,16 +29,23 @@ import { deleteEntryImage, deleteEntryImages, uploadEntryImage } from './upload-
  *
  * Boyut ve biçim yüklenecek dosyada, prepareImage'dan sonra denetlenir (GNL-1.5-T3): ham fotoğraf sınırı
  * aşabilir ama küçültülmüş hali sığar. Uymayan görsel listeden çıkar ve `notice` ile bildirilir.
+ *
+ * `existing` (31 · GNL-1.12-T2, düzenleme): kayda zaten bağlı görseller. Yüklenmiş olarak başlar ve kayda bağlı
+ * sayılır: form kapanınca silinmez. "Kaldır" yalnız listeden çıkarır; dosya kaydetme başarılı olunca silinir
+ * (update_entry kaldırılan yolları döner). Yeni görsel aynı klasöre, mevcut sıra numaralarından sonra yüklenir.
+ * Oluşturmada `existing` boştur ve davranış değişmez.
  */
-export function useEntryImageUploads(entryId: string) {
-  const [images, setImages] = useState<EntryImage[]>([]);
+export function useEntryImageUploads(entryId: string, existing: readonly ExistingEntryImage[] = []) {
+  const [images, setImages] = useState<EntryImage[]>(() => existing.map(toExistingImage));
   const [notice, setNotice] = useState<string | null>(null);
   const limitsRef = useRef<ImageLimits | null>(null);
-  const nextKey = useRef(1);
+  const nextKey = useRef(nextKeyAfter(existing));
   const controllers = useRef(new Map<number, AbortController>());
   // Kapanışta silinecek dosyaları bulmak için son liste ve kayda bağlanan yollar.
   const imagesRef = useRef<EntryImage[]>(images);
-  const linkedRef = useRef(new Set<string>());
+  // Kayda zaten bağlı görseller baştan bağlı sayılır (düzenleme); kapanışta silinmez.
+  const existingRef = useRef(new Set(existing.map((image) => image.storagePath)));
+  const linkedRef = useRef(new Set(existing.map((image) => image.storagePath)));
 
   useEffect(() => {
     imagesRef.current = images;
@@ -176,6 +183,13 @@ export function useEntryImageUploads(entryId: string) {
       const image = images.find((item) => item.key === key);
       if (!image || image.status === 'removing') return;
 
+      // Kayda bağlı görsel (düzenleme): yalnız listeden çıkar. Dosya kaydetme başarılı olunca silinir; kullanıcı
+      // kaydetmeden çıkarsa görsel kayıtta kalır.
+      if (existingRef.current.has(image.storagePath)) {
+        setImages((current) => removeImage(current, key));
+        return;
+      }
+
       if (image.status === 'uploaded' || image.status === 'removeFailed') {
         void removeUploaded(key, image.storagePath);
         return;
@@ -195,6 +209,9 @@ export function useEntryImageUploads(entryId: string) {
     },
     [images, removeUploaded],
   );
+
+  /** Kayda zaten bağlı (düzenlemede formla gelen) yol mu? Bunlar markLinked/unmarkLinked'e verilmez. */
+  const isExisting = useCallback((path: string) => existingRef.current.has(path), []);
 
   /** Bu yollar kayda bağlanıyor (kayıt isteği gitti): form kapanınca silinmez. */
   const markLinked = useCallback((paths: readonly string[]) => {
@@ -219,5 +236,36 @@ export function useEntryImageUploads(entryId: string) {
     uploadedPaths: uploadedPaths(images),
     markLinked,
     unmarkLinked,
+    isExisting,
   };
+}
+
+/** Kayda bağlı görsel (düzenleme): Storage yolu ve önizleme adresi (imzalı URL). */
+export type ExistingEntryImage = {
+  storagePath: string;
+  previewUri: string;
+};
+
+/** Yol <user_id>/<entry_id>/<sıra>.jpg; sıra okunamazsa 0 (yeni anahtarlar yine çakışmaz, bkz. nextKeyAfter). */
+function keyFromPath(path: string): number {
+  const match = /\/(\d+)\.jpg$/.exec(path);
+  return match ? Number(match[1]) : 0;
+}
+
+function toExistingImage(image: ExistingEntryImage, index: number): EntryImage {
+  // Anahtar dosyadaki sıra numarasıdır; okunamazsa listede tekil kalması için eksi sayı verilir.
+  const key = keyFromPath(image.storagePath) || -(index + 1);
+  return {
+    key,
+    sourceUri: image.previewUri,
+    preparedUri: image.previewUri,
+    status: 'uploaded',
+    progress: 1,
+    storagePath: image.storagePath,
+  };
+}
+
+/** Yeni görselin sıra numarası mevcutların en büyüğünden sonra başlar: aynı klasörde dosya adı çakışmaz. */
+function nextKeyAfter(existing: readonly ExistingEntryImage[]): number {
+  return existing.reduce((max, image) => Math.max(max, keyFromPath(image.storagePath)), 0) + 1;
 }

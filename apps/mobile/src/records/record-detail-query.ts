@@ -36,7 +36,7 @@ async function signImages(rows: ImageRow[]): Promise<RecordImage[]> {
       console.error('Kayıt görseli imzalanamadı', row.storage_path, signed?.error);
       return [];
     }
-    return [{ id: row.id, source: { uri: signed.signedUrl } }];
+    return [{ id: row.id, source: { uri: signed.signedUrl }, storagePath: row.storage_path }];
   });
 }
 
@@ -51,10 +51,11 @@ export async function fetchRecord(id: string): Promise<RecordDetail | null> {
   const { data, error } = await supabase
     .schema('gunluk')
     .from('entries')
-    .select(RECORD_COLUMNS)
+    // user_id: "Düzenle" yalnız sahibine görünür (31 · GNL-1.12-T2). Kayıtlar programda herkese açık (6 Aralık).
+    .select(`${RECORD_COLUMNS}, user_id`)
     .eq('id', id)
     .maybeSingle()
-    .overrideTypes<RecordRow | null, { merge: false }>();
+    .overrideTypes<(RecordRow & { user_id: string }) | null, { merge: false }>();
 
   if (error) {
     throw error;
@@ -63,18 +64,25 @@ export async function fetchRecord(id: string): Promise<RecordDetail | null> {
     return null;
   }
   const summary = toSummary(data);
-  const [images, context] = await Promise.all([
+  const [{ images, complete }, context] = await Promise.all([
     fetchImages(id),
     fetchRecordContext(supabase, { programDayId: summary.programDayId, sprintId: summary.sprintId }),
   ]);
-  return { ...summary, programDay: context.programDay, sprintName: context.sprintName, images };
+  return {
+    ...summary,
+    ownerId: data.user_id,
+    imagesComplete: complete,
+    programDay: context.programDay,
+    sprintName: context.sprintName,
+    images,
+  };
 }
 
 /**
  * Kaydın görselleri. Ayrı sorgu: görsel izni ya da dosya imzası sorun çıkarırsa kayıt yine açılır,
  * yalnız görseller gösterilmez (ör. okuma izni migration'ı dev'e henüz uygulanmamışsa: 42501).
  */
-async function fetchImages(entryId: string): Promise<RecordImage[]> {
+async function fetchImages(entryId: string): Promise<{ images: RecordImage[]; complete: boolean }> {
   try {
     const { data, error } = await supabase
       .schema('gunluk')
@@ -86,9 +94,11 @@ async function fetchImages(entryId: string): Promise<RecordImage[]> {
     if (error) {
       throw error;
     }
-    return await signImages(data ?? []);
+    const rows = data ?? [];
+    const images = await signImages(rows);
+    return { images, complete: images.length === rows.length };
   } catch (error) {
     console.error('Kayıt görselleri yüklenemedi', error);
-    return [];
+    return { images: [], complete: false };
   }
 }

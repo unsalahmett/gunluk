@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnaButon, UyariKutusu } from '../giris/GirisBilesenleri';
 import EntryImagesField from '../entry-images/EntryImagesField';
-import { useEntryImageUploads } from '../entry-images/use-entry-image-uploads';
+import { useEntryImageUploads, type ExistingEntryImage } from '../entry-images/use-entry-image-uploads';
 import { RENK } from '../giris/tema';
 import EntryKindSelector from './EntryKindSelector';
 import { formatToday } from './record-date';
@@ -39,6 +39,17 @@ type RecordFormProps = {
    * `imagePaths`: yüklenmiş görsellerin yolları, eklenme sırasıyla (25 · GNL-1.7-T2).
    */
   onSave: (record: NewEntry) => Promise<SaveResult>;
+  /**
+   * Düzenleme (31 · GNL-1.12-T2, AC2): form kaydın kimliği, türü, metni ve görselleriyle dolu açılır; doğrulamalar
+   * oluşturmadakiyle aynıdır (AC3). Tarih değişmez, kaydın kendi tarihi gösterilir. Verilmezse yeni kayıt.
+   */
+  initial?: {
+    id: string;
+    kind: RecordKind;
+    body: string;
+    images: readonly ExistingEntryImage[];
+    dateLabel: string;
+  };
 };
 
 const HINT = 'Ne üzerinde çalıştın, nereye kadar geldin?';
@@ -55,24 +66,26 @@ type SaveState =
   | { phase: 'saved' }
   | { phase: 'failed'; failure: SaveFailure };
 
-export default function RecordForm({ onSave }: RecordFormProps) {
+export default function RecordForm({ onSave, initial }: RecordFormProps) {
   // Tür ve metin ayrı durumlardır: tür değişince yazılan metin korunur (GNL-1.3-T2 · AC4).
-  const [kind, setKind] = useState<RecordKind | null>(null);
-  const [body, setBody] = useState('');
+  const [kind, setKind] = useState<RecordKind | null>(initial?.kind ?? null);
+  const [body, setBody] = useState(initial?.body ?? '');
   const [focused, setFocused] = useState(false);
   const [save, setSave] = useState<SaveState>({ phase: 'idle' });
   // Kaydın kimliği form açılınca üretilir: görseller kayıttan önce bu kimliğin klasörüne yüklenir ve kayıt
   // aynı kimlikle yazılır (GNL-1.5-T4, 25 · GNL-1.7-T2). Tekrar denemede de aynı kimlik gider, çift kayıt olmaz.
-  const [entryId] = useState(() => uuid.v4());
-  const uploads = useEntryImageUploads(entryId);
+  // Düzenlemede kimlik kaydın kendisidir: yeni görseller aynı klasöre yüklenir.
+  const [entryId] = useState(() => initial?.id ?? uuid.v4());
+  const uploads = useEntryImageUploads(entryId, initial?.images);
   // Tür seçilmeden ve yükleme sürerken "Kaydet" bekler; görsel isteğe bağlıdır.
   const saveDisabled = !canSave(body, kind) || uploads.pending;
   const busy = save.phase === 'saving' || save.phase === 'saved';
   const todayLabel = formatToday(useToday());
-    // 33 · GNL-1.4-T2: seçili türün ipucu cümlesi metin alanında soluk ipucu (placeholder) olarak görünür (AC1).
+  const dateLabel = initial?.dateLabel ?? todayLabel;
+  // 33 · GNL-1.4-T2: seçili türün ipucu cümlesi metin alanında soluk ipucu (placeholder) olarak görünür (AC1).
   // Değer değil placeholder olduğu için yazmaya başlayınca kaybolur (AC2) ve kayda girmez (AC3); tür değişince
   // cümle de değişir (AC4). Cümleler PO onaylı, record-hints.ts'te (39 · GNL-1.4-T1). Tür seçilmemişse ipucu yok.
-    const placeholder = kind === null ? '' : kindHint(kind);
+  const placeholder = kind === null ? '' : kindHint(kind);
   const insets = useSafeAreaInsets();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
@@ -104,9 +117,11 @@ export default function RecordForm({ onSave }: RecordFormProps) {
     const imagePaths = uploads.uploadedPaths;
     // Gönderilen dosyalar istek sürerken form kapanırsa (X ya da başarıda ekranın kapanması) silinmez: kayıt onları
     // bağlıyor olabilir. Kayıt başarısız olursa yine bağlanmamış sayılır, form kapanınca silinir.
-    uploads.markLinked(imagePaths);
+    // Düzenlemede kayda zaten bağlı görseller bu işaretlemenin dışındadır: başarısız kayıtta da silinmez.
+    const newPaths = imagePaths.filter((path) => !uploads.isExisting(path));
+    uploads.markLinked(newPaths);
     const result = await onSave({ id: entryId, kind, body, imagePaths });
-    if (!result.ok) uploads.unmarkLinked(imagePaths);
+    if (!result.ok) uploads.unmarkLinked(newPaths);
     setSave(result.ok ? { phase: 'saved' } : { phase: 'failed', failure: result.failure });
   };
 
@@ -153,15 +168,16 @@ export default function RecordForm({ onSave }: RecordFormProps) {
           </Text>
         </View>
 
-        {/* Tarih seçilmez, yalnızca bugün gösterilir; seçici ya da düzenlenebilir alan yok (11 · GNL-1.2-T3). */}
+        {/* Tarih seçilmez, yalnızca bugün gösterilir; seçici ya da düzenlenebilir alan yok (11 · GNL-1.2-T3).
+            Düzenlemede kaydın kendi tarihi gösterilir, o da değiştirilemez. */}
         <View
           testID="entry-date"
           accessible
-          accessibilityLabel={`Tarih: ${todayLabel}`}
+          accessibilityLabel={`Tarih: ${dateLabel}`}
           style={styles.dateRow}
         >
           <Text style={styles.label}>Tarih</Text>
-          <Text style={styles.dateValue}>{todayLabel}</Text>
+          <Text style={styles.dateValue}>{dateLabel}</Text>
         </View>
 
         <EntryImagesField uploads={uploads} />

@@ -19,8 +19,7 @@ type Props = {
 
 // 20 · GNL-3.4-T3 · Katılımcı kayıt geçmişi (AC5): katılım tablosunda adına tıklanan katılımcının seçili
 // aralıktaki kayıt günleri ve kayıtları.
-// Kayda tıklanınca adres ?entry=<kayıt id> olur; kayıt detay paneli (06 · GNL-3.1-T4) bu parametreyi okuyup açılır
-// (Zeynep'le anlaşılan biçim). Panel gelene kadar bağlantı yalnız adresi ve seçili kaydı değiştirir.
+// Kayda tıklanınca adres ?entry=<kayıt id> olur ve kayıt detay paneli (06 · GNL-3.1-T4, EntryDetailPanel) açılır.
 export default function ParticipantHistory({ name, range, history, closeHref, selectedEntryId, entryHref }: Props) {
   const days = groupByDay(history.entries);
 
