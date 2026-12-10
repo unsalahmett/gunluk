@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import RequestAttachments from './attachments/RequestAttachments';
+import RequestResolutions from './RequestResolutions';
 import { AUDIENCE_OPTIONS } from './audience';
+import MessageComposer from './messages/MessageComposer';
 import RequestMessages from './messages/RequestMessages';
 import type { RequestDetails } from './my-requests';
 import ProjectProposalDetails from './ProjectProposalDetails';
@@ -21,6 +23,8 @@ type Props = {
   cancelling?: boolean;
   // 28 · GNL-2.9-T2: "Çözüldü, kapat" ve "Yeniden aç" (RequestOutcomeActions). Verilmezse bölüm çizilmez.
   outcomeActions?: ReactNode;
+  // Mesaj gönderilirken sunucu talebin kapandığını söylerse çağrılır: ekran talebi yeniden okur (AC5).
+  onRequestChanged?: () => void;
 };
 
 export default function RequestDetail({
@@ -30,7 +34,11 @@ export default function RequestDetail({
   onCancel,
   cancelling = false,
   outcomeActions,
+  onRequestChanged,
 }: Props) {
+  // Her artışta mesaj bölümü yeniden kurulur ve mesajları yeniden okur (gönderimden sonra).
+  const [messagesVersion, setMessagesVersion] = useState(0);
+
   if (request === null) {
     return (
       <View style={styles.container}>
@@ -54,6 +62,9 @@ export default function RequestDetail({
 
       <Text style={styles.trackingNo}>{request.trackingNo}</Text>
       <Text style={styles.title}>{request.title}</Text>
+
+      {/* 27 · GNL-2.8-T1: çözümler detayın en üstünde; hiç çözüm yoksa bölüm çizilmez. */}
+      <RequestResolutions requestId={request.id} />
 
       <View style={styles.statusBox}>
         <Text style={styles.statusLabel}>{request.statusLabel}</Text>
@@ -99,7 +110,14 @@ export default function RequestDetail({
       {/* Ekler (GNL-2.2-T4, AC5): talebi görebilen herkese görünür; yetkiyi veritabanı korur. Eki yoksa bölüm çizilmez. */}
       <RequestAttachments requestId={request.id} />
       {/* Yazışma (25 · GNL-2.10-T3): kendi yükleme ve hata durumu var; okunamazsa detay açık kalır. */}
-      <RequestMessages requestId={request.id} responsibleUserIds={request.responsibleUserIds} />
+      <RequestMessages key={messagesVersion} requestId={request.id} />
+      {/* Mesaj yazma (CU-z8r3fe9h4v): kapalı ve iptal edilmiş talepte pasif, nedeni yazar. */}
+      <MessageComposer
+        requestId={request.id}
+        status={request.status}
+        onSent={() => setMessagesVersion((n) => n + 1)}
+        onClosed={onRequestChanged}
+      />
 
       {onEdit && (
         <Pressable

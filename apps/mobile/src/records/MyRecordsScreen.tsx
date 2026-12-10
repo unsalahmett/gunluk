@@ -140,8 +140,9 @@ const styles = StyleSheet.create({
   list: {
     padding: 16,
   },
+  // Tasarım: kartlar arası 16 px.
   separator: {
-    height: 12,
+    height: 16,
   },
   footerLoading: {
     marginVertical: 16,

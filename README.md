@@ -122,7 +122,7 @@ feature/CU-<clickup-id>-kisa-aciklama → PR → dev (squash) → release PR →
 - **Birleştirme:** `dev`'e yalnızca squash, `main`'e yalnızca merge commit ile birleştirilir. `main` ve `dev`'e doğrudan push kapalıdır; kural admin'ler dahil herkes için geçerlidir.
 - **Onay:** Her PR'da en az 1 onay şarttır. Çözülmemiş yorum varsa PR birleşmez. Onaydan sonra yeni commit gelirse onay düşer, yeniden onay gerekir.
 - **CI (GitHub Actions):** Her PR'da `install → lint → typecheck → build → test` sırayla çalışır. CI kırmızıysa PR birleştirilmez.
-- **PR önizlemesi:** Kapalı (6 Aralık). Vercel'in günlük yayın sınırı ürünler arasında ortak olduğu için yalnızca `dev` ve `main` yayınlanır ([`apps/web/vercel.json`](apps/web/vercel.json)).
+- **PR önizlemesi:** Kapalı (6 Aralık). Vercel'in günlük yayın sınırı ürünler arasında ortak olduğu için yalnızca `dev` ve `main` yayınlanır ([`vercel.json`](vercel.json); 9 Aralık'ta repo köküne taşındı, `apps/web` içindeyken Vercel okumuyordu).
 - **Güvenlik:** Secret scanning ve push protection açıktır. Koda anahtar ya da şifre konursa GitHub push'u reddeder.
 - **Mobil:** Test build'ini EAS'te Tech Lead'ler tetikler.
 

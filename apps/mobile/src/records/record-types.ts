@@ -43,11 +43,20 @@ export type RecordSummary = {
 export type RecordImage = {
   id: string;
   source: ImageSourcePropType;
+  /** entry-images bucket'ındaki yol; düzenlemede (31 · GNL-1.12-T2) görselin kayıtta kalıp kalmadığını söyler. */
+  storagePath: string;
 };
 
 /** Kayıt detay ekranının ihtiyaç duyduğu alanlar (21 · GNL-1.10-T3). */
 export type RecordDetail = RecordSummary & {
+  /** Kaydın sahibi (gunluk.entries.user_id). "Düzenle" yalnız sahibine görünür (31 · GNL-1.12-T2, AC1). */
+  ownerId: string;
   images: RecordImage[];
+  /**
+   * Kaydın bütün görselleri okunup imzalandı mı? Okunamayan ya da imzalanamayan görsel `images`'ta yoktur (detay yine
+   * açılır). Düzenleme eksik listeyle açılmaz: update_entry listede olmayan görseli kayıttan çıkarıp siler.
+   */
+  imagesComplete: boolean;
   /** Kaydın sprinti (ortak.sprints.name); sprint yoksa ya da okunamadıysa null (23 · GNL-1.2-T4). */
   sprintName: string | null;
 };

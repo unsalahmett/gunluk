@@ -99,6 +99,11 @@ export function projectProposalToSend(
   if (!isProjectProposal(requestTypeCode)) {
     return null;
   }
+  return trimProjectProposal(proposal);
+}
+
+/** Dört alanın baştaki ve sondaki boşlukları atılır (yeni talep ve düzenleme, GNL-2.4-T2, aynı kuralı kullanır). */
+export function trimProjectProposal(proposal: ProjectProposal): ProjectProposal {
   return {
     problem: proposal.problem.trim(),
     targetAudience: proposal.targetAudience.trim(),

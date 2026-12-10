@@ -1,0 +1,125 @@
+import "server-only";
+
+import { createClient } from "@/lib/supabase/server";
+import type { RecordKind } from "@/lib/records-filters";
+
+// 06 · GNL-3.1-T4 · Kayıt detay paneli verisi (AC5): tam metin ve kayda ait tüm görseller.
+// Okuma izni RLS'tedir (gunluk.can_read_entry); görünmeyen kayıt null döner. Görsel satırları ve entry-images
+// dosyaları aynı kuraldan geçer: kaydı okuyan görselini de okur. Dosyalar yalnız imzalı URL ile alınır,
+// bucket özeldir (mobildeki record-detail-query.ts ile aynı yöntem).
+
+const IMAGE_BUCKET = "entry-images";
+
+/**
+ * İmzalı URL'nin geçerlilik süresi (saniye): 5 dakika, talep eklerindeki (#73, request-detail-query.ts) gibi.
+ * Kısa süre, bağlantı paylaşılırsa açık kalma süresini sınırlar; panel her açılışta yeni bağlantı üretir.
+ */
+const SIGNED_URL_SECONDS = 5 * 60;
+
+export type EntryImage = { id: string; url: string };
+
+export type EntryDetail = {
+  id: string;
+  userName: string;
+  userSurname: string;
+  /** Kaydın tarihindeki ekip; üyeliği yoksa null. */
+  squadName: string | null;
+  kind: RecordKind;
+  createdAt: string;
+  /** Tam metin. */
+  body: string;
+  /** Sıralı (position). İmzalanamayan dosya atlanır, panel yine açılır. */
+  images: EntryImage[];
+};
+
+type MetaRow = {
+  id: string;
+  user_name: string;
+  user_surname: string;
+  squad_name: string | null;
+  kind: RecordKind;
+  created_at: string;
+};
+
+type ImageRow = { id: string; storage_path: string; position: number };
+
+/** Kaydı id ile getirir; bulunamazsa (erişim yok ya da kayıt yok) null döner. Kimlik çağıranda doğrulanır. */
+export async function fetchEntryDetail(id: string): Promise<EntryDetail | null> {
+  const supabase = await createClient();
+
+  // Ad, ekip ve tür kayıt listesiyle aynı kaynaktan (panel_entries); tam metin entries'ten.
+  const [meta, body] = await Promise.all([
+    supabase
+      .schema("gunluk")
+      .from("panel_entries")
+      .select("id, user_name, user_surname, squad_name, kind, created_at")
+      .eq("id", id)
+      .maybeSingle()
+      .overrideTypes<MetaRow | null, { merge: false }>(),
+    supabase
+      .schema("gunluk")
+      .from("entries")
+      .select("body")
+      .eq("id", id)
+      .maybeSingle()
+      .overrideTypes<{ body: string } | null, { merge: false }>(),
+  ]);
+
+  if (meta.error || body.error) {
+    console.error("Panel: kayıt detayı okunamadı", meta.error ?? body.error);
+    throw new Error("Kayıt yüklenemedi.");
+  }
+  if (!meta.data || !body.data) {
+    return null;
+  }
+
+  return {
+    id: meta.data.id,
+    userName: meta.data.user_name,
+    userSurname: meta.data.user_surname,
+    squadName: meta.data.squad_name,
+    kind: meta.data.kind,
+    createdAt: meta.data.created_at,
+    body: body.data.body,
+    images: await fetchImages(id),
+  };
+}
+
+/** Görseller ayrı okunur: görsel okunamazsa metin yine gösterilir (mobildeki detayla aynı davranış). */
+async function fetchImages(entryId: string): Promise<EntryImage[]> {
+  const supabase = await createClient();
+  const { data: rows, error } = await supabase
+    .schema("gunluk")
+    .from("entry_images")
+    .select("id, storage_path, position")
+    .eq("entry_id", entryId)
+    .order("position", { ascending: true })
+    .overrideTypes<ImageRow[], { merge: false }>();
+
+  if (error) {
+    console.error("Panel: kayıt görselleri okunamadı", error);
+    return [];
+  }
+  if (!rows || rows.length === 0) {
+    return [];
+  }
+
+  const { data: signed, error: signError } = await supabase.storage.from(IMAGE_BUCKET).createSignedUrls(
+    rows.map((r) => r.storage_path),
+    SIGNED_URL_SECONDS,
+  );
+  if (signError || !signed) {
+    console.error("Panel: kayıt görselleri imzalanamadı", signError);
+    return [];
+  }
+
+  // createSignedUrls istek sırasını korur; tek bir dosya imzalanamazsa o görsel atlanır.
+  return rows.flatMap((row, i) => {
+    const item = signed[i];
+    if (!item || item.error || !item.signedUrl) {
+      console.error("Panel: kayıt görseli imzalanamadı", row.storage_path, item?.error);
+      return [];
+    }
+    return [{ id: row.id, url: item.signedUrl }];
+  });
+}

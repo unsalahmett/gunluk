@@ -4,16 +4,10 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { RENK } from '../../giris/tema';
 import { formatDateTime } from '../../utils/format-date-time';
 import AttachmentList from '../attachments/AttachmentList';
-import {
-  fetchRequestMessages,
-  isContribution,
-  type RequestMessage,
-} from './request-messages-query';
+import { fetchRequestMessages, type RequestMessage } from './request-messages-query';
 
 type Props = {
   requestId: string;
-  // Talebin sorumluları (üstlenenler ve elle atanan kişi); "Katkı" etiketi buna bakar.
-  responsibleUserIds: readonly string[];
 };
 
 type LoadState =
@@ -23,10 +17,10 @@ type LoadState =
 
 /**
  * Talep detayındaki "Mesajlar" bölümü (25 · GNL-2.10-T3). Mesajlar eskiden yeniye; her mesajda
- * gönderenin adı, rolü, tarih-saati, metni ve ekleri görünür. Sorumlu olmayanın mesajında "Katkı"
- * etiketi vardır. Bölüm kendi hatasını gösterir; mesajlar okunamazsa detayın geri kalanı açık kalır.
+ * gönderenin adı, rolü, tarih-saati, metni ve ekleri görünür. Bölüm kendi hatasını gösterir;
+ * mesajlar okunamazsa detayın geri kalanı açık kalır.
  */
-export default function RequestMessages({ requestId, responsibleUserIds }: Props) {
+export default function RequestMessages({ requestId }: Props) {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
   // Her artışta mesajlar yeniden istenir ("Tekrar dene").
   const [attempt, setAttempt] = useState(0);
@@ -82,7 +76,6 @@ export default function RequestMessages({ requestId, responsibleUserIds }: Props
           <MessageItem
             key={message.id}
             message={message}
-            contribution={isContribution(message, responsibleUserIds)}
             imageUrls={loadState.imageUrls}
           />
         ))
@@ -93,18 +86,15 @@ export default function RequestMessages({ requestId, responsibleUserIds }: Props
 
 function MessageItem({
   message,
-  contribution,
   imageUrls,
 }: {
   message: RequestMessage;
-  contribution: boolean;
   imageUrls: Map<string, string>;
 }) {
   return (
     <View style={styles.message}>
       <View style={styles.header}>
         <Text style={styles.sender}>{message.senderName}</Text>
-        {contribution ? <Text style={styles.badge}>Katkı</Text> : null}
       </View>
       <Text style={styles.meta}>
         {message.roleLabel} · {formatDateTime(message.createdAt)}
@@ -134,16 +124,6 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   sender: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: RENK.metin },
-  badge: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: RENK.baglanti,
-    backgroundColor: RENK.yumusak,
-    borderRadius: 4,
-    overflow: 'hidden',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
   meta: { fontSize: 13, color: RENK.ikincil },
   body: { fontSize: 15, color: RENK.metin },
   error: {

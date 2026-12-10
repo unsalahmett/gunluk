@@ -4,6 +4,8 @@ import { uuid } from 'expo-modules-core';
 
 import type { PickedAttachment } from './attachments/attachment-types';
 import AttachmentPicker from './attachments/AttachmentPicker';
+import ExistingAttachmentsEditor from './attachments/ExistingAttachmentsEditor';
+import type { RequestAttachment } from './attachments/request-attachments-query';
 import { AUDIENCE_OPTIONS, DEFAULT_AUDIENCE, type Audience } from './audience';
 import {
   EMPTY_PROJECT_PROPOSAL,
@@ -12,6 +14,7 @@ import {
   PROJECT_PROPOSAL_FIELDS,
   PROJECT_PROPOSAL_MAX_LENGTH,
   projectProposalToSend,
+  trimProjectProposal,
   type ProjectProposal,
 } from './project-proposal';
 import { DESCRIPTION_MAX_LENGTH, TITLE_MAX_LENGTH, type RequestType } from './request-types';
@@ -34,6 +37,11 @@ export type NewRequest = {
 export type RequestEdit = {
   title: string;
   description: string;
+  // Proje önerisinin dört alanı (AC4); talep proje önerisi değilse null ve form alanları göstermez.
+  projectProposal: ProjectProposal | null;
+  // Ekler (AC1): talepte kalan mevcut ekler ve formda yeni seçilenler. Kaldırılanlar başlangıçtakilerle farktır.
+  attachments: RequestAttachment[];
+  newAttachments: PickedAttachment[];
 };
 
 type Props =
@@ -48,8 +56,9 @@ type Props =
       onDone: () => void;
     }
   | {
-      // 19 · GNL-2.4-T2 · Düzenleme: form talebin mevcut başlığı ve açıklamasıyla açılır. Tür, alt tür ve
-      // "Kim görebilir" değiştirilemediği için gösterilmez. Ekler ve proje alanları (#69, #63) gelince eklenecek.
+      // 19 · GNL-2.4-T2 · Düzenleme: form talebin mevcut başlığı, açıklaması ve (proje önerisiyse) dört proje
+      // alanıyla açılır. Tür, alt tür ve "Kim görebilir" değiştirilemediği için gösterilmez. Mevcut ekler
+      // kaldırılabilir, yeni ek eklenebilir (AC1); sayı sınırı mevcut ve yeni eklerin toplamına uygulanır.
       mode: 'edit';
       initial: RequestEdit;
       onSave: (changes: RequestEdit) => void;
@@ -81,8 +90,14 @@ export default function RequestForm(props: Props) {
   const [audience, setAudience] = useState<Audience>(DEFAULT_AUDIENCE);
   // Tür değişince yazılanlar silinmez; kullanıcı geri dönerse kaybolmaz. Ama yalnız proje önerisinde
   // görünür ve gönderilir (projectProposalToSend).
-  const [proposal, setProposal] = useState<ProjectProposal>(EMPTY_PROJECT_PROPOSAL);
+  const [proposal, setProposal] = useState<ProjectProposal>(
+    props.mode === 'edit' && props.initial.projectProposal ? props.initial.projectProposal : EMPTY_PROJECT_PROPOSAL,
+  );
   const [attachments, setAttachments] = useState<PickedAttachment[]>([]);
+  // Düzenleme: talepte kalan mevcut ekler (Kaldır yalnız formdan çıkarır; talepten çıkması Kaydet ile).
+  const [keptAttachments, setKeptAttachments] = useState<RequestAttachment[]>(
+    props.mode === 'edit' ? props.initial.attachments : [],
+  );
 
   const selectedType = types.find((type) => type.id === typeId);
   const subtypes = selectedType?.subtypes ?? [];
@@ -91,17 +106,25 @@ export default function RequestForm(props: Props) {
   const titleMissing = title.trim().length === 0;
   const descriptionMissing = description.trim().length === 0;
   const sending = send.phase === 'sending';
-  // Düzenlemede tür listesi boş gelir (types = []), bu yüzden isProposal false olur: proje alanları düzenlemede
-  // görünmez ve "Kaydet"i engellemez. Proje alanlarının düzenlenmesi GNL-2.4-T2'de ayrıca eklenecek.
-  const isProposal = isProjectProposal(selectedType?.code);
+  // Düzenlemede tür listesi gelmez (tür değiştirilemez); talebin proje önerisi olup olmadığını mevcut proje
+  // alanları söyler (detay sorgusu yalnız proje önerisinde doldurur). Yeni talepte seçilen türün koduna bakılır.
+  const isProposal =
+    props.mode === 'edit' ? props.initial.projectProposal !== null : isProjectProposal(selectedType?.code);
   const proposalMissing = isProposal && !isProjectProposalComplete(proposal);
   // Düzenlemede tür zaten seçilidir; "Kaydet" yalnız bir şey değişince açılır.
   const changed =
     props.mode === 'edit' &&
-    (title.trim() !== props.initial.title || description.trim() !== props.initial.description);
+    (title.trim() !== props.initial.title ||
+      description.trim() !== props.initial.description ||
+      keptAttachments.length !== props.initial.attachments.length ||
+      attachments.length > 0 ||
+      (props.initial.projectProposal !== null &&
+        PROJECT_PROPOSAL_FIELDS.some(
+          (field) => proposal[field.key].trim() !== props.initial.projectProposal?.[field.key],
+        )));
   const saving = props.mode === 'edit' && props.saving === true;
   const canSubmit = editing
-    ? !titleMissing && !descriptionMissing && changed && !saving
+    ? !titleMissing && !descriptionMissing && !proposalMissing && changed && !saving
     : !typeMissing && !titleMissing && !descriptionMissing && !proposalMissing && !sending;
 
   function setProposalField(field: keyof ProjectProposal, value: string) {
@@ -117,7 +140,13 @@ export default function RequestForm(props: Props) {
   async function submit() {
     if (!canSubmit) return;
     if (props.mode === 'edit') {
-      props.onSave({ title: title.trim(), description: description.trim() });
+      props.onSave({
+        title: title.trim(),
+        description: description.trim(),
+        projectProposal: isProposal ? trimProjectProposal(proposal) : null,
+        attachments: keptAttachments,
+        newAttachments: attachments,
+      });
       return;
     }
     if (typeId === null) return;
@@ -255,7 +284,14 @@ export default function RequestForm(props: Props) {
         </Pressable>
       ))}
 
-      {!editing && <AttachmentPicker value={attachments} onChange={setAttachments} />}
+      {editing && (
+        <ExistingAttachmentsEditor
+          attachments={keptAttachments}
+          onRemove={(id) => setKeptAttachments((current) => current.filter((a) => a.id !== id))}
+          disabled={saving}
+        />
+      )}
+      <AttachmentPicker value={attachments} onChange={setAttachments} existingCount={keptAttachments.length} />
 
       {send.phase === 'failed' && (
         <View style={styles.failure} testID="submit-error" accessibilityRole="alert">

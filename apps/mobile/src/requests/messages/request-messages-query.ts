@@ -28,7 +28,7 @@ type SenderRow = { id: string; name: string; surname: string };
 export type RequestMessage = {
   id: string;
   senderId: string;
-  // Veritabanındaki ham değer (owner, program_ekibi, ...); "Katkı" kararı buna bakar.
+  // Veritabanındaki ham değer (owner, program_ekibi, ...); ekrandaki rol adı (roleLabel) bundan üretilir.
   senderRole: string;
   // Ekranda görünen ad ve rol; okunamazsa "—".
   senderName: string;
@@ -44,18 +44,6 @@ export type RequestMessages = {
   // Mesaj eklerindeki görsellerin imzalı adresleri (storagePath → adres).
   imageUrls: Map<string, string>;
 };
-
-/**
- * Mesajda "Katkı" etiketi görünür mü? Gönderen talep sahibi değilse ve talebin sorumluları
- * (üstlenenler ve elle atanan kişi, RequestDetails.responsibleUserIds) arasında değilse evet.
- * Atanan grubun üyeliğine bakılmaz: group_members RLS'i yalnız kişinin kendi satırını açar.
- */
-export function isContribution(
-  message: Pick<RequestMessage, 'senderId' | 'senderRole'>,
-  responsibleUserIds: readonly string[],
-): boolean {
-  return message.senderRole !== 'owner' && !responsibleUserIds.includes(message.senderId);
-}
 
 /**
  * Talebin mesajlarını eskiden yeniye (created_at, eşitlikte id) getirir; her mesajın gönderen adını,
