@@ -5,7 +5,8 @@ ile yükler (Linux'ta çalışır; Transporter, altool, Mac gerekmez).
 Kullanım: asc-upload.py <ipa> <app_id> <version> <build_number>
 Ortam: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (key içeriği)
 Akış: POST /v1/buildUploads -> POST /v1/buildUploadFiles -> parçaları PUT ->
-      PATCH uploaded=true -> GET /v1/buildUploads/{id} durumu COMPLETE/FAILED olana kadar.
+      PATCH uploaded=true -> GET /v1/buildUploads/{id} durumu COMPLETE/FAILED olana kadar ->
+      build VALID olunca uygulamanın tüm internal TestFlight gruplarına eklenir.
 """
 import hashlib
 import json
@@ -100,11 +101,40 @@ def main():
         print("durum:", state)
         if state == "COMPLETE":
             print("App Store Connect kabul etti.")
+            add_to_groups(app_id, build)
             return
         if state == "FAILED":
             errs = "; ".join(f"{e.get('code')}: {e.get('description')}" for e in st.get("errors") or [])
             sys.exit(f"Apple reddetti: {errs or 'ayrıntı yok'}")
     sys.exit("Apple 15 dk içinde sonuç vermedi; App Store Connect'ten bak.")
+
+
+def add_to_groups(app_id, build):
+    """Build işlenince (VALID) uygulamanın internal gruplarına (PO'lar, Team (Expo)...) ekler."""
+    path = f"/v1/builds?filter[app]={app_id}&filter[version]={build}&filter[preReleaseVersion.platform]=IOS&limit=1"
+    for _ in range(80):  # en fazla ~20 dk
+        data = api("GET", path)["data"]
+        st = data[0]["attributes"].get("processingState") if data else None
+        print("build işleme durumu:", st)
+        if st == "VALID":
+            break
+        if st in ("FAILED", "INVALID"):
+            sys.exit(f"Apple build'i işleyemedi: {st}")
+        time.sleep(15)
+    else:
+        sys.exit("Build 20 dk içinde işlenmedi; gruplara App Store Connect'ten elle ekle.")
+    b = data[0]
+    if b["attributes"].get("usesNonExemptEncryption") is None:
+        # Normalde Info.plist'ten gelir (app.config: usesNonExemptEncryption false); yedek olarak.
+        api("PATCH", f"/v1/builds/{b['id']}", {"data": {
+            "type": "builds", "id": b["id"], "attributes": {"usesNonExemptEncryption": False}}})
+    groups = api("GET", f"/v1/apps/{app_id}/betaGroups?limit=50")["data"]
+    for g in groups:
+        if not g["attributes"].get("isInternalGroup"):
+            continue
+        api("POST", f"/v1/betaGroups/{g['id']}/relationships/builds",
+            {"data": [{"type": "builds", "id": b["id"]}]})
+        print("gruba eklendi:", g["attributes"].get("name"))
 
 
 if __name__ == "__main__":

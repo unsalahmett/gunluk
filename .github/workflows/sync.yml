@@ -44,15 +44,17 @@ jobs:
           if ! git merge --no-edit FETCH_HEAD; then
             CONFLICTS=$(git diff --name-only --diff-filter=U)
             echo "Çakışan dosyalar: $CONFLICTS"
-            # Yalnız lock dosyası çakıştıysa: ekibinkini al, expo-updates'i yeniden yazdır.
-            if [ "$CONFLICTS" = "package-lock.json" ]; then
-              git checkout --theirs package-lock.json
-              npm install --package-lock-only --no-audit --no-fund
-              git add package-lock.json
+            # Yalnız paket dosyaları çakıştıysa (ekip yeni paket ekledi): ekibinkini al,
+            # fork'a özel expo-updates'i yeniden ekle. Başka dosya çakışırsa dur.
+            OTHER=$(echo "$CONFLICTS" | grep -vxE 'package-lock\.json|apps/mobile/package\.json' || true)
+            if [ -z "$OTHER" ]; then
+              git checkout --theirs -- $CONFLICTS
+              npm install expo-updates@~58.0.23 --workspace @gunluk/mobile --package-lock-only --no-audit --no-fund
+              git add package-lock.json apps/mobile/package.json
               git commit --no-edit
             else
               git merge --abort
-              echo "::error::Ekip dev'i ile çakışma var ($CONFLICTS). Elle merge et."
+              echo "::error::Ekip dev'i ile çakışma var ($OTHER). Elle merge et."
               exit 1
             fi
           fi
