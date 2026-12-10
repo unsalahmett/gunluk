@@ -31,7 +31,7 @@ def token():
     )
 
 
-def api(method, path, body=None):
+def api(method, path, body=None, soft=False):
     data = json.dumps(body).encode() if body is not None else None
     for attempt in range(1, 4):
         req = urllib.request.Request(API + path, data=data, method=method, headers={
@@ -49,6 +49,9 @@ def api(method, path, body=None):
             if attempt < 3 and (e.code == 401 or e.code >= 500):
                 time.sleep(5)
                 continue
+            if soft:
+                print(f"::warning::{method} {path} -> HTTP {e.code}: {msg}")
+                return None
             sys.exit(f"{method} {path} -> HTTP {e.code}: {msg}")
 
 
@@ -130,11 +133,16 @@ def add_to_groups(app_id, build):
             "type": "builds", "id": b["id"], "attributes": {"usesNonExemptEncryption": False}}})
     groups = api("GET", f"/v1/apps/{app_id}/betaGroups?limit=50")["data"]
     for g in groups:
-        if not g["attributes"].get("isInternalGroup"):
+        a = g["attributes"]
+        if not a.get("isInternalGroup"):
             continue
-        api("POST", f"/v1/betaGroups/{g['id']}/relationships/builds",
-            {"data": [{"type": "builds", "id": b["id"]}]})
-        print("gruba eklendi:", g["attributes"].get("name"))
+        if a.get("hasAccessToAllBuilds"):
+            # "Tüm build'lere erişim" açık gruplar yeni build'i kendiliğinden alır; API eklemeye izin vermez (422).
+            print("otomatik alıyor:", a.get("name"))
+            continue
+        if api("POST", f"/v1/betaGroups/{g['id']}/relationships/builds",
+               {"data": [{"type": "builds", "id": b["id"]}]}, soft=True) is not None:
+            print("gruba eklendi:", a.get("name"))
 
 
 if __name__ == "__main__":
