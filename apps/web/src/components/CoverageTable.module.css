@@ -1,0 +1,32 @@
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #e5e5e5;
+  white-space: nowrap;
+}
+
+.table thead th,
+.rate {
+  font-weight: 600;
+}
+
+.table tbody th {
+  font-weight: 400;
+}
+
+.rate,
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

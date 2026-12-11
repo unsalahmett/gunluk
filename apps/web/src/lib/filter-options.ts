@@ -14,6 +14,15 @@ export type SprintOption = FilterOption & {
   endsOn: string;
 };
 
+// Sprint tarihleri gün olarak tutulur (YYYY-MM-DD); saat dilimi kaymasın diye UTC'de biçimlenir.
+const sprintDateFormat = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", timeZone: "UTC" });
+
+/** Seçicide sprintin adı ve tarihleri: "Sprint 2 (16 Kas – 4 Ara)". Kayıtlar ve ekip karşılaştırma ekranı kullanır. */
+export function sprintLabel(sprint: SprintOption): string {
+  const range = sprintDateFormat.formatRange(new Date(sprint.startsOn), new Date(sprint.endsOn));
+  return `${sprint.name} (${range})`;
+}
+
 /** Tüm ekipler, ada göre. Mentorun seçenekleri bunun yerine kendi ekipleridir (panel-access). */
 export async function fetchSquadOptions(): Promise<FilterOption[]> {
   const supabase = await createClient();

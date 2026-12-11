@@ -136,3 +136,39 @@ export const checkRequestsAccess = cache(async (): Promise<RequestsAccess> => {
 
   return hasAllRequests || isGroupMember ? { status: "allowed", userId: user.id } : { status: "denied" };
 });
+
+export type CoverageAccess = { status: "allowed" } | { status: "denied" };
+
+// Ekip karşılaştırma ekranına (GNL-3.5-T2) kim girebilir? gunluk / squad_coverage / read izni olan: Program ekibi ve
+// Direktörlük (divizyon-veri, 20261211022000_gunluk_kapsama_orani_katalog_verisi.sql). PO kararı (7 Aralık):
+// Direktörlük kişi bazlı veri görmez, bu toplu ekranı görür. Mentor şimdilik yok (Ahmet Ünsal, 7 Aralık).
+// Asıl koruma veritabanında: gunluk.squad_coverage aynı izne bakar ve yalnız ekip toplamı döner.
+export const checkCoverageAccess = cache(async (): Promise<CoverageAccess> => {
+  const supabase = await createClient();
+
+  // Kimlik Supabase Auth'a doğrulatılır (getUser); çerezdeki oturuma güvenilmez.
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    if (userError && !isAuthSessionMissingError(userError)) {
+      console.error("Panel: kullanıcı doğrulanamadı", userError);
+    }
+    redirect(LOGIN_PATH);
+  }
+
+  const { data, error } = await supabase.schema("ortak").rpc("has_permission", {
+    p_app: "gunluk",
+    p_resource: "squad_coverage",
+    p_action: "read",
+  });
+
+  if (error) {
+    console.error("Panel: yetki kontrolü başarısız", error);
+    throw new Error("Yetki kontrolü yapılamadı.");
+  }
+
+  return data === true ? { status: "allowed" } : { status: "denied" };
+});

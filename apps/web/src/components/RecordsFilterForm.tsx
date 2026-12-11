@@ -1,6 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
-import type { FilterOption, SprintOption } from "@/lib/filter-options";
+import { type FilterOption, type SprintOption, sprintLabel } from "@/lib/filter-options";
 import { kindLabel } from "@/lib/record-format";
 import { QUERY_MAX_LENGTH, RECORD_KINDS, hasActiveFilters, type RecordsFilters } from "@/lib/records-filters";
 import styles from "./RecordsFilterForm.module.css";
@@ -12,15 +12,6 @@ type RecordsFilterFormProps = {
   squads: FilterOption[];
   sprints: SprintOption[];
 };
-
-// Sprint tarihleri gün olarak tutulur (YYYY-MM-DD); saat dilimi kaymasın diye UTC'de biçimlenir.
-const sprintDateFormat = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", timeZone: "UTC" });
-
-/** "Sprint 2 (16 Kas – 4 Ara)" */
-function sprintLabel(sprint: SprintOption): string {
-  const range = sprintDateFormat.formatRange(new Date(sprint.startsOn), new Date(sprint.endsOn));
-  return `${sprint.name} (${range})`;
-}
 
 // 08 · GNL-3.2-T2 · Liste üstündeki arama kutusu ve filtreler (AC2). Gönderilince değerler URL'ye yazılır
 // (?q=&squad=&sprint=&kind=&from=&to=) ve sayfa 1'e döner; liste URL'den okunur (records-filters.ts).

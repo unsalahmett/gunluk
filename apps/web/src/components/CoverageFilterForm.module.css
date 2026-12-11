@@ -1,0 +1,56 @@
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 24px;
+  font-size: 14px;
+}
+
+.form fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #d4d4d4;
+  border-radius: 4px;
+}
+
+.form legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.period label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form input[type="date"],
+.form select,
+.form button {
+  min-height: 36px;
+  padding: 6px 8px;
+  font: inherit;
+}
+
+.squads {
+  flex: 1 1 320px;
+}
+
+.squad {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+
+.hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: #525252;
+  font-size: 13px;
+}

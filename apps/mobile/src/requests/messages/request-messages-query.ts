@@ -21,6 +21,7 @@ export type RequestMessageRow = {
   sender_role: string;
   body: string;
   created_at: string;
+  edited_at: string | null;
 };
 
 type SenderRow = { id: string; name: string; surname: string };
@@ -35,6 +36,8 @@ export type RequestMessage = {
   roleLabel: string;
   // ISO 8601 tarih metni (sunucunun yazdığı created_at)
   createdAt: string;
+  // Metin düzenlendiyse son düzenlenme anı (ISO 8601); hiç düzenlenmediyse null (GNL-2.11-T1).
+  editedAt: string | null;
   body: string;
   attachments: RequestAttachment[];
 };
@@ -53,7 +56,7 @@ export async function fetchRequestMessages(requestId: string): Promise<RequestMe
   const { data: rows, error } = await supabase
     .schema('gunluk')
     .from('request_messages')
-    .select('id, sender_id, sender_role, body, created_at')
+    .select('id, sender_id, sender_role, body, created_at, edited_at')
     .eq('request_id', requestId)
     .order('created_at', { ascending: true })
     .order('id', { ascending: true })
@@ -107,6 +110,7 @@ export async function fetchRequestMessages(requestId: string): Promise<RequestMe
       senderName: sender ? `${sender.name} ${sender.surname}`.trim() : UNKNOWN_CLAIMER,
       roleLabel: senderRoleLabel(row.sender_role),
       createdAt: row.created_at,
+      editedAt: row.edited_at,
       body: row.body,
       attachments: attachments.filter((attachment) => attachment.messageId === row.id),
     };
