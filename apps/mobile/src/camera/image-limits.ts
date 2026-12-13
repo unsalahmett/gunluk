@@ -27,7 +27,18 @@ const MIME_LABELS: Record<string, string> = {
   'image/jpeg': 'JPG',
   'image/png': 'PNG',
   'image/webp': 'WEBP',
+  'image/heic': 'HEIC',
+  'image/heif': 'HEIF',
 };
+
+// Ham fotoğrafta kabul edilen ama yüklenmeden JPG'ye çevrilen biçimler (iPhone). Veritabanı listesinde olmaları gerekmez:
+// bucket'a giden dosya her zaman JPG'dir (prepareImage). Boyut ve biçim yüklenecek JPG'de yine denetlenir.
+const CONVERTIBLE_MIME_TYPES = ['image/heic', 'image/heif'];
+
+/** Kullanıcıya "şunlar eklenebilir" derken sayılan biçimler: veritabanı listesi + iPhone biçimleri. */
+function acceptedMimeTypes(limits: ImageLimits): string[] {
+  return [...limits.mimeTypes, ...CONVERTIBLE_MIME_TYPES.filter((type) => !limits.mimeTypes.includes(type))];
+}
 
 /** Ayar satırlarından sınırları kurar; satırlardan biri eksik ya da geçersizse null döner (varsayılan yok). */
 export function parseImageLimits(rows: readonly SettingRow[]): ImageLimits | null {
@@ -54,10 +65,11 @@ export function checkImageCount(count: number, limits: ImageLimits): LimitCheck 
 /** Biçim sınırlara uyuyor mu? Çekimde ham fotoğrafa uygulanır: uymayan çekim önizlemeye gitmez. */
 export function checkImageFormat(mimeType: string | null, limits: ImageLimits): LimitCheck {
   const normalized = mimeType?.trim().toLowerCase() ?? '';
-  if (limits.mimeTypes.includes(normalized)) return { ok: true };
+  const accepted = acceptedMimeTypes(limits);
+  if (accepted.includes(normalized)) return { ok: true };
   return {
     ok: false,
-    message: `Bu dosya biçimi desteklenmiyor. Yalnızca ${formatMimeTypes(limits.mimeTypes)} eklenebilir.`,
+    message: `Bu dosya biçimi desteklenmiyor. Yalnızca ${formatMimeTypes(accepted)} eklenebilir.`,
   };
 }
 

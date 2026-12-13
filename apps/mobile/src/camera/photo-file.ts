@@ -7,6 +7,9 @@ const FORMAT_MIME: Record<string, string> = {
   jpeg: 'image/jpeg',
   png: 'image/png',
   webp: 'image/webp',
+  // iPhone: kamera ve galeri HEIC/HEIF verir; yüklemeden önce JPG'ye çevrilir (prepareImage).
+  heic: 'image/heic',
+  heif: 'image/heif',
 };
 
 /**

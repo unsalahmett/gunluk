@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import { useMembership } from '../oturum/membership';
 import { FONT } from '../theme/fonts';
 import { QUICK_REACTIONS, sortedCounts, totalReactions, type ReactionState } from './reaction-state';
 import ReactorsSheet from './ReactorsSheet';
@@ -26,9 +27,13 @@ type ReactionBarProps = {
  * başarısız olursa geri alınır ve mesaj çıkar (AC6).
  * "+" emoji klavyesini açar; seçilen herhangi bir emoji tepki olur (08 · GNL-5.3-T3).
  * Detayda tepki sayısına dokununca tepki bırakanlar listelenir (10 · GNL-5.4-T1).
+ * 11 · GNL-5.1-T5 (AC5): pasif katılımcı mevcut tepkileri görür ama tepki bırakamaz; emojiler pasif görünür. Asıl
+ * engel veritabanındadır (entry_reactions yazma politikaları).
  */
 export default function ReactionBar({ entryId, viewerId, initial, showReactors = false }: ReactionBarProps) {
   const { state, error, toggle } = useEntryReactions(entryId, viewerId, initial);
+  // Durum okunurken çubuk açık kalır (etkin kişide titreme olmasın); okunamazsa kişi etkin sayılır.
+  const readOnly = useMembership() === 'passive';
   const [reactorsOpen, setReactorsOpen] = useState(false);
   const total = totalReactions(state);
 
@@ -54,12 +59,13 @@ export default function ReactionBar({ entryId, viewerId, initial, showReactors =
               key={emoji}
               testID={`reaction-${emoji}`}
               onPress={() => toggle(emoji)}
+              disabled={readOnly}
               hitSlop={4}
               accessibilityRole="button"
-              accessibilityState={{ selected: mine }}
+              accessibilityState={{ selected: mine, disabled: readOnly }}
               accessibilityLabel={`${emoji} tepkisi, ${count} kişi`}
-              accessibilityHint={mine ? 'Tepkini geri alır' : 'Bu tepkiyi bırakır'}
-              style={({ pressed }) => [styles.chip, mine && styles.chipMine, pressed && styles.pressed]}
+              accessibilityHint={readOnly ? 'Aktif bir programda olmadığın için tepki bırakamazsın' : mine ? 'Tepkini geri alır' : 'Bu tepkiyi bırakır'}
+              style={({ pressed }) => [styles.chip, mine && styles.chipMine, readOnly && styles.chipReadOnly, pressed && styles.pressed]}
             >
               <Text style={styles.emoji}>{emoji}</Text>
               {count > 0 ? <Text style={[styles.count, mine && styles.countMine]}>{count}</Text> : null}
@@ -115,6 +121,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   chipMine: { backgroundColor: RENK.yumusak, borderColor: RENK.vurgu },
+  // Pasif kişi: emojiler soluk, dokunulamaz; bırakılmış tepkiler ve sayıları okunur kalır.
+  chipReadOnly: { opacity: 0.5 },
   pressed: { opacity: 0.7 },
   // Emoji sistem yazı tipinde çizilir; satır yüksekliği dar olunca üstü kesilir. Geniş satır + dikey ortalama.
   emoji: { fontSize: 18, lineHeight: 28, textAlignVertical: 'center', includeFontPadding: false },

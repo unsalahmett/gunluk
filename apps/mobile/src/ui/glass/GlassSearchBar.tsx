@@ -1,6 +1,6 @@
 // Arama çubuğu (docs/tasarim/design-rules.md §7): 48 px berrak cam hap, solda büyüteç, yazınca beliren temizle düğmesi.
 // Yazdıkça liste süzülür; Enter gerekmez. Odakta alan 1.025 büyür, büyüteç 1.15 büyüyüp -8° döner (§6; hareketi azalt açıksa yok).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../../giris/tema';
@@ -19,6 +19,7 @@ type GlassSearchBarProps = {
 
 export default function GlassSearchBar({ value, onChangeText, placeholder, testID }: GlassSearchBarProps) {
   const reduced = useReducedMotion();
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
   const [focus] = useState(() => new Animated.Value(0));
   const [clearScale] = useState(() => new Animated.Value(value ? 1 : 0));
@@ -42,7 +43,15 @@ export default function GlassSearchBar({ value, onChangeText, placeholder, testI
       style={[styles.wrap, { transform: [{ scale: focus.interpolate({ inputRange: [0, 1], outputRange: [1, 1.025] }) }] }]}
     >
       <GlassView variant="clear" radius={24} style={styles.bar}>
+        {/* Çubuğun her yerine (büyüteç, kenar boşluğu) dokunmak yazma alanına odaklanır; yalnız yazı alanı değil. */}
+        <Pressable
+          onPress={() => inputRef.current?.focus()}
+          accessible={false}
+          importantForAccessibility="no"
+          style={StyleSheet.absoluteFill}
+        />
         <Animated.View
+          pointerEvents="none"
           style={{
             transform: [
               { scale: focus.interpolate({ inputRange: [0, 1], outputRange: [1, 1.15] }) },
@@ -53,6 +62,7 @@ export default function GlassSearchBar({ value, onChangeText, placeholder, testI
           <Icon name="search" color={RENK.ikincil} size={20} />
         </Animated.View>
         <TextInput
+          ref={inputRef}
           testID={testID}
           value={value}
           onChangeText={onChangeText}
@@ -65,7 +75,11 @@ export default function GlassSearchBar({ value, onChangeText, placeholder, testI
           accessibilityLabel={placeholder}
           style={styles.input}
         />
-        <Animated.View style={{ transform: [{ scale: clearScale }] }} pointerEvents={hasText ? 'auto' : 'none'}>
+        {/* Yazı yokken düğme yer kaplamaz: yazı alanı (örn. "Talep ara") tam genişliği kullanır. */}
+        <Animated.View
+          style={[{ transform: [{ scale: clearScale }] }, !hasText && styles.clearHidden]}
+          pointerEvents={hasText ? 'auto' : 'none'}
+        >
           <Pressable
             onPress={() => onChangeText('')}
             accessibilityRole="button"
@@ -88,6 +102,7 @@ const styles = StyleSheet.create({
   bar: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
   // Girdi 16 px: iOS yakınlaştırmasın (tasarım §3: girdi en az 16).
   input: { flex: 1, minWidth: 0, height: 48, padding: 0, fontFamily: FONT.regular, fontSize: 16, color: RENK.metin },
+  clearHidden: { width: 0, overflow: 'hidden' },
   clearHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   clear: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(33,33,33,0.08)' },
 });

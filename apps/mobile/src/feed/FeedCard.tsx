@@ -55,7 +55,7 @@ export default function FeedCard({ entry, today }: FeedCardProps) {
             const extra = index === PREVIEW_LIMIT - 1 ? entry.images.count - PREVIEW_LIMIT : 0;
             return (
               <View key={uri} style={styles.imageBox}>
-                <Image source={{ uri }} style={styles.image} resizeMode="cover" />
+                <Image source={{ uri }} style={styles.image} resizeMode="contain" />
                 {extra > 0 ? (
                   <View style={styles.more}>
                     <Text style={styles.moreText}>{`+${extra}`}</Text>
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   name: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 20, color: RENK.pasifIkon },
   meta: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
   images: { flexDirection: 'row', gap: 8 },
-  imageBox: { flex: 1, height: 120, borderRadius: 14, overflow: 'hidden', backgroundColor: RENK.bgMuted },
+  imageBox: { flex: 1, height: 180, borderRadius: 14, overflow: 'hidden', backgroundColor: RENK.bgMuted },
   image: { width: '100%', height: '100%' },
   more: { position: 'absolute', right: 8, bottom: 8, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: 'rgba(33,33,33,0.72)' },
   moreText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: '#FFFFFF' },

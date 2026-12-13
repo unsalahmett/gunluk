@@ -6,7 +6,6 @@
 // Kod adları İngilizce olduğu için veritabanı değerleri olduğu gibi kullanılır; ekrandaki Türkçe
 // etiketler ayrı bir haritada durur.
 
-import type { ImageSourcePropType } from 'react-native';
 
 import type { ReactionState } from '../reactions/reaction-state';
 
@@ -44,7 +43,7 @@ export type RecordSummary = {
 /** Kayda ait bir görsel. Gerçekte özel bucket'tan imzalı URL ({ uri }) ile gelir. */
 export type RecordImage = {
   id: string;
-  source: ImageSourcePropType;
+  source: { uri: string };
   /** entry-images bucket'ındaki yol; düzenlemede (31 · GNL-1.12-T2) görselin kayıtta kalıp kalmadığını söyler. */
   storagePath: string;
 };

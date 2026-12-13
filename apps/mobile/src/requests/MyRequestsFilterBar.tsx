@@ -63,7 +63,7 @@ export default function MyRequestsFilterBar({ options, value, onChange, query, o
           testID="requests-search"
           value={query}
           onChangeText={onQueryChange}
-          placeholder="Taleplerinde ara"
+          placeholder="Talep ara"
         />
         {options ? (
           <>

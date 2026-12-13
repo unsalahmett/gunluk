@@ -89,7 +89,7 @@ export default function GunlukScreen() {
           }
         >
           <ScreenHeader
-            title="Günlük"
+            title="Divizyon Günlüğü"
             subtitle={formatMonthTitle(month)}
             subtitleTestID="calendar-month"
             right={

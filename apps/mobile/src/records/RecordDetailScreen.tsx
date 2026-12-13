@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import EntryKindBadge from './EntryKindBadge';
 import OffProgramTag from './OffProgramTag';
@@ -12,6 +12,7 @@ import { RENK } from '../giris/tema';
 import { FONT } from '../theme/fonts';
 import GlassButton from '../ui/glass/GlassButton';
 import Text from '../ui/AppText';
+import ImageViewerModal from '../ui/ImageViewerModal';
 
 type Props = {
   recordId: string;
@@ -37,6 +38,8 @@ type State =
 // Diğer story'ler bu ekrana ekleme yapar: sil.
 export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
+  // Tam ekran açık olan görselin adresi (kapalıyken null).
+  const [viewerUri, setViewerUri] = useState<string | null>(null);
   // "Tekrar dene" bu sayacı artırır; yükleme effect'i yeniden çalışır.
   const [attempt, setAttempt] = useState(0);
   // Route her çizimde yeni fonksiyon verebilir; kayıt bu yüzden yeniden okunmasın diye son hâli ref'te tutulur.
@@ -127,19 +130,22 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
       {record.images.length > 0 ? (
         <View style={styles.images}>
           {record.images.map((image, i) => (
-            // Boyutu çerçeve belirler; görsel onu doldurur. Görselin kendi boyutu (ör. 1600 px) yerleşime
-            // girmez, kartı taşırmaz.
-            <View key={image.id} style={styles.imageFrame}>
-              <Image
-                source={image.source}
-                style={StyleSheet.absoluteFill}
-                resizeMode="cover"
-                accessibilityLabel={`Görsel ${i + 1} / ${record.images.length}`}
-              />
-            </View>
+            <RecordImageView
+              key={image.id}
+              uri={image.source.uri}
+              label={`Görsel ${i + 1} / ${record.images.length}`}
+              onOpen={() => setViewerUri(image.source.uri)}
+            />
           ))}
         </View>
       ) : null}
+      {/* Görseller okunamadıysa sebepsiz boş kalmasın: ne olduğunu söyler, dokununca yeniden dener. */}
+      {!record.imagesComplete ? (
+        <Pressable onPress={reload} accessibilityRole="button" style={styles.imagesFailed}>
+          <Text style={styles.imagesFailedText}>Görseller yüklenemedi. Tekrar dene.</Text>
+        </Pressable>
+      ) : null}
+      <ImageViewerModal uri={viewerUri} onClose={() => setViewerUri(null)} />
 
       <ReactionBar entryId={record.id} viewerId={record.viewerId} initial={record.reactions} showReactors />
 
@@ -168,14 +174,10 @@ const styles = StyleSheet.create({
   secondary: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24, color: RENK.metin },
-  images: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  imageFrame: {
-    width: '48.5%',
-    aspectRatio: 1,
-    borderRadius: 18,
-    overflow: 'hidden',
-    backgroundColor: RENK.bgMuted,
-  },
+  images: { gap: 10 },
+  imageFrame: { borderRadius: 18, overflow: 'hidden', backgroundColor: RENK.bgMuted },
+  imagesFailed: { minHeight: 44, justifyContent: 'center' },
+  imagesFailedText: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: RENK.hata },
   infoCard: {
     backgroundColor: RENK.yuzey,
     borderRadius: 18,
@@ -193,3 +195,25 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   infoText: { fontFamily: FONT.medium, fontSize: 15, color: RENK.metin },
 });
+
+/**
+ * Kayıttaki bir görsel: tamamı görünür (kırpılmaz), oranı yüklenince bilinir. Dokununca tam ekran açılır ve
+ * elle büyütülür.
+ */
+function RecordImageView({ uri, label, onOpen }: { uri: string; label: string; onOpen: () => void }) {
+  // Yüklenene kadar 4:3 yer tutulur; sonra görselin kendi oranına geçer.
+  const [ratio, setRatio] = useState(4 / 3);
+  return (
+    <Pressable onPress={onOpen} accessibilityRole="imagebutton" accessibilityLabel={`${label}. Tam ekran aç`} style={styles.imageFrame}>
+      <Image
+        source={{ uri }}
+        style={{ width: '100%', aspectRatio: ratio }}
+        resizeMode="contain"
+        onLoad={(event) => {
+          const { width, height } = event.nativeEvent.source;
+          if (width > 0 && height > 0) setRatio(width / height);
+        }}
+      />
+    </Pressable>
+  );
+}
