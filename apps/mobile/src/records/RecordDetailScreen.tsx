@@ -12,7 +12,7 @@ import { RENK } from '../giris/tema';
 import { FONT } from '../theme/fonts';
 import GlassButton from '../ui/glass/GlassButton';
 import Text from '../ui/AppText';
-import ImageViewerModal from '../ui/ImageViewerModal';
+import RecordImageViewer from './RecordImageViewer';
 
 type Props = {
   recordId: string;
@@ -38,8 +38,8 @@ type State =
 // Diğer story'ler bu ekrana ekleme yapar: sil.
 export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
-  // Tam ekran açık olan görselin adresi (kapalıyken null).
-  const [viewerUri, setViewerUri] = useState<string | null>(null);
+  // Tam ekran galeride açık görselin sırası (kapalıyken null); 26 · GNL-1.7-T3.
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
   // "Tekrar dene" bu sayacı artırır; yükleme effect'i yeniden çalışır.
   const [attempt, setAttempt] = useState(0);
   // Route her çizimde yeni fonksiyon verebilir; kayıt bu yüzden yeniden okunmasın diye son hâli ref'te tutulur.
@@ -134,7 +134,7 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
               key={image.id}
               uri={image.source.uri}
               label={`Görsel ${i + 1} / ${record.images.length}`}
-              onOpen={() => setViewerUri(image.source.uri)}
+              onOpen={() => setOpenIndex(i)}
             />
           ))}
         </View>
@@ -145,7 +145,7 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
           <Text style={styles.imagesFailedText}>Görseller yüklenemedi. Tekrar dene.</Text>
         </Pressable>
       ) : null}
-      <ImageViewerModal uri={viewerUri} onClose={() => setViewerUri(null)} />
+      <RecordImageViewer images={record.images} openIndex={openIndex} onClose={() => setOpenIndex(null)} />
 
       <ReactionBar entryId={record.id} viewerId={record.viewerId} initial={record.reactions} showReactors />
 
@@ -197,8 +197,8 @@ const styles = StyleSheet.create({
 });
 
 /**
- * Kayıttaki bir görsel: tamamı görünür (kırpılmaz), oranı yüklenince bilinir. Dokununca tam ekran açılır ve
- * elle büyütülür.
+ * Kayıttaki bir görsel: tamamı görünür (kırpılmaz), oranı yüklenince bilinir. Dokununca tam ekran galeri açılır
+ * (yana kaydırılır, elle büyütülür).
  */
 function RecordImageView({ uri, label, onOpen }: { uri: string; label: string; onOpen: () => void }) {
   // Yüklenene kadar 4:3 yer tutulur; sonra görselin kendi oranına geçer.

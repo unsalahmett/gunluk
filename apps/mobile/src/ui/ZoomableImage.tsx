@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, PanResponder, StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 
 // Elle büyütülebilen görsel: iki parmakla yakınlaştır/uzaklaştır, büyükken tek parmakla kaydır, çift dokunuşla aç/kapa.
@@ -11,6 +11,8 @@ const DOUBLE_TAP_MS = 280;
 /** Parmak bu kadar (dp) oynamadıysa ve kısa sürdüyse dokunuş sayılır (çift dokunuş için). */
 const TAP_SLOP = 10;
 const TAP_MAX_MS = 250;
+/** Bırakınca bu ölçeğin altı 1x'e oturur; büyütülmüş sayılmak için de bunun üstü gerekir. */
+const SNAP_SCALE = 1.05;
 
 type Point = { pageX: number; pageY: number };
 type Transform = { scale: number; x: number; y: number };
@@ -34,6 +36,15 @@ function createZoom() {
   let startedAt = 0;
   let moved = false;
   let lastTapAt = 0;
+  // Bildirilen son büyütülmüş durumu; yalnızca değişince haber verilir.
+  let reportedZoomed = false;
+  let listener: ((zoomed: boolean) => void) | undefined;
+
+  const reportZoom = (zoomed: boolean) => {
+    if (zoomed === reportedZoomed) return;
+    reportedZoomed = zoomed;
+    listener?.(zoomed);
+  };
 
   const apply = (next: Transform) => {
     // Büyütülmüş görsel çerçevenin dışına fazla kayamaz.
@@ -41,12 +52,15 @@ function createZoom() {
     const maxY = ((next.scale - 1) * size.height) / 2;
     current = { scale: next.scale, x: Math.max(-maxX, Math.min(maxX, next.x)), y: Math.max(-maxY, Math.min(maxY, next.y)) };
     scale.setValue(current.scale);
+    // Parmak kalkınca 1x'e oturacak kadar yakın ölçek (< SNAP_SCALE) büyütülmüş sayılmaz.
+    if (current.scale > 1) reportZoom(true);
     translateX.setValue(current.x);
     translateY.setValue(current.y);
   };
 
   const animateTo = (next: Transform) => {
     current = next;
+    reportZoom(next.scale >= SNAP_SCALE);
     const spring = (value: Animated.Value, toValue: number) =>
       Animated.spring(value, { toValue, useNativeDriver: false, speed: 18, bounciness: 4 });
     Animated.parallel([spring(scale, next.scale), spring(translateX, next.x), spring(translateY, next.y)]).start();
@@ -61,10 +75,12 @@ function createZoom() {
   };
 
   const responder = PanResponder.create({
+    // Çift dokunuş için dokunuşun başında hep sahiplenilir.
     onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    // Üstteki kaydırma alanı hareketi çalmasın.
-    onPanResponderTerminationRequest: () => false,
+    // 1x'te tek parmakla hareket sahiplenilmez ve istenirse bırakılır: üstteki kaydırma alanı (galeri listesi) yatay
+    // kaydırmayı alır. Büyükken (kaydırma) ya da iki parmakla (büyütme) hareket bu bileşende kalır, üst alan çalmaz.
+    onMoveShouldSetPanResponder: (event) => current.scale > 1 || event.nativeEvent.touches.length > 1,
+    onPanResponderTerminationRequest: () => current.scale > 1 || touches > 1 ? false : true,
     onPanResponderGrant: (event) => {
       startedAt = Date.now();
       moved = false;
@@ -100,7 +116,8 @@ function createZoom() {
         return;
       }
       // 1x'e çok yakınsa tam oturt.
-      if (current.scale < 1.05) animateTo({ scale: 1, x: 0, y: 0 });
+      if (current.scale < SNAP_SCALE) animateTo({ scale: 1, x: 0, y: 0 });
+      else reportZoom(true);
     },
   });
 
@@ -109,6 +126,10 @@ function createZoom() {
     translateX,
     translateY,
     panHandlers: responder.panHandlers,
+    // Son verilen callback burada tutulur; createZoom bir kez kurulur, eski bir closure'a takılmaz.
+    setListener: (next: ((zoomed: boolean) => void) | undefined) => {
+      listener = next;
+    },
     setSize: (event: LayoutChangeEvent) => {
       size = event.nativeEvent.layout;
     },
@@ -119,10 +140,15 @@ type Props = {
   uri: string;
   accessibilityLabel?: string;
   onError?: (message: string) => void;
+  /** Büyütülmüş (ölçek > 1) durumu değişince çağrılır; ebeveyn kaydırma alanını buna göre açıp kapatabilir. */
+  onZoomChange?: (zoomed: boolean) => void;
 };
 
-export default function ZoomableImage({ uri, accessibilityLabel, onError }: Props) {
+export default function ZoomableImage({ uri, accessibilityLabel, onError, onZoomChange }: Props) {
   const [zoom] = useState(createZoom);
+  useEffect(() => {
+    zoom.setListener(onZoomChange);
+  }, [zoom, onZoomChange]);
 
   return (
     <View style={styles.fill} onLayout={zoom.setSize} {...zoom.panHandlers}>
