@@ -2,6 +2,9 @@
 # sonra EAS Update'i (her zaman) ve TestFlight build'ini (native dosya değiştiyse) başlatır.
 # Ekip reposuna yazmaz, sadece okur.
 # Not: schedule yalnız varsayılan daldan çalışır -> fork'un varsayılan dalı testflight olmalı.
+# GitHub cron'u çoğu zaman atladığı için job sürekli açık kalır: 2 dakikada bir dev'e bakar,
+# ~5 saat sonra kendini workflow_dispatch ile yeniden başlatır (job limiti 6 saat).
+# concurrency sayesinde aynı anda tek kopya çalışır; cron yalnız yedek (döngü durursa yeniden başlatır).
 name: Ekip dev'ini çek
 
 on:
@@ -20,7 +23,7 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,55 +34,65 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: dev'i merge et
-        id: merge
+      - name: Döngü (2 dakikada bir dev'i çek)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SURE_SN: "18000"   # ~5 saat sonra döngüden çık, yeniden başlat
+          ARALIK_SN: "120"
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch --no-tags https://github.com/Divizyon/gunluk.git dev
-          BEFORE=$(git rev-parse HEAD)
-          if git merge-base --is-ancestor FETCH_HEAD HEAD; then
-            echo "Yeni bir şey yok."; echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          if ! git merge --no-edit FETCH_HEAD; then
-            CONFLICTS=$(git diff --name-only --diff-filter=U)
-            echo "Çakışan dosyalar: $CONFLICTS"
-            # Yalnız paket dosyaları çakıştıysa (ekip yeni paket ekledi): ekibinkini al,
-            # fork'a özel expo-updates'i yeniden ekle. Başka dosya çakışırsa dur.
-            OTHER=$(echo "$CONFLICTS" | grep -vxE 'package-lock\.json|apps/mobile/package\.json' || true)
-            if [ -z "$OTHER" ]; then
-              git checkout --theirs -- $CONFLICTS
-              npm install expo-updates@~58.0.23 --workspace @gunluk/mobile --package-lock-only --no-audit --no-fund
-              git add package-lock.json apps/mobile/package.json
-              git commit --no-edit
-            else
-              git merge --abort
-              echo "::error::Ekip dev'i ile çakışma var ($OTHER). Elle merge et."
-              exit 1
+          BITIS=$(( $(date +%s) + SURE_SN ))
+
+          senkronla() {
+            # testflight'a elle push edilmiş olabilir: önce uzaktaki hâle eşitle.
+            git fetch --no-tags origin testflight
+            git reset --hard origin/testflight
+            git fetch --no-tags https://github.com/Divizyon/gunluk.git dev
+            BEFORE=$(git rev-parse HEAD)
+            if git merge-base --is-ancestor FETCH_HEAD HEAD; then
+              echo "$(date -u +%H:%M) Yeni bir şey yok."; return 0
             fi
-          fi
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-          # Native dosya değiştiyse build gerekir (testflight.yml'deki paths ile aynı liste).
-          if git diff --name-only "$BEFORE" HEAD | grep -qE '^(package-lock\.json|apps/mobile/(package\.json|app\.json|app\.config\.ts|eas\.json|assets/)|packages/[^/]+/package\.json)'; then
-            echo "native=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "native=false" >> "$GITHUB_OUTPUT"
-          fi
+            if ! git merge --no-edit FETCH_HEAD; then
+              CONFLICTS=$(git diff --name-only --diff-filter=U)
+              echo "Çakışan dosyalar: $CONFLICTS"
+              # Yalnız paket dosyaları çakıştıysa (ekip yeni paket ekledi): ekibinkini al,
+              # fork'a özel expo-updates'i yeniden ekle. Başka dosya çakışırsa dur.
+              OTHER=$(echo "$CONFLICTS" | grep -vxE 'package-lock\.json|apps/mobile/package\.json' || true)
+              if [ -z "$OTHER" ]; then
+                git checkout --theirs -- $CONFLICTS
+                npm install expo-updates@~58.0.23 --workspace @gunluk/mobile --package-lock-only --no-audit --no-fund
+                git add package-lock.json apps/mobile/package.json
+                git commit --no-edit
+              else
+                git merge --abort
+                echo "::error::Ekip dev'i ile çakışma var ($OTHER). Elle merge et."
+                return 1
+              fi
+            fi
+            # GITHUB_TOKEN'la push başka workflow'u tetiklemez; o yüzden aşağıda elle başlatıyoruz.
+            # Ekip dev'i .github/workflows'u değiştirirse bu push reddedilir; o zaman elle merge et.
+            if ! git push origin HEAD:testflight; then
+              echo "::error::testflight'a push reddedildi (workflow dosyası değişmiş olabilir). Elle merge et."
+              return 1
+            fi
+            gh workflow run update.yml --ref testflight
+            # Native dosya değiştiyse build gerekir (testflight.yml'deki paths ile aynı liste).
+            if git diff --name-only "$BEFORE" HEAD | grep -qE '^(package-lock\.json|apps/mobile/(package\.json|app\.json|app\.config\.ts|eas\.json|assets/)|packages/[^/]+/package\.json)'; then
+              gh workflow run testflight.yml --ref testflight
+              echo "Native değişiklik: TestFlight build'i başlatıldı."
+            fi
+            echo "$(date -u +%H:%M) dev çekildi, EAS Update başlatıldı."
+          }
 
-      # GITHUB_TOKEN'la push başka workflow'u tetiklemez; o yüzden aşağıda elle başlatıyoruz.
-      # Ekip dev'i .github/workflows'u değiştirirse bu push reddedilir; o zaman elle merge et.
-      - name: Push
-        if: steps.merge.outputs.changed == 'true'
-        run: git push origin testflight
+          while :; do
+            senkronla || exit 1
+            [ "$(( $(date +%s) + ARALIK_SN ))" -ge "$BITIS" ] && break
+            sleep "$ARALIK_SN"
+          done
 
-      - name: EAS Update'i başlat
-        if: steps.merge.outputs.changed == 'true'
+      # Bu koşu bitince yenisi sırada bekler, concurrency yüzünden hemen ardından başlar.
+      - name: Kendini yeniden başlat
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run update.yml --ref testflight
-
-      - name: TestFlight build'ini başlat
-        if: steps.merge.outputs.native == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run testflight.yml --ref testflight
+        run: gh workflow run sync.yml --ref testflight
