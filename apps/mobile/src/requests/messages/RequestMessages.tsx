@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../../giris/tema';
 import { useOturum } from '../../oturum/OturumSaglayici';
 import { formatEditedAt } from '../../records/record-labels';
-import { formatDateTime } from '../../utils/format-date-time';
+import { FONT } from '../../theme/fonts';
+import Text from '../../ui/AppText';
+import GlassButton from '../../ui/glass/GlassButton';
+import GlassField from '../../ui/glass/GlassField';
 import AttachmentList from '../attachments/AttachmentList';
 import { fetchRequestMessages, type RequestMessage } from './request-messages-query';
 import { canEditMessage, canSaveEdit, editTimeLeftMs } from './message-edit';
@@ -13,6 +16,8 @@ import { updateMessageBody, type UpdateMessageResult } from './update-message';
 
 type Props = {
   requestId: string;
+  // Mesajlar okununca mesaj sayısını bildirir (Sohbet sekmesindeki rozet).
+  onCountChange?: (count: number) => void;
 };
 
 type LoadState =
@@ -20,12 +25,39 @@ type LoadState =
   | { status: 'error' }
   | { status: 'ready'; messages: RequestMessage[]; imageUrls: Map<string, string> };
 
+const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
+/** Gün anahtarı (cihazın saat dilimine göre); mesajlar gün gün gruplanır. */
+function dayKey(iso: string): string {
+  const date = new Date(iso);
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+/** "Bugün", "Dün" ya da "11 Aralık" (başka yıldaysa yılıyla). Geçersiz tarihte boş. */
+function dayLabel(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const now = new Date();
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (dayKey(iso) === dayKey(now.toISOString())) return 'Bugün';
+  if (dayKey(iso) === dayKey(yesterday.toISOString())) return 'Dün';
+  const base = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return date.getFullYear() === now.getFullYear() ? base : `${base} ${date.getFullYear()}`;
+}
+
+/** Saat ve dakika: 14:30. */
+function timeLabel(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
 /**
- * Talep detayındaki "Mesajlar" bölümü (25 · GNL-2.10-T3). Mesajlar eskiden yeniye; her mesajda
- * gönderenin adı, rolü, tarih-saati, metni ve ekleri görünür. Bölüm kendi hatasını gösterir;
+ * Talep detayındaki Sohbet sekmesinin mesaj listesi (25 · GNL-2.10-T3). Mesajlar eskiden yeniye, gün etiketiyle;
+ * kendi mesajların sağda amber, diğerleri solda beyaz ("ad · rol"). Bölüm kendi hatasını gösterir;
  * mesajlar okunamazsa detayın geri kalanı açık kalır.
  */
-export default function RequestMessages({ requestId }: Props) {
+export default function RequestMessages({ requestId, onCountChange }: Props) {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
   // Her artışta mesajlar yeniden istenir ("Tekrar dene").
   const [attempt, setAttempt] = useState(0);
@@ -49,7 +81,9 @@ export default function RequestMessages({ requestId }: Props) {
     let stale = false;
     fetchRequestMessages(requestId).then(
       ({ messages, imageUrls }) => {
-        if (!stale) setLoadState({ status: 'ready', messages, imageUrls });
+        if (stale) return;
+        setLoadState({ status: 'ready', messages, imageUrls });
+        onCountChange?.(messages.length);
       },
       (error: unknown) => {
         // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
@@ -60,6 +94,8 @@ export default function RequestMessages({ requestId }: Props) {
     return () => {
       stale = true;
     };
+    // onCountChange yalnız bildirim içindir; değişmesi yeniden okutmamalı.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestId, attempt]);
 
   function retry() {
@@ -74,9 +110,6 @@ export default function RequestMessages({ requestId }: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.heading} accessibilityRole="header">
-        Mesajlar
-      </Text>
       {loadState.status === 'loading' ? (
         <ActivityIndicator color={RENK.metin} accessibilityLabel="Mesajlar yükleniyor" />
       ) : loadState.status === 'error' ? (
@@ -84,28 +117,31 @@ export default function RequestMessages({ requestId }: Props) {
           <Text accessibilityRole="alert" style={styles.error}>
             Mesajlar yüklenemedi.
           </Text>
-          <Pressable
-            onPress={retry}
-            accessibilityRole="button"
-            accessibilityLabel="Tekrar dene"
-            style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
-          >
-            <Text style={styles.retryText}>Tekrar dene</Text>
-          </Pressable>
+          <GlassButton label="Tekrar dene" variant="clear" height={48} onPress={retry} style={styles.retry} />
         </>
       ) : loadState.messages.length === 0 ? (
         <Text style={styles.empty}>Henüz mesaj yok</Text>
       ) : (
-        loadState.messages.map((message) => (
-          <MessageItem
-            key={message.id}
-            message={message}
-            imageUrls={loadState.imageUrls}
-            userId={kullanici?.id ?? null}
-            serverOffsetMs={serverOffsetMs}
-            onEdited={refresh}
-          />
-        ))
+        loadState.messages.map((message, index) => {
+          const previous = loadState.messages[index - 1];
+          const newDay = previous === undefined || dayKey(previous.createdAt) !== dayKey(message.createdAt);
+          return (
+            <View key={message.id} style={styles.entry}>
+              {newDay ? (
+                <View style={styles.dayChip}>
+                  <Text style={styles.dayText}>{dayLabel(message.createdAt)}</Text>
+                </View>
+              ) : null}
+              <MessageItem
+                message={message}
+                imageUrls={loadState.imageUrls}
+                userId={kullanici?.id ?? null}
+                serverOffsetMs={serverOffsetMs}
+                onEdited={refresh}
+              />
+            </View>
+          );
+        })
       )}
     </View>
   );
@@ -160,8 +196,10 @@ function MessageItem({
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<Exclude<UpdateMessageResult, 'ok'> | null>(null);
 
+  const own = userId !== null && message.senderId === userId;
   // Süre dolunca düzenleme alanı kapanır; yazılan metin kaydedilmez, mesaj değişmez.
   const showEditor = editing && canEdit;
+  const canSave = canSaveEdit(message.body, draft);
 
   function startEditing() {
     setDraft(message.body);
@@ -170,7 +208,7 @@ function MessageItem({
   }
 
   async function save() {
-    if (saving || !canSaveEdit(message.body, draft)) return;
+    if (saving || !canSave) return;
     setSaving(true);
     setFailure(null);
     const result = await updateMessageBody(message.id, draft);
@@ -186,141 +224,100 @@ function MessageItem({
   }
 
   return (
-    <View style={styles.message}>
-      <View style={styles.header}>
-        <Text style={styles.sender}>{message.senderName}</Text>
+    <View style={[styles.message, own ? styles.messageOwn : styles.messageOther, showEditor && styles.messageEditing]}>
+      {own ? null : (
+        <Text style={styles.sender} numberOfLines={1}>
+          <Text style={styles.senderName}>{message.senderName}</Text>
+          {` · ${message.roleLabel}`}
+        </Text>
+      )}
+      <View style={[styles.bubble, own ? styles.bubbleOwn : styles.bubbleOther]}>
+        {showEditor ? (
+          <>
+            <GlassField
+              testID="message-edit-input"
+              value={draft}
+              onChangeText={setDraft}
+              multiline
+              minHeight={80}
+              editable={!saving}
+              accessibilityLabel="Mesajı düzenle"
+            />
+            {failure !== null ? (
+              <Text accessibilityRole="alert" testID="message-edit-error" style={styles.error}>
+                {EDIT_FAILURE_MESSAGES[failure]}
+              </Text>
+            ) : null}
+            <View style={styles.actions}>
+              <GlassButton
+                label="Kaydet"
+                height={44}
+                busy={saving}
+                disabled={!canSave}
+                onPress={() => void save()}
+              />
+              <GlassButton label="Vazgeç" variant="clear" height={44} disabled={saving} onPress={() => setEditing(false)} />
+            </View>
+          </>
+        ) : (
+          <>
+            <Text style={styles.body} selectable>
+              {message.body}
+            </Text>
+            {canEdit ? (
+              <Pressable
+                onPress={startEditing}
+                accessibilityRole="button"
+                accessibilityLabel="Düzenle"
+                testID="message-edit-button"
+                style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}
+              >
+                <Text style={styles.editText}>Düzenle</Text>
+              </Pressable>
+            ) : null}
+          </>
+        )}
+        <AttachmentList attachments={message.attachments} imageUrls={imageUrls} />
       </View>
-      <Text style={styles.meta}>
-        {message.roleLabel} · {formatDateTime(message.createdAt)}
+      <Text style={styles.time}>
+        {own ? 'Sen · ' : ''}
+        {timeLabel(message.createdAt)}
         {message.editedAt ? ` · Düzenlendi ${formatEditedAt(message.editedAt)}` : ''}
       </Text>
-      {showEditor ? (
-        <>
-          <TextInput
-            testID="message-edit-input"
-            style={styles.editInput}
-            value={draft}
-            onChangeText={setDraft}
-            multiline
-            textAlignVertical="top"
-            editable={!saving}
-            accessibilityLabel="Mesajı düzenle"
-          />
-          {failure !== null ? (
-            <Text accessibilityRole="alert" testID="message-edit-error" style={styles.error}>
-              {EDIT_FAILURE_MESSAGES[failure]}
-            </Text>
-          ) : null}
-          <View style={styles.actions}>
-            <Pressable
-              onPress={() => void save()}
-              disabled={saving || !canSaveEdit(message.body, draft)}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: saving || !canSaveEdit(message.body, draft), busy: saving }}
-              style={({ pressed }) => [
-                styles.action,
-                styles.actionPrimary,
-                (saving || !canSaveEdit(message.body, draft)) && styles.actionDisabled,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.actionPrimaryText}>{saving ? 'Kaydediliyor…' : 'Kaydet'}</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => setEditing(false)}
-              disabled={saving}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-            >
-              <Text style={styles.actionText}>Vazgeç</Text>
-            </Pressable>
-          </View>
-        </>
-      ) : (
-        <>
-          <Text style={styles.body} selectable>
-            {message.body}
-          </Text>
-          {canEdit ? (
-            <Pressable
-              onPress={startEditing}
-              accessibilityRole="button"
-              accessibilityLabel="Düzenle"
-              testID="message-edit-button"
-              style={({ pressed }) => [styles.action, styles.editButton, pressed && styles.pressed]}
-            >
-              <Text style={styles.actionText}>Düzenle</Text>
-            </Pressable>
-          ) : null}
-        </>
-      )}
-      <AttachmentList attachments={message.attachments} imageUrls={imageUrls} />
     </View>
   );
 }
 
-// Dokunma alanı en az 44 px (erişilebilirlik; giriş ekranında da aynı kural, #46).
-const MIN_TOUCH_SIZE = 48;
-
 const styles = StyleSheet.create({
-  container: { gap: 10, marginTop: 16 },
-  heading: { fontSize: 16, fontWeight: '700', color: RENK.metin },
-  empty: { fontSize: 13, color: RENK.ikincil },
-  message: {
-    gap: 6,
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: RENK.kenar,
-    backgroundColor: RENK.yuzey,
-  },
-  header: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  sender: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: RENK.metin },
-  meta: { fontSize: 13, color: RENK.ikincil },
-  body: { fontSize: 15, color: RENK.metin },
+  container: { gap: 12 },
+  entry: { gap: 12 },
+  empty: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: RENK.ikincil, textAlign: 'center', paddingVertical: 24 },
+  dayChip: { alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999, backgroundColor: RENK.yuzey },
+  dayText: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: RENK.pasifIkon },
+  message: { maxWidth: '84%', gap: 4 },
+  messageEditing: { width: '100%', maxWidth: '100%', alignItems: 'stretch' },
+  messageOwn: { alignSelf: 'flex-end', alignItems: 'flex-end' },
+  messageOther: { alignSelf: 'flex-start', alignItems: 'flex-start' },
+  sender: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil, paddingHorizontal: 4 },
+  senderName: { fontFamily: FONT.bold, color: RENK.metin },
+  bubble: { gap: 8, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20 },
+  bubbleOwn: { backgroundColor: RENK.vurgu, borderBottomRightRadius: 6 },
+  bubbleOther: { backgroundColor: RENK.yuzey, borderBottomLeftRadius: 6 },
+  body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 22, color: RENK.metin },
+  time: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil, paddingHorizontal: 4 },
   error: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 14,
     overflow: 'hidden',
+    fontFamily: FONT.semibold,
     fontSize: 14,
     color: RENK.hata,
     backgroundColor: RENK.hataZemin,
   },
-  retry: {
-    minHeight: MIN_TOUCH_SIZE,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: RENK.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  retryText: { fontSize: 15, fontWeight: '600', color: RENK.metin },
+  retry: { alignSelf: 'center' },
   pressed: { opacity: 0.7 },
-  editInput: {
-    minHeight: 80,
-    borderWidth: 1,
-    borderColor: RENK.borderStrong,
-    borderRadius: 8,
-    backgroundColor: RENK.yuzey,
-    color: RENK.metin,
-    padding: 10,
-    fontSize: 15,
-  },
   actions: { flexDirection: 'row', gap: 8 },
-  action: {
-    minHeight: MIN_TOUCH_SIZE,
-    minWidth: MIN_TOUCH_SIZE,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: RENK.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  editButton: { alignSelf: 'flex-start' },
-  actionPrimary: { backgroundColor: RENK.metin, borderColor: RENK.metin },
-  actionDisabled: { opacity: 0.4 },
-  actionText: { fontSize: 15, fontWeight: '600', color: RENK.metin },
-  actionPrimaryText: { fontSize: 15, fontWeight: '600', color: RENK.zemin },
+  editButton: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  editText: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 20, color: RENK.metin },
 });

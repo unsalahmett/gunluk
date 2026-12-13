@@ -1,9 +1,14 @@
 // Giriş ekranlarında tekrar eden parçalar: ana buton, ikincil buton, uyarı kutusu, alan hatası.
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Polygon } from 'react-native-svg';
 
 import GlassButton from '../ui/glass/GlassButton';
+import GlassView from '../ui/glass/GlassView';
+import Icon from '../ui/Icon';
+import { FONT } from '../theme/fonts';
 import { RENK } from './tema';
+import Text from '../ui/AppText';
 
 type ButonProps = {
   baslik: string;
@@ -27,6 +32,7 @@ export function AnaButon({ baslik, onPress, pasif = false, mesgul = false }: But
   );
 }
 
+/** İkincil eylem: beyaz hap düğme (tehlikeli olursa yazı kırmızı). */
 export function IkincilButon({
   baslik,
   onPress,
@@ -47,12 +53,15 @@ export function IkincilButon({
   );
 }
 
-/** Ekranın üstündeki kırmızı uyarı kutusu (bağlantı yok, çok fazla deneme). */
-export function UyariKutusu({ children }: { children: ReactNode }) {
+/** Ekranın üstündeki uyarı kutusu (bağlantı yok, çok fazla deneme): düz cam, tek cümle; bağlantı yoksa wifi-yok ikonu. */
+export function UyariKutusu({ children, baglantiYok = false }: { children: ReactNode; baglantiYok?: boolean }) {
   return (
-    <View accessibilityRole="alert" style={styles.uyariKutusu}>
-      <Text style={styles.uyariMetni}>{children}</Text>
-    </View>
+    <GlassView variant="flat" radius={18} style={styles.uyariKutusu}>
+      <View accessibilityRole="alert" style={styles.uyariIc}>
+        {baglantiYok ? <Icon name="wifi-off" color={RENK.hata} size={20} /> : null}
+        <Text style={styles.uyariMetni}>{children}</Text>
+      </View>
+    </GlassView>
   );
 }
 
@@ -65,108 +74,102 @@ export function AlanHatasi({ children }: { children: ReactNode }) {
   );
 }
 
+/** Giriş ekranlarının üstündeki marka satırı: turuncu altıgen + "Divizyon Günlüğü" (tasarım: Giris-Eposta). */
+export function GirisLogo() {
+  return (
+    <View style={styles.logoSatir}>
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Svg width={24} height={28} viewBox="0 0 24 28">
+          <Polygon points="12,0 24,7 24,21 12,28 0,21 0,7" fill={RENK.vurgu} />
+          <Polygon points="12,9 17,12 17,16 12,19 7,16 7,12" fill={RENK.zemin} />
+        </Svg>
+      </View>
+      <Text style={styles.logoYazi}>Divizyon Günlüğü</Text>
+    </View>
+  );
+}
+
 export const girisStilleri = StyleSheet.create({
-  ekran: {
-    flex: 1,
-    backgroundColor: RENK.zemin,
-  },
   icerik: {
     flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: 32,
+    paddingHorizontal: 16,
+    paddingTop: 48,
     paddingBottom: 32,
   },
   baslik: {
-    marginTop: 28,
-    marginBottom: 8,
-    fontSize: 30,
-    lineHeight: 36,
-    fontWeight: '700',
+    marginTop: 32,
+    marginBottom: 6,
+    fontFamily: FONT.bold,
+    fontSize: 34,
+    lineHeight: 40,
+    letterSpacing: -0.68,
     color: RENK.metin,
   },
   aciklama: {
-    marginBottom: 32,
+    marginBottom: 28,
+    fontFamily: FONT.regular,
     fontSize: 15,
     lineHeight: 22,
     color: RENK.ikincil,
   },
-  etiket: {
-    marginBottom: 8,
-    fontSize: 14,
-    fontWeight: '600',
-    color: RENK.metin,
-  },
-  girdi: {
-    height: 52,
-    borderWidth: 1,
-    borderColor: RENK.kenar,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    backgroundColor: RENK.yuzey,
-    fontSize: 16,
-    color: RENK.metin,
-  },
-  girdiOdakli: {
-    borderWidth: 2,
-    borderColor: RENK.metin,
-  },
-  girdiHatali: {
-    borderWidth: 2,
-    borderColor: RENK.hata,
-  },
   altNot: {
-    marginTop: 'auto',
-    paddingTop: 24,
+    marginTop: 20,
+    fontFamily: FONT.regular,
     fontSize: 13,
     lineHeight: 19,
     color: RENK.ikincil,
-    textAlign: 'center',
   },
-  // Metin linkleri: 12 + 20 + 12 = 44 px dokunma alanı (task 40, en az 44 px).
+  // Metin linkleri: 12 + 20 + 12 = 44 px dokunma alanı (en az 44 px).
   baglantiMetni: {
+    fontFamily: FONT.semibold,
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: '600',
     color: RENK.baglanti,
     paddingVertical: 12,
   },
 });
 
 const styles = StyleSheet.create({
+  logoSatir: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  logoYazi: { fontFamily: FONT.bold, fontSize: 18, lineHeight: 24, color: RENK.metin },
   anaButon: {
     marginTop: 20,
   },
   ikincilButon: {
     height: 52,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: RENK.kenar,
+    borderRadius: 26,
     backgroundColor: RENK.yuzey,
     alignItems: 'center',
     justifyContent: 'center',
   },
   ikincilMetin: {
+    fontFamily: FONT.bold,
     fontSize: 16,
-    fontWeight: '700',
     color: RENK.metin,
   },
   basili: {
     opacity: 0.75,
   },
   uyariKutusu: {
-    backgroundColor: RENK.hataZemin,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
     marginBottom: 20,
   },
+  uyariIc: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
   uyariMetni: {
+    flex: 1,
+    fontFamily: FONT.semibold,
     fontSize: 14,
     lineHeight: 20,
     color: RENK.hata,
   },
   alanHatasi: {
     marginTop: 8,
+    fontFamily: FONT.semibold,
     fontSize: 13,
     lineHeight: 19,
     color: RENK.hata,

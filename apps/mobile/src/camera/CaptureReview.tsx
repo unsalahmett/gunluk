@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
 import type { CapturedPhoto } from './CameraCapture';
+import Text from '../ui/AppText';
+import { FONT } from '../theme/fonts';
+import GlassButton from '../ui/glass/GlassButton';
 
 type Props = {
   photo: CapturedPhoto;
@@ -34,28 +37,20 @@ export default function CaptureReview({ photo, onUse, onRetake }: Props) {
         </Text>
       ) : null}
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 24 }]}>
-        <Pressable
-          onPress={onRetake}
-          accessibilityRole="button"
+        <GlassButton
+          variant="clear"
+          label="Yeniden çek"
           accessibilityLabel="Yeniden çek"
-          style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
-        >
-          <Text style={styles.secondaryText}>Yeniden çek</Text>
-        </Pressable>
-        <Pressable
-          onPress={onUse}
-          disabled={loadFailed}
-          accessibilityRole="button"
+          onPress={onRetake}
+          style={styles.action}
+        />
+        <GlassButton
+          label="Kullan"
           accessibilityLabel="Kullan"
-          accessibilityState={{ disabled: loadFailed }}
-          style={({ pressed }) => [
-            styles.primary,
-            loadFailed && styles.dim,
-            pressed && styles.pressed,
-          ]}
-        >
-          <Text style={styles.primaryText}>Kullan</Text>
-        </Pressable>
+          disabled={loadFailed}
+          onPress={onUse}
+          style={styles.action}
+        />
       </View>
     </View>
   );
@@ -74,6 +69,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     overflow: 'hidden',
     textAlign: 'center',
+    fontFamily: FONT.medium,
     fontSize: 14,
     color: RENK.hata,
     backgroundColor: RENK.hataZemin,
@@ -85,25 +81,5 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     backgroundColor: '#000000',
   },
-  secondary: {
-    flex: 1,
-    minHeight: 52,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
-  primary: {
-    flex: 1,
-    minHeight: 52,
-    borderRadius: 12,
-    backgroundColor: RENK.vurgu,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryText: { color: RENK.metin, fontSize: 16, fontWeight: '700' },
-  dim: { opacity: 0.4 },
-  pressed: { opacity: 0.7 },
+  action: { flex: 1 },
 });

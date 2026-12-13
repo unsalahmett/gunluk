@@ -93,7 +93,8 @@ En küçük metin 12 px. Input yazısı 16 px (iOS yakınlaştırmasın diye).
 
 ## 4. Ölçüler
 
-- Ekran: 390 × 844, yan boşluk 16 px, form ekranlarında içerik 112 px'ten başlar.
+- Ekran: 390 × 844, yan boşluk 16 px, form ekranlarında içerik 112 px'ten başlar (giriş hariç; giriş formu güvenli alanda ortalanır, §8).
+- **Güvenli alan.** İçerik saat, çentik ve ana ekran çubuğunun altına girmez. Boşluklar sabit rakamla verilmez; cihazdan okunur (`SafeAreaView` / `useSafeAreaInsets`). Ortalanan içerik (giriş, boş durum, hata) tüm ekrana göre değil, güvenli alana göre ortalanır. Alt bar ve sabit alt düğmeler alt boşluğun üstünde durur. Tasarım dosyalarında referans cihaz iPhone 17'dir (üst 62, alt 34).
 - Dokunma alanı en az 44 × 44 px.
 - Köşe: kart 18 px, input 14 px, tür seçici 18 px, menü 22 px, hap düğme tam yuvarlak.
 - Boşluk: kartlar arası 10–12 px, bölümler arası 20–24 px.
@@ -203,7 +204,7 @@ color: #1F1300;
 
 | Ekran | İçerik |
 |---|---|
-| Giriş | E-posta → 8 haneli kod. Şifre yok. |
+| Giriş | E-posta → 8 haneli kod. Şifre yok. Logo ve "Divizyon Günlüğü" sol üstte sabit (üstten 64, soldan 16). Form bloğu (başlıktan alt nota) güvenli alanın ortasında; klavye açılınca blok yaylı biçimde kayar ve klavyenin 16 px üstünde durur, logo yerinde kalır. Hata ve uyarılar formun içinde. Birincil "Kod gönder" ve "Giriş yap" turuncu cam. Girişten sonra Günlük açılır. Kod ekranında "Demo" ipucu yoktur. |
 | **Günlük** (açılış) | Takvim (yalnız kendi kayıtların + program etkinlikleri), seçili günün etkinlikleri ve kayıtları, sağ üstte Kayıt ekle |
 | Yeni kayıt / Kaydı düzenle | Tür menüsü, metin (2.000), tarih (değiştirilemez), görseller (isteğe bağlı, en çok 10), sağ üstte Kaydet |
 | Akış | "Divizyon Günlüğü" başlığı, arama + tür + kimin, kayıt kartları |

@@ -1,20 +1,16 @@
-import { useEffect, useState } from 'react';
-import {
-  Keyboard,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { useState } from 'react';
+import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { uuid } from 'expo-modules-core';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnaButon, UyariKutusu } from '../giris/GirisBilesenleri';
 import EntryImagesField from '../entry-images/EntryImagesField';
 import { useEntryImageUploads, type ExistingEntryImage } from '../entry-images/use-entry-image-uploads';
 import { RENK } from '../giris/tema';
+import { FONT } from '../theme/fonts';
+import GlassButton from '../ui/glass/GlassButton';
+import GlassField from '../ui/glass/GlassField';
+import GlassView from '../ui/glass/GlassView';
+import Icon from '../ui/Icon';
+import ScreenTopBar from '../ui/ScreenTopBar';
 import EntryKindSelector from './EntryKindSelector';
 import { formatToday } from './record-date';
 import { kindHint } from './record-hints';
@@ -22,15 +18,18 @@ import type { RecordKind } from './record-types';
 import type { NewEntry } from './save-entry';
 import {
   BODY_MAX_LENGTH,
-  canSave,
+  hasContent,
   formatCount,
   isNearLimit,
   type SaveFailure,
   type SaveResult,
 } from './record-rules';
 import { useToday } from './use-today';
+import Text from '../ui/AppText';
 
 type RecordFormProps = {
+  /** Üst çubuk başlığı: "Yeni kayıt" ya da "Kaydı düzenle". */
+  title: string;
   /**
    * Kaydı yazar ve sonucu döner (22 · GNL-1.1-T3). Başarıda ekranı kapatmak çağıranın işidir; hatada metin ve tür
    * formda kalır, "Tekrar dene" aynı kaydı yeniden gönderir.
@@ -66,19 +65,19 @@ type SaveState =
   | { phase: 'saved' }
   | { phase: 'failed'; failure: SaveFailure };
 
-export default function RecordForm({ onSave, initial }: RecordFormProps) {
+export default function RecordForm({ title, onSave, initial }: RecordFormProps) {
   // Tür ve metin ayrı durumlardır: tür değişince yazılan metin korunur (GNL-1.3-T2 · AC4).
   const [kind, setKind] = useState<RecordKind | null>(initial?.kind ?? null);
   const [body, setBody] = useState(initial?.body ?? '');
-  const [focused, setFocused] = useState(false);
   const [save, setSave] = useState<SaveState>({ phase: 'idle' });
   // Kaydın kimliği form açılınca üretilir: görseller kayıttan önce bu kimliğin klasörüne yüklenir ve kayıt
   // aynı kimlikle yazılır (GNL-1.5-T4, 25 · GNL-1.7-T2). Tekrar denemede de aynı kimlik gider, çift kayıt olmaz.
   // Düzenlemede kimlik kaydın kendisidir: yeni görseller aynı klasöre yüklenir.
   const [entryId] = useState(() => initial?.id ?? uuid.v4());
   const uploads = useEntryImageUploads(entryId, initial?.images);
-  // Tür seçilmeden ve yükleme sürerken "Kaydet" bekler; görsel isteğe bağlıdır.
-  const saveDisabled = !canSave(body, kind) || uploads.pending;
+  // Metin boşken, sınırı aşarken ve yükleme sürerken "Kaydet" bekler; görsel isteğe bağlıdır. Tür seçilmemişse düğme
+  // açıktır: dokununca alanın altında "Tür seçin" uyarısı çıkar ve kayıt gitmez (canSave kuralı submit'te korunur).
+  const saveDisabled = !hasContent(body) || body.length > BODY_MAX_LENGTH || uploads.pending;
   const busy = save.phase === 'saving' || save.phase === 'saved';
   const todayLabel = formatToday(useToday());
   const dateLabel = initial?.dateLabel ?? todayLabel;
@@ -86,32 +85,16 @@ export default function RecordForm({ onSave, initial }: RecordFormProps) {
   // Değer değil placeholder olduğu için yazmaya başlayınca kaybolur (AC2) ve kayda girmez (AC3); tür değişince
   // cümle de değişir (AC4). Cümleler PO onaylı, record-hints.ts'te (39 · GNL-1.4-T1). Tür seçilmemişse ipucu yok.
   const placeholder = kind === null ? '' : kindHint(kind);
-  const insets = useSafeAreaInsets();
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-
-  // Alan odaklıyken ya da doluyken 2 px koyu kenarlık, boşken 1 px belirgin kenarlık (tasarım sistemi §5.2).
-  const emphasized = focused || body.length > 0;
-
-  // Klavye yüksekliğini kendimiz okuruz (KeyboardAvoidingView konum hesabı bu ekranda şaştı).
-  // Ekran alt kenara kadar uzandığı için Kaydet butonu klavyenin hemen üstüne bu yükseklikle oturur.
-  // Android'de pencere klavyeyle zaten yeniden boyutlanır; orada ek boşluk verilmez.
-  useEffect(() => {
-    if (Platform.OS !== 'ios') return;
-    const showSub = Keyboard.addListener('keyboardWillShow', (event) =>
-      setKeyboardHeight(event.endCoordinates.height),
-    );
-    const hideSub = Keyboard.addListener('keyboardWillHide', () => setKeyboardHeight(0));
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
-
-  const footerBottom = keyboardHeight > 0 ? keyboardHeight + 16 : insets.bottom + 16;
+  const [kindWarning, setKindWarning] = useState(false);
 
   // Kaydet ve Tekrar dene aynı işi yapar: o anki tür ve metni gönderir. İş sürerken ikinci dokunuş yok sayılır.
   const submit = async () => {
-    if (kind === null || busy) return;
+    if (busy) return;
+    if (kind === null) {
+      setKindWarning(true);
+      return;
+    }
+    if (!hasContent(body) || body.length > BODY_MAX_LENGTH) return;
     Keyboard.dismiss();
     setSave({ phase: 'saving' });
     const imagePaths = uploads.uploadedPaths;
@@ -136,131 +119,82 @@ export default function RecordForm({ onSave, initial }: RecordFormProps) {
 
   return (
     <View style={styles.root}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {/* Bölümler arası 24: içerik aralığı (8) + 16. */}
-        <View style={styles.kindSection}>
-          <EntryKindSelector value={kind} onChange={setKind} />
-        </View>
+      <ScreenTopBar
+        title={title}
+        backIcon="close"
+        backLabel="Kapat"
+        right={
+          <GlassButton
+            testID="record-save"
+            label={buttonLabel}
+            height={44}
+            disabled={saveDisabled}
+            busy={busy}
+            icon={busy ? undefined : <Icon name="check" color={RENK.turuncuUstu} size={18} bold />}
+            onPress={() => void submit()}
+          />
+        }
+      />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
+        {save.phase === 'failed' ? (
+          <View testID="save-error">
+            <GlassView variant="flat" radius={14} style={styles.notice}>
+              {save.failure === 'offline' ? <Icon name="wifi-off" color={RENK.hata} size={20} /> : null}
+              <Text style={styles.noticeText}>{FAILURE_MESSAGES[save.failure]}</Text>
+            </GlassView>
+          </View>
+        ) : null}
 
-        <Text style={styles.label}>Metin</Text>
-        <TextInput
+        <EntryKindSelector
+          value={kind}
+          showWarning={kindWarning}
+          onChange={(next) => {
+            setKind(next);
+            setKindWarning(false);
+          }}
+        />
+
+        <GlassField
           testID="record-body"
-          accessibilityLabel="Metin"
+          label="Metin"
           accessibilityHint={HINT}
-          style={[styles.bodyInput, emphasized && styles.bodyInputActive]}
+          hint={
+            <Text testID="char-counter" style={isNearLimit(body.length) ? styles.counterNearLimit : undefined}>
+              {formatCount(body.length)} / {formatCount(BODY_MAX_LENGTH)}
+            </Text>
+          }
           value={body}
           onChangeText={setBody}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-                placeholder={placeholder}
-          placeholderTextColor={RENK.ikincil}
+          placeholder={placeholder || HINT}
           multiline
-          textAlignVertical="top"
+          minHeight={140}
           maxLength={BODY_MAX_LENGTH}
         />
-        <View style={styles.helperRow}>
-          <Text style={styles.hint}>İpucu: {HINT}</Text>
-          <Text
-            testID="char-counter"
-            style={[styles.counter, isNearLimit(body.length) && styles.counterNearLimit]}
-          >
-            {formatCount(body.length)} / {formatCount(BODY_MAX_LENGTH)}
-          </Text>
-        </View>
 
         {/* Tarih seçilmez, yalnızca bugün gösterilir; seçici ya da düzenlenebilir alan yok (11 · GNL-1.2-T3).
             Düzenlemede kaydın kendi tarihi gösterilir, o da değiştirilemez. */}
-        <View
-          testID="entry-date"
-          accessible
-          accessibilityLabel={`Tarih: ${dateLabel}`}
-          style={styles.dateRow}
-        >
+        <View testID="entry-date" accessible accessibilityLabel={`Tarih: ${dateLabel}`} style={styles.dateSection}>
           <Text style={styles.label}>Tarih</Text>
           <Text style={styles.dateValue}>{dateLabel}</Text>
         </View>
 
         <EntryImagesField uploads={uploads} />
       </ScrollView>
-
-      <View style={[styles.footer, { paddingBottom: footerBottom }]}>
-        {save.phase === 'failed' ? (
-          <View testID="save-error">
-            <UyariKutusu>{FAILURE_MESSAGES[save.failure]}</UyariKutusu>
-          </View>
-        ) : null}
-        <AnaButon baslik={buttonLabel} pasif={saveDisabled} mesgul={busy} onPress={() => void submit()} />
-      </View>
     </View>
   );
 }
 
-// Ölçüler tasarım sisteminden: form ekranı kenarı 24, etiket–alan arası 8, alan yarıçapı 8,
-// etiket 14/700, gövde 15/22, yardımcı metin 13/600.
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: RENK.zemin },
-  content: { padding: 24, gap: 8 },
-  kindSection: { marginBottom: 16 },
-  label: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '700',
-    color: RENK.metin,
-  },
-  // Kenarlık 1 → 2 px olurken içerik kaymasın diye iç boşluk 1 px azalır.
-  // Tasarımdaki başlangıç yüksekliği 92; metin uzadıkça alan büyür.
-  bodyInput: {
-    minHeight: 92,
-    borderWidth: 1,
-    borderColor: RENK.borderStrong,
-    borderRadius: 8,
-    backgroundColor: RENK.yuzey,
-    color: RENK.metin,
-    padding: 15,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  bodyInputActive: {
-    borderWidth: 2,
-    borderColor: RENK.metin,
-    padding: 14,
-  },
-  helperRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  hint: {
-    flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '600',
-    color: RENK.ikincil,
-  },
-  counter: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '600',
-    color: RENK.ikincil,
-    fontVariant: ['tabular-nums'],
-  },
+  root: { flex: 1 },
+  content: { paddingHorizontal: 16, paddingBottom: 32, gap: 24 },
+  label: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, color: RENK.metin },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
+  noticeText: { flex: 1, fontFamily: FONT.medium, fontSize: 14, lineHeight: 20, color: RENK.metin },
   counterNearLimit: { color: RENK.hata },
-  // Bölümler arası 24: içerik aralığı (8) + 16.
-  dateRow: {
-    marginTop: 16,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  dateValue: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: RENK.metin,
-  },
-  footer: {
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: RENK.kenar,
-  },
+  dateSection: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  dateValue: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 22, color: RENK.metin },
 });

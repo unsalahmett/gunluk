@@ -1,5 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+
+import { RENK } from '../giris/tema';
+import { FONT } from '../theme/fonts';
+import Text from '../ui/AppText';
 
 import {
   fetchRequestAssignment,
@@ -69,15 +73,15 @@ export default function RequestAssignment({ requestId }: Props) {
 
   if (loadState.status === 'loading') {
     return (
-      <View style={styles.field}>
-        <ActivityIndicator style={styles.loading} />
+      <View style={styles.card}>
+        <ActivityIndicator color={RENK.metin} style={styles.loading} />
       </View>
     );
   }
 
   if (loadState.status === 'error') {
     return (
-      <View style={styles.field}>
+      <View style={styles.card}>
         <Text style={styles.secondary}>Atama bilgisi yüklenemedi.</Text>
         <Pressable style={styles.retry} onPress={retry} accessibilityRole="button">
           <Text style={styles.retryText}>Tekrar dene</Text>
@@ -92,7 +96,7 @@ export default function RequestAssignment({ requestId }: Props) {
   }
 
   return (
-    <>
+    <View style={styles.card}>
       <Field label="Atanan grup">
         {isUnassigned(assignment) ? (
           <Text style={styles.secondary}>Atama bekliyor</Text>
@@ -124,11 +128,11 @@ export default function RequestAssignment({ requestId }: Props) {
           <Text style={styles.secondary}>Henüz üstlenen yok</Text>
         )}
       </Field>
-    </>
+    </View>
   );
 }
 
-// RequestDetail'deki Field ile aynı görünüm; o dosyada fark küçük kalsın diye burada ayrı tutuldu.
+// Detaydaki bilgi hücreleriyle aynı görünüm (etiket üstte soluk, değer altta kalın).
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View style={styles.field}>
@@ -138,17 +142,16 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const BLUE = '#1565c0';
-
 // Dokunma alanı en az 44 px (erişilebilirlik).
 const MIN_TOUCH_SIZE = 44;
 
 const styles = StyleSheet.create({
-  field: { marginTop: 8, gap: 2 },
-  label: { fontSize: 13, fontWeight: '600', color: '#666' },
-  value: { fontSize: 15 },
-  secondary: { fontSize: 13, color: '#666' },
+  card: { padding: 16, gap: 14, borderRadius: 22, backgroundColor: RENK.yuzey },
+  field: { gap: 2 },
+  label: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: RENK.ikincil },
+  value: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 22, color: RENK.metin },
+  secondary: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: RENK.ikincil },
   loading: { alignSelf: 'flex-start' },
   retry: { alignSelf: 'flex-start', minHeight: MIN_TOUCH_SIZE, justifyContent: 'center' },
-  retryText: { fontSize: 15, color: BLUE },
+  retryText: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, color: RENK.metin },
 });

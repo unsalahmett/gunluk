@@ -18,9 +18,15 @@ export function GlassProvider({ children }: { children: ReactNode }) {
 }
 
 /** Bulanıklaşacak içerik (ekran gövdesi, arka plan). Cam öğeler bunun dışında, üstünde durur. */
-export function GlassTarget(props: Omit<ComponentProps<typeof BlurTargetView>, 'ref'>) {
+export function GlassTarget({
+  attach = true,
+  ...props
+}: Omit<ComponentProps<typeof BlurTargetView>, 'ref'> & {
+  /** Sekme ekranlarında yalnız odaktaki ekran hedef olur; arkada açık duran ekranlar referansı çalmaz. */
+  attach?: boolean;
+}) {
   const ref = useContext(TargetContext);
-  return <BlurTargetView {...props} ref={ref ?? undefined} />;
+  return <BlurTargetView {...props} ref={attach ? (ref ?? undefined) : undefined} />;
 }
 
 /** Cam öğenin bağlanacağı hedef; sağlayıcı yoksa null (Android'de bulanıklık kapalı kalır). */

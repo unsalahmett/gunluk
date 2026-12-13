@@ -1,46 +1,135 @@
-import { useCallback, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
 import { useAsyncData } from '../lib/use-async-data';
+import { istanbulTimeOf } from '../lib/istanbul-time';
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
 import { formatLongDate } from '../records/record-date';
+import { KIND_LABELS, kindLabel } from '../records/record-labels';
+import { RECORD_KINDS, type RecordKind } from '../records/record-types';
 import { useToday } from '../records/use-today';
+import { FONT } from '../theme/fonts';
+import Text from '../ui/AppText';
+import GlassMenu, { type GlassMenuOption } from '../ui/glass/GlassMenu';
+import GlassSearchBar from '../ui/glass/GlassSearchBar';
+import GlassView from '../ui/glass/GlassView';
+import { BOTTOM_BAR_SPACE } from '../ui/glass/layout';
+import Icon from '../ui/Icon';
+import { KIND_STYLES } from '../records/EntryKindBadge';
 import ScreenHeader from '../ui/ScreenHeader';
-import SegmentedTabs from '../ui/SegmentedTabs';
 import SkeletonCard from '../ui/SkeletonCard';
 import StatusMessage from '../ui/StatusMessage';
+import TabScene from '../ui/TabScene';
 import FeedCard from './FeedCard';
-import { fetchFeed, type FeedEntry, type FeedScope } from './feed-query';
+import { FEED_PAGE_SIZE, fetchFeed, type FeedCursor, type FeedEntry, type FeedScope } from './feed-query';
 
-// "Kimin kayıtları" segmenti (tasarım: "Akış"). Hepsi = programdaki herkes, Ekibim = squad'ım, Benim = yalnız ben.
-const SEGMENTS = [
-  { key: 'all', label: 'Hepsi' },
-  { key: 'squad', label: 'Ekibim' },
-  { key: 'mine', label: 'Benim' },
-] as const;
+type KindFilter = RecordKind | 'all';
+
+// "Kimin kayıtları" menüsü (tasarım: "Akış"). Herkes = programdaki herkes, Ekibim = squad'ım, Benim = yalnız ben.
+const SCOPE_OPTIONS: readonly GlassMenuOption<FeedScope>[] = [
+  { value: 'all', label: 'Herkes', icon: <Icon name="globe" color="#5B3FB8" size={16} bold />, iconBackground: '#EFEAFE' },
+  { value: 'squad', label: 'Ekibim', icon: <Icon name="group" color={RENK.gunlukVurgu} size={16} bold />, iconBackground: RENK.yumusak },
+  { value: 'mine', label: 'Benim', icon: <Icon name="profile" color="#1F7A5E" size={16} bold />, iconBackground: '#E3F6F0' },
+];
+const SCOPE_LABELS: Record<FeedScope, string> = { all: 'Herkes', squad: 'Ekibim', mine: 'Benim' };
+
+const KIND_OPTIONS: readonly GlassMenuOption<KindFilter>[] = [
+  { value: 'all', label: 'Tümü', icon: <Icon name="filter" color={RENK.pasifIkon} size={16} bold />, iconBackground: RENK.bgMuted },
+  ...RECORD_KINDS.map((kind) => ({
+    value: kind,
+    label: KIND_LABELS[kind],
+    icon: <Icon name={KIND_STYLES[kind].icon} color={KIND_STYLES[kind].color} size={16} bold />,
+    iconBackground: KIND_STYLES[kind].background,
+  })),
+];
 
 const EMPTY_MESSAGES: Record<FeedScope, { title: string; body: string }> = {
-  all: { title: 'Henüz kayıt yok', body: 'İlk kaydı alttaki + ile sen oluşturabilirsin.' },
+  all: { title: 'Henüz kayıt yok', body: "İlk kaydı Günlük'ten sen ekleyebilirsin." },
   squad: { title: 'Ekibinde henüz kayıt yok', body: 'Ekip arkadaşların kayıt oluşturunca burada görünür.' },
-  mine: { title: 'Henüz kaydın yok', body: 'Alttaki + ile ilk kaydını oluşturabilirsin.' },
+  mine: { title: 'Henüz kaydın yok', body: "Günlük'ten ilk kaydını ekleyebilirsin." },
 };
 
+function normalize(text: string): string {
+  return text.toLocaleLowerCase('tr-TR');
+}
+
 /**
- * AKIŞ (ana ekran): girişten sonra açılan ilk ekran. Programdaki kayıtlar yeniden eskiye listelenir;
- * segment yalnız listeyi daraltır. Beğeni/yorum, tür süzgeci ve bildirim ikonu onay bekleyen task'larda (K-08).
+ * AKIŞ: programdaki kayıtlar yeniden eskiye listelenir. "Kimin kayıtları" menüsü sorguyu daraltır;
+ * arama ve tür süzgeci istemci tarafında, eldeki liste üzerinde çalışır (yazdıkça).
+ * Tasarımdaki "Gün N", görsel küçük resimleri ve yorum sayısı için bu ekranda veri yok; eklenmedi.
  */
 export default function FeedScreen() {
   const today = useToday();
   const [scope, setScope] = useState<FeedScope>('all');
+  const [kind, setKind] = useState<KindFilter>('all');
+  const [query, setQuery] = useState('');
 
-  // Sonuç hangi segmentin olduğunu da taşır; segment değişince eski segmentin listesi yenisi gelene dek gösterilmez.
-  const load = useCallback(async () => ({ scope, entries: await fetchFeed(scope) }), [scope]);
+  // Sonuç hangi kapsamın olduğunu da taşır; kapsam değişince eski listesi yenisi gelene dek gösterilmez.
+  const load = useCallback(async () => ({ scope, page: await fetchFeed(scope), at: new Date().toISOString() }), [scope]);
   const { data, failed, loading, refreshing, reload, refresh } = useAsyncData(load);
   useReloadOnFocus(reload);
 
-  const entries: FeedEntry[] | null = data && data.scope === scope ? data.entries : null;
+  // İlk sayfadan sonra gelen 20'şerli sayfalar. İlk sayfa (data) her yenilenişte yeni nesne olur; `base` eşleşmeyince
+  // eski ek sayfalar atılır, yani yenileme ve kapsam değişimi listeyi baştan kurar.
+  const [more, setMore] = useState<{
+    base: unknown;
+    entries: FeedEntry[];
+    cursor: FeedCursor | null;
+    loading: boolean;
+    failed: boolean;
+  } | null>(null);
+  const extra = more && more.base === data ? more : null;
+  const nextCursor = extra ? extra.cursor : (data?.page.nextCursor ?? null);
+  const loadingMore = extra?.loading ?? false;
+
+  const loadMore = useCallback(() => {
+    if (!data || data.scope !== scope || !nextCursor || loadingMore) return;
+    const base = data;
+    const known = extra?.entries ?? [];
+    setMore({ base, entries: known, cursor: nextCursor, loading: true, failed: false });
+    fetchFeed(scope, nextCursor).then(
+      (page) =>
+        setMore((current) => {
+          if (current?.base !== base) return current;
+          // Aynı kayıt iki kez görünmesin (sayfalar arasında yeni kayıt gelmiş olabilir).
+          const seen = new Set(current.entries.map((entry) => entry.id));
+          const fresh = page.entries.filter((entry) => !seen.has(entry.id));
+          return { base, entries: [...current.entries, ...fresh], cursor: page.nextCursor, loading: false, failed: false };
+        }),
+      (error: unknown) => {
+        console.error('Akışın devamı yüklenemedi', error);
+        setMore((current) => (current?.base === base ? { ...current, loading: false, failed: true } : current));
+      },
+    );
+  }, [data, scope, nextCursor, loadingMore, extra]);
+
+  const visible = useMemo(() => {
+    if (!data || data.scope !== scope) return null;
+    const entries = [...data.page.entries, ...(extra?.entries ?? [])];
+    const needle = normalize(query.trim());
+    return entries.filter(
+      (entry) =>
+        (kind === 'all' || entry.kind === kind) &&
+        (needle === '' || normalize(entry.body).includes(needle) || normalize(entry.authorName ?? '').includes(needle)),
+    );
+  }, [data, scope, extra, kind, query]);
+
+  const filtering = kind !== 'all' || query.trim() !== '';
+
+  // Arama ve tür süzgeci yüklenmiş sayfaların içinde çalışır. Süzgeç açıkken en az bir sayfa (20) sonuç bulunana ya da
+  // sayfalar bitene kadar sonraki sayfa kendiliğinden yüklenir; daha eski kayıtlar da bulunur. (Sunucuda arama
+  // `gunluk.search_entries` ile ayrı task'ta gelecek.)
+  const visibleCount = visible?.length ?? 0;
+  const needMore = filtering && visible !== null && visibleCount < FEED_PAGE_SIZE && nextCursor !== null;
+  const moreFailed = extra?.failed ?? false;
+  useEffect(() => {
+    // Başarısız olunca kendiliğinden yeniden denenmez (döngü olmasın); kişi "Tekrar dene"ye basar.
+    if (!needMore || loadingMore || moreFailed) return;
+    const timer = setTimeout(loadMore, 0);
+    return () => clearTimeout(timer);
+  }, [needMore, loadingMore, moreFailed, loadMore]);
 
   const refreshControl = (
     <RefreshControl
@@ -51,47 +140,130 @@ export default function FeedScreen() {
     />
   );
 
-  return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <View style={styles.header}>
-        <ScreenHeader title="Akış" subtitle={formatLongDate(today)} subtitleTestID="feed-date" />
-        <SegmentedTabs label="Kimin kayıtları" items={SEGMENTS} value={scope} onChange={setScope} />
-      </View>
+  const activeFilters = (
+    <View style={styles.tags}>
+      {scope !== 'all' ? (
+        <FilterTag label={SCOPE_LABELS[scope]} removeLabel="Kimin kayıtları süzgecini kaldır" onRemove={() => setScope('all')} />
+      ) : null}
+      {kind !== 'all' ? (
+        <FilterTag label={kindLabel(kind)} removeLabel="Tür süzgecini kaldır" onRemove={() => setKind('all')} />
+      ) : null}
+    </View>
+  );
 
-      {entries === null && !loading && failed ? (
-        <View style={styles.centered}>
-          <StatusMessage
-            testID="feed-error"
-            title="Kayıtlar yüklenemedi"
-            body="Bağlantını kontrol edip tekrar dene."
-            actionLabel="Tekrar dene"
-            onAction={reload}
+  return (
+    <TabScene>
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <View style={styles.header}>
+          <ScreenHeader title="Divizyon Günlüğü" subtitle={formatLongDate(today)} subtitleTestID="feed-date" />
+          <View style={styles.toolbar}>
+            <GlassSearchBar testID="feed-search" value={query} onChangeText={setQuery} placeholder="Akışta ara" />
+            <GlassMenu
+              variant="round"
+              testID="feed-kind-menu"
+              menuTestID="feed-kind-option"
+              accessibilityLabel="Kayıt türüne göre süz"
+              options={KIND_OPTIONS}
+              value={kind}
+              onChange={setKind}
+              active={kind !== 'all'}
+              icon={<Icon name="filter" color={RENK.metin} size={20} />}
+            />
+            <GlassMenu
+              variant="round"
+              testID="feed-scope-menu"
+              menuTestID="feed-scope-option"
+              accessibilityLabel="Kimin kayıtları"
+              options={SCOPE_OPTIONS}
+              value={scope}
+              onChange={setScope}
+              active={scope !== 'all'}
+              icon={<Icon name="group" color={RENK.metin} size={22} />}
+            />
+          </View>
+          {scope !== 'all' || kind !== 'all' ? activeFilters : null}
+        </View>
+
+        {visible === null && !loading && failed ? (
+          <View style={styles.centered}>
+            <StatusMessage
+              testID="feed-error"
+              title="Kayıtlar yüklenemedi"
+              body="Bağlantını kontrol edip tekrar dene."
+              actionLabel="Tekrar dene"
+              onAction={reload}
+              icon="wifi-off"
+            />
+          </View>
+        ) : visible === null ? (
+          <View testID="feed-loading" style={styles.list}>
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+          </View>
+        ) : (
+          <FlatList
+            testID="feed-list"
+            data={visible}
+            keyExtractor={(entry) => entry.id}
+            renderItem={({ item }) => <FeedCard entry={item} today={today} />}
+            ItemSeparatorComponent={Separator}
+            ListHeaderComponent={
+              failed ? (
+                <GlassView variant="flat" radius={18} style={styles.stale}>
+                  <View accessibilityRole="alert" style={styles.staleRow}>
+                    <Icon name="wifi-off" color={RENK.pasifIkon} size={20} />
+                    <Text style={styles.staleText}>
+                      Bağlantı yok.
+                      {data ? ` Akış en son ${istanbulTimeOf(data.at)}'de güncellendi,` : ''} Aşağı çekip tekrar dene.
+                    </Text>
+                  </View>
+                </GlassView>
+              ) : undefined
+            }
+            ListEmptyComponent={
+              filtering ? (
+                <StatusMessage testID="feed-empty" title="Eşleşen kayıt yok" body="Aramayı ya da süzgeci değiştirip tekrar dene." />
+              ) : (
+                <StatusMessage testID="feed-empty" title={EMPTY_MESSAGES[scope].title} body={EMPTY_MESSAGES[scope].body} />
+              )
+            }
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.5}
+            ListFooterComponent={
+              loadingMore ? (
+                <View testID="feed-loading-more" style={styles.footer}>
+                  <ActivityIndicator color={RENK.metin} />
+                </View>
+              ) : extra?.failed ? (
+                <Pressable testID="feed-more-retry" onPress={loadMore} accessibilityRole="button" style={styles.footer}>
+                  <Text style={styles.staleText}>Devamı yüklenemedi. Tekrar dene.</Text>
+                </Pressable>
+              ) : undefined
+            }
+            contentContainerStyle={styles.listContent}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={refreshControl}
           />
-        </View>
-      ) : entries === null ? (
-        <View testID="feed-loading" style={styles.list}>
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-        </View>
-      ) : (
-        <FlatList
-          testID="feed-list"
-          data={entries}
-          keyExtractor={(entry) => entry.id}
-          renderItem={({ item }) => <FeedCard entry={item} today={today} />}
-          ItemSeparatorComponent={Separator}
-          ListHeaderComponent={
-            failed ? <Text style={styles.staleNotice}>Liste yenilenemedi; aşağı çekip tekrar dene.</Text> : undefined
-          }
-          ListEmptyComponent={
-            <StatusMessage testID="feed-empty" title={EMPTY_MESSAGES[scope].title} body={EMPTY_MESSAGES[scope].body} />
-          }
-          contentContainerStyle={styles.listContent}
-          refreshControl={refreshControl}
-        />
-      )}
-    </SafeAreaView>
+        )}
+      </SafeAreaView>
+    </TabScene>
+  );
+}
+
+function FilterTag({ label, removeLabel, onRemove }: { label: string; removeLabel: string; onRemove: () => void }) {
+  return (
+    <Pressable
+      onPress={onRemove}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}. ${removeLabel}`}
+      style={({ pressed }) => [styles.tagHit, pressed && styles.pressed]}
+    >
+      <GlassView variant="clear" radius={999} style={styles.tag}>
+        <Text style={styles.tagText}>{label}</Text>
+        <Icon name="close" color={RENK.ikincil} size={14} />
+      </GlassView>
+    </Pressable>
   );
 }
 
@@ -99,13 +271,22 @@ function Separator() {
   return <View style={styles.separator} />;
 }
 
-// Ölçüler tasarım sisteminden: liste ekranı kenarı 16, bölümler arası 16, kartlar arası 16.
+// Ölçüler tasarımdan: liste ekranı kenarı 16, bölümler arası 16, kartlar arası 12.
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: RENK.zemin },
+  screen: { flex: 1 },
   header: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 16, gap: 16 },
-  list: { paddingHorizontal: 16, gap: 16 },
-  listContent: { paddingHorizontal: 16, paddingBottom: 16, flexGrow: 1 },
-  separator: { height: 16 },
+  toolbar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tagHit: { minHeight: 44, justifyContent: 'center' },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 8 },
+  tagText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 18, color: RENK.metin },
+  pressed: { opacity: 0.7 },
+  list: { paddingHorizontal: 16, gap: 12 },
+  listContent: { paddingHorizontal: 16, paddingBottom: BOTTOM_BAR_SPACE, flexGrow: 1 },
+  separator: { height: 12 },
+  footer: { minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingVertical: 12 },
   centered: { flex: 1, justifyContent: 'center' },
-  staleNotice: { marginBottom: 12, fontSize: 13, lineHeight: 18, fontWeight: '600', color: RENK.hata },
+  stale: { marginBottom: 12 },
+  staleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
+  staleText: { flex: 1, fontFamily: FONT.semibold, fontSize: 15, lineHeight: 19, color: RENK.metin },
 });

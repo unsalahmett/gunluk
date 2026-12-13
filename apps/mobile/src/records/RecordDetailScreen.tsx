@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from 'react-native';
 
 import EntryKindBadge from './EntryKindBadge';
 import OffProgramTag from './OffProgramTag';
@@ -16,6 +8,10 @@ import { formatCreatedAt, formatEditedAt, formatProgramDay } from './record-labe
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
 import { fetchRecord } from './record-detail-query';
 import ReactionBar from '../reactions/ReactionBar';
+import { RENK } from '../giris/tema';
+import { FONT } from '../theme/fonts';
+import GlassButton from '../ui/glass/GlassButton';
+import Text from '../ui/AppText';
 
 type Props = {
   recordId: string;
@@ -95,9 +91,7 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
     return (
       <View style={styles.center}>
         <Text style={styles.infoText}>Kayıt yüklenemedi.</Text>
-        <Pressable onPress={retry} accessibilityRole="button" style={styles.retryButton}>
-          <Text style={styles.retryText}>Tekrar dene</Text>
-        </Pressable>
+        <GlassButton label="Tekrar dene" onPress={retry} />
       </View>
     );
   }
@@ -114,17 +108,17 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.tags}>
-        <EntryKindBadge kind={record.kind} />
-        {record.isOffProgram ? <OffProgramTag /> : null}
-      </View>
-
       <Text
         style={styles.secondary}
         accessibilityLabel={metaLabel}
       >
         {metaLine}
       </Text>
+
+      <View style={styles.tags}>
+        <EntryKindBadge kind={record.kind} />
+        {record.isOffProgram ? <OffProgramTag /> : null}
+      </View>
 
       <Text style={styles.body} selectable>
         {record.body}
@@ -164,41 +158,27 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
 }
 
 const styles = StyleSheet.create({
-  // Tasarım (Demo Tasarımı · Kayıt detayı): 18 px kenar boşluğu, öğeler arası 14 px.
+  // Tasarım: 16 px kenar boşluğu, öğeler arası 14 px.
   content: {
-    paddingHorizontal: 18,
-    paddingTop: 8,
-    paddingBottom: 24,
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 32,
     gap: 14,
   },
-  secondary: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: '#60697B',
-  },
-  tags: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  body: {
-    fontSize: 15.5,
-    lineHeight: 24,
-    color: '#212121',
-  },
-  images: {
-    gap: 12,
-  },
+  secondary: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24, color: RENK.metin },
+  images: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   imageFrame: {
-    width: '100%',
+    width: '48.5%',
     aspectRatio: 1,
-    borderRadius: 8,
+    borderRadius: 18,
     overflow: 'hidden',
-    backgroundColor: '#EDEFF4',
+    backgroundColor: RENK.bgMuted,
   },
   infoCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 8,
+    backgroundColor: RENK.yuzey,
+    borderRadius: 18,
     paddingHorizontal: 16,
     paddingVertical: 4,
     shadowColor: '#1E2228',
@@ -207,40 +187,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 5 },
     elevation: 2,
   },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingVertical: 11,
-  },
-  infoLabel: {
-    fontSize: 14,
-    color: '#60697B',
-  },
-  infoValue: {
-    fontSize: 14,
-    color: '#212121',
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  infoText: {
-    fontSize: 15,
-    color: '#2b2f36',
-  },
-  retryButton: {
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#1c1f24',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  retryText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#1c1f24',
-  },
+  infoRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 11 },
+  infoLabel: { fontFamily: FONT.medium, fontSize: 14, color: RENK.ikincil },
+  infoValue: { fontFamily: FONT.semibold, fontSize: 14, color: RENK.metin },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  infoText: { fontFamily: FONT.medium, fontSize: 15, color: RENK.metin },
 });

@@ -1,6 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import { FONT } from '../theme/fonts';
+import Text from '../ui/AppText';
 import { isProjectProposal, PROJECT_PROPOSAL_FIELDS, type ProjectProposal } from './project-proposal';
 
 type Props = {
@@ -38,16 +40,18 @@ export default function ProjectProposalDetails({ requestTypeCode, proposal }: Pr
 
 const styles = StyleSheet.create({
   section: {
-    marginTop: 16,
-    padding: 12,
+    padding: 16,
     gap: 12,
-    borderWidth: 1,
-    borderColor: RENK.kenar,
-    borderRadius: 8,
+    borderRadius: 18,
     backgroundColor: RENK.yuzey,
+    shadowColor: '#1E2228',
+    shadowOpacity: 0.07,
+    shadowRadius: 17,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 1,
   },
-  sectionTitle: { fontSize: 17, fontWeight: '700', color: RENK.metin },
+  sectionTitle: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 22, color: RENK.metin },
   field: { gap: 4 },
-  fieldTitle: { fontSize: 14, fontWeight: '600', color: RENK.ikincil },
-  fieldValue: { fontSize: 15, color: RENK.metin },
+  fieldTitle: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: RENK.ikincil },
+  fieldValue: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: RENK.metin },
 });

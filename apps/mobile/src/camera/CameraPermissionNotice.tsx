@@ -1,8 +1,13 @@
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import Text from '../ui/AppText';
+import { FONT } from '../theme/fonts';
+import GlassButton from '../ui/glass/GlassButton';
+import GlassView from '../ui/glass/GlassView';
+import Icon from '../ui/Icon';
+import StackScene from '../ui/StackScene';
 
 type Props = {
   onDismiss: () => void;
@@ -23,9 +28,12 @@ export default function CameraPermissionNotice({ onDismiss }: Props) {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <StackScene>
+      <View style={styles.screen}>
       <View style={styles.center}>
-        <View style={styles.icon} />
+        <GlassView variant="clear" radius={32} style={styles.icon}>
+          <Icon name="image" color={RENK.turuncuKoyu} size={28} />
+        </GlassView>
         <Text style={styles.title} accessibilityRole="header">
           Kamera izni gerekiyor
         </Text>
@@ -39,58 +47,34 @@ export default function CameraPermissionNotice({ onDismiss }: Props) {
           </Text>
         ) : null}
       </View>
-      <Pressable
-        onPress={openSettings}
-        accessibilityRole="button"
-        accessibilityLabel="Ayarları aç"
-        style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
-      >
-        <Text style={styles.primaryText}>Ayarları aç</Text>
-      </Pressable>
-      <Pressable
+      <GlassButton label="Ayarları aç" onPress={() => void openSettings()} accessibilityLabel="Ayarları aç" style={styles.action} />
+      <GlassButton
+        variant="clear"
+        label="Görselsiz devam et"
         onPress={onDismiss}
-        accessibilityRole="button"
         accessibilityLabel="Görselsiz devam et"
-        style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
-      >
-        <Text style={styles.secondaryText}>Görselsiz devam et</Text>
-      </Pressable>
-    </SafeAreaView>
+        style={styles.action}
+      />
+      </View>
+    </StackScene>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: RENK.zemin, paddingHorizontal: 24, paddingBottom: 24 },
+  screen: { flex: 1, paddingHorizontal: 24, paddingBottom: 24 },
   center: { flex: 1, justifyContent: 'center', gap: 14 },
-  icon: { width: 64, height: 64, borderRadius: 32, backgroundColor: RENK.yumusak },
-  title: { marginTop: 10, fontSize: 26, lineHeight: 32, fontWeight: '700', color: RENK.metin },
-  body: { fontSize: 15, lineHeight: 23, color: RENK.ikincil },
+  icon: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
+  title: { marginTop: 10, fontFamily: FONT.bold, fontSize: 26, lineHeight: 32, color: RENK.metin },
+  body: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 23, color: RENK.ikincil },
   error: {
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 14,
     overflow: 'hidden',
+    fontFamily: FONT.medium,
     fontSize: 14,
     color: RENK.hata,
     backgroundColor: RENK.hataZemin,
   },
-  primary: {
-    minHeight: 52,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: RENK.vurgu,
-  },
-  primaryText: { fontSize: 16, fontWeight: '700', color: RENK.metin },
-  secondary: {
-    minHeight: 52,
-    marginTop: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: RENK.kenar,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryText: { fontSize: 16, fontWeight: '600', color: RENK.metin },
-  pressed: { opacity: 0.7 },
+  action: { marginTop: 8 },
 });

@@ -1,20 +1,22 @@
 import { Tabs } from 'expo-router/js-tabs';
 
 import BottomNav from '../../feed/BottomNav';
-import { RENK } from '../../giris/tema';
+import { GlassProvider } from '../../ui/glass/GlassTarget';
 
-// Giriş yapmış kullanıcının ana ekranları: Akış (açılış), Takvim, Kayıtlarım, Profil. Alt menü BottomNav'dır (tasarım: "Ana menü");
-// `+` düğmesi sekme değildir, kayıt oluşturma ekranını (create-record) üstte açar.
+// Giriş yapmış kullanıcının ana ekranları (docs/tasarim/design-rules.md): Günlük (açılış), Akış, Taleplerim, Profil.
+// Alt bar BottomNav'dır; ortada + yoktur: kayıt ve talep ekleme ekranların sağ üstündeki turuncu düğmeyle yapılır.
 export default function SekmeDuzeni() {
   return (
-    <Tabs
-      tabBar={(props) => <BottomNav {...props} />}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: RENK.zemin } }}
-    >
-      <Tabs.Screen name="index" options={{ title: 'Akış' }} />
-      <Tabs.Screen name="calendar" options={{ title: 'Takvim' }} />
-      <Tabs.Screen name="records" options={{ title: 'Kayıtlarım' }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profil' }} />
-    </Tabs>
+    <GlassProvider>
+      <Tabs
+        tabBar={(props) => <BottomNav {...props} />}
+        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: 'transparent' } }}
+      >
+        <Tabs.Screen name="index" options={{ title: 'Günlük' }} />
+        <Tabs.Screen name="feed" options={{ title: 'Akış' }} />
+        <Tabs.Screen name="my-requests" options={{ title: 'Taleplerim' }} />
+        <Tabs.Screen name="profile" options={{ title: 'Profil' }} />
+      </Tabs>
+    </GlassProvider>
   );
 }

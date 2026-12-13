@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../../giris/tema';
+import { FONT } from '../../theme/fonts';
 import { isImageMimeType } from './attachment-format';
 import AttachmentList from './AttachmentList';
 import {
@@ -9,6 +10,7 @@ import {
   fetchRequestAttachments,
   type RequestAttachment,
 } from './request-attachments-query';
+import Text from '../../ui/AppText';
 
 type Props = {
   requestId: string;
@@ -86,7 +88,7 @@ export default function RequestAttachments({ requestId }: Props) {
   return (
     <View style={styles.container}>
       <Text style={styles.heading} accessibilityRole="header">
-        Ekler ({attachments.length})
+        Ekler
       </Text>
       <AttachmentList attachments={attachments} imageUrls={imageUrls} />
     </View>
@@ -97,25 +99,25 @@ export default function RequestAttachments({ requestId }: Props) {
 const MIN_TOUCH_SIZE = 48;
 
 const styles = StyleSheet.create({
-  container: { gap: 10, marginTop: 16 },
-  heading: { fontSize: 16, fontWeight: '700', color: RENK.metin },
+  container: { gap: 10, padding: 16, borderRadius: 22, backgroundColor: RENK.yuzey },
+  heading: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: RENK.ikincil },
   error: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 14,
     overflow: 'hidden',
+    fontFamily: FONT.semibold,
     fontSize: 14,
     color: RENK.hata,
     backgroundColor: RENK.hataZemin,
   },
   retry: {
     minHeight: MIN_TOUCH_SIZE,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: RENK.borderStrong,
+    borderRadius: 24,
+    backgroundColor: RENK.yuzey,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  retryText: { fontSize: 15, fontWeight: '600', color: RENK.metin },
+  retryText: { fontFamily: FONT.bold, fontSize: 15, color: RENK.metin },
   pressed: { opacity: 0.7 },
 });

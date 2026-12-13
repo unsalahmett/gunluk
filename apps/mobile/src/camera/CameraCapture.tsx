@@ -1,5 +1,5 @@
 import { useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Camera,
@@ -11,6 +11,7 @@ import {
 } from 'react-native-vision-camera';
 
 import { RENK } from '../giris/tema';
+import Text from '../ui/AppText';
 
 export type CapturedPhoto = {
   uri: string;

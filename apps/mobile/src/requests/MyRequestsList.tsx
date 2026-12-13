@@ -1,8 +1,15 @@
 import type { ReactElement } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
-import type { RequestSummary } from './my-requests';
+import { RENK } from '../giris/tema';
+import { FONT } from '../theme/fonts';
+import Text from '../ui/AppText';
+import GlassButton from '../ui/glass/GlassButton';
+import { BOTTOM_BAR_SPACE } from '../ui/glass/layout';
+import Icon from '../ui/Icon';
 import { formatDate } from '../utils/format-date';
+import type { RequestSummary } from './my-requests';
+import { RequestStatusBadge, RequestTypeIcon } from './RequestBadges';
 
 type Props = {
   requests: RequestSummary[];
@@ -16,13 +23,22 @@ type Props = {
   onEndReached?: () => void;
   // Listenin altında: sonraki sayfa yükleniyor / yüklenemedi.
   footer?: ReactElement | null;
-  // 31 · GNL-2.7-T1: listenin üstündeki durum ve tür filtresi; liste boşken de görünür kalır.
-  filterBar?: ReactElement | null;
-  // Bir filtre seçiliyse boş liste "Bu filtreye uyan talep yok" der (AC3), "Henüz talebin yok" demez.
+  // 31 · GNL-2.7-T1: bir filtre seçiliyse boş liste "Bu filtreye uyan talep yok" der (AC3), "Henüz talebin yok" demez.
   filtered?: boolean;
-  // Listenin en üstüne konan blok (Profil'de kişi bilgisi); başlık ve filtrenin üstünde, liste boşken de görünür.
-  listHeader?: ReactElement | null;
+  // Arama kutusundaki metin: talep başlığı ya da takip numarasında geçenler kalır (istemci tarafında, yazdıkça).
+  query?: string;
 };
+
+/** Aramaya uyan talepler; boş arama hepsini döner. Büyük/küçük harf ve Türkçe i/ı farkı gözetilmez. */
+export function filterRequestsByQuery(requests: RequestSummary[], query: string): RequestSummary[] {
+  const needle = query.trim().toLocaleLowerCase('tr-TR');
+  if (needle === '') return requests;
+  return requests.filter(
+    (request) =>
+      request.title.toLocaleLowerCase('tr-TR').includes(needle) ||
+      request.trackingNo.toLocaleLowerCase('tr-TR').includes(needle),
+  );
+}
 
 export default function MyRequestsList({
   requests,
@@ -32,47 +48,32 @@ export default function MyRequestsList({
   onRefresh,
   onEndReached,
   footer = null,
-  filterBar = null,
   filtered = false,
-  listHeader = null,
+  query = '',
 }: Props) {
   // Sıra (en yeniden en eskiye, AC2) sorgudan gelir; sayfalar eklendikçe bozulmasın diye burada
   // yeniden sıralanmaz.
-  const isEmpty = requests.length === 0;
+  const visible = filterRequestsByQuery(requests, query);
+  const isEmpty = visible.length === 0;
+  const searching = query.trim() !== '';
 
   return (
     <FlatList
-      data={requests}
+      data={visible}
       keyExtractor={(request) => request.id}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       contentContainerStyle={isEmpty ? [styles.list, styles.emptyContainer] : styles.list}
-      ListHeaderComponent={
-        <>
-          {listHeader}
-          {isEmpty && !filtered ? undefined : (
-          <View style={styles.header}>
-            {/* Liste doluyken de yeni talep açılabilsin: boş durumdaki düğme yalnız liste boşken görünür. */}
-            <View style={styles.headingRow}>
-              <Text style={styles.heading}>Taleplerim</Text>
-              <Pressable
-                testID="create-request-button"
-                style={styles.createSmall}
-                onPress={onCreateRequest}
-                accessibilityRole="button"
-                accessibilityLabel="Talep oluştur"
-              >
-                <Text style={styles.createText}>+ Talep oluştur</Text>
-              </Pressable>
-            </View>
-            {filterBar}
-          </View>
-          )}
-        </>
-      }
       // Boş liste de FlatList içinde: aşağı çekip yenileme orada da çalışsın.
       ListEmptyComponent={
-        filtered ? (
+        searching || filtered ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>Bu filtreye uyan talep yok</Text>
+            <Text style={styles.emptyTitle}>
+              {searching ? 'Aramana uyan talep yok' : 'Bu filtreye uyan talep yok'}
+            </Text>
+            <Text style={styles.emptyDescription}>
+              {searching ? 'Başka bir sözcükle aramayı dene.' : 'Filtreyi kaldırıp tüm taleplerine dönebilirsin.'}
+            </Text>
           </View>
         ) : (
           <View style={styles.empty}>
@@ -80,108 +81,79 @@ export default function MyRequestsList({
             <Text style={styles.emptyDescription}>
               Bir önerin ya da destek ihtiyacın olduğunda buradan talep oluşturabilirsin.
             </Text>
-            <Pressable style={styles.create} onPress={onCreateRequest} accessibilityRole="button">
-              <Text style={styles.createText}>Talep oluştur</Text>
-            </Pressable>
+            <GlassButton
+              label="Talep oluştur"
+              height={48}
+              onPress={onCreateRequest}
+              icon={<Icon name="plus" color={RENK.turuncuUstu} size={20} />}
+              style={styles.createButton}
+            />
           </View>
         )
       }
       ListFooterComponent={footer ?? undefined}
-      refreshing={refreshing}
-      onRefresh={onRefresh}
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={RENK.metin} colors={[RENK.metin]} />
+        ) : undefined
+      }
       onEndReached={onEndReached}
       onEndReachedThreshold={0.5}
       renderItem={({ item }) => (
-        <RequestRow
-          request={item}
-          onPress={onSelectRequest ? () => onSelectRequest(item) : undefined}
-        />
+        <RequestRow request={item} onPress={onSelectRequest ? () => onSelectRequest(item) : undefined} />
       )}
     />
   );
 }
 
-function RequestRow({
-  request,
-  onPress,
-}: {
-  request: RequestSummary;
-  onPress?: () => void;
-}) {
+function RequestRow({ request, onPress }: { request: RequestSummary; onPress?: () => void }) {
   return (
     <Pressable
-      style={styles.row}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
     >
-      <View style={styles.topLine}>
-        <Text style={styles.trackingNo}>{request.trackingNo}</Text>
-        <Text style={styles.date}>{formatDate(request.updatedAt)}</Text>
+      <View style={styles.head}>
+        <RequestTypeIcon typeName={request.typeName} />
+        <Text style={styles.typeText} numberOfLines={1}>
+          {request.typeName} · {request.trackingNo.startsWith('#') ? request.trackingNo : `#${request.trackingNo}`}
+        </Text>
+        <RequestStatusBadge status={request.status} label={request.statusLabel} />
       </View>
       <Text style={styles.rowTitle} numberOfLines={2}>
         {request.title}
       </Text>
-      <Text style={styles.type}>{request.typeName}</Text>
-      <Text style={styles.status}>
-        <Text style={styles.statusLabel}>{request.statusLabel}</Text>
-        {` · ${request.statusDescription}`}
+      <Text style={styles.metaText} numberOfLines={1}>
+        {formatDate(request.updatedAt)} · {request.statusDescription}
       </Text>
     </Pressable>
   );
 }
 
-const BLUE = '#1565c0';
-
-// Dokunma alanı en az 44 px (erişilebilirlik).
-const MIN_TOUCH_SIZE = 44;
-
+// Ölçüler tasarımdan: yan boşluk 16, kart köşesi 22, kartlar arası 12.
 const styles = StyleSheet.create({
-  list: { padding: 16, gap: 10 },
-  header: { gap: 8 },
-  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  heading: { fontSize: 22, fontWeight: '700', marginBottom: 4, flexShrink: 1 },
+  list: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: BOTTOM_BAR_SPACE, gap: 12 },
   row: {
-    minHeight: MIN_TOUCH_SIZE,
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    gap: 4,
+    minHeight: 44,
+    gap: 10,
+    padding: 16,
+    borderRadius: 22,
+    backgroundColor: RENK.yuzey,
+    shadowColor: '#1E2228',
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 1,
   },
-  topLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  trackingNo: {
-    fontSize: 12,
-    color: '#555',
-    backgroundColor: '#eee',
-    borderRadius: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  date: { fontSize: 12, color: '#666' },
-  rowTitle: { fontSize: 16, fontWeight: '600' },
-  type: { fontSize: 13, color: '#555' },
-  status: { fontSize: 13, color: '#333' },
-  statusLabel: { fontWeight: '700', color: BLUE },
+  pressed: { opacity: 0.85 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  typeText: { flex: 1, minWidth: 0, fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  rowTitle: { fontFamily: FONT.bold, fontSize: 17, lineHeight: 23, color: RENK.metin },
+  metaText: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
   emptyContainer: { flexGrow: 1 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 },
-  emptyTitle: { fontSize: 18, fontWeight: '700' },
-  emptyDescription: { fontSize: 14, color: '#555', textAlign: 'center' },
-  create: {
-    minHeight: MIN_TOUCH_SIZE,
-    justifyContent: 'center',
-    marginTop: 8,
-    backgroundColor: BLUE,
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-  },
-  createSmall: {
-    minHeight: MIN_TOUCH_SIZE,
-    justifyContent: 'center',
-    backgroundColor: BLUE,
-    borderRadius: 8,
-    paddingHorizontal: 14,
-  },
-  createText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  emptyTitle: { fontFamily: FONT.bold, fontSize: 18, lineHeight: 24, color: RENK.metin, textAlign: 'center' },
+  emptyDescription: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: RENK.ikincil, textAlign: 'center' },
+  createButton: { marginTop: 8 },
 });

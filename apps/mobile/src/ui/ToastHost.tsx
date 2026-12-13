@@ -1,44 +1,72 @@
-import { useEffect, useSyncExternalStore } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
+import { useReducedMotion } from '../lib/use-reduced-motion';
+import { FONT } from '../theme/fonts';
+import Text from './AppText';
+import GlassView from './glass/GlassView';
+import { BOTTOM_BAR_SPACE } from './glass/layout';
 import Icon from './Icon';
 import { getToast, subscribeToast } from './toast';
 
 /**
- * Bilgi mesajını ekranın üstünde, durum çubuğunun altında gösterir (z-toast: her şeyin üstünde).
- * Ekran okuyucuya da okunur; dokunuşları engellemez.
+ * Bilgi mesajı (docs/tasarim/design-rules.md §6): cam toast, alttan yaylanarak çıkar. Kalış süresi toast.ts'te
+ * (2,6 sn). Alt barın üstünde durur; ekran okuyucuya da okunur; dokunuşları engellemez.
  */
 export default function ToastHost() {
   const toast = useSyncExternalStore(subscribeToast, getToast, getToast);
   const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+  const [progress] = useState(() => new Animated.Value(0));
+  // Toast kapanırken yazı kaybolmasın: son mesaj çıkış animasyonu bitene dek tutulur.
+  const [shown, setShown] = useState(toast);
+  if (toast && toast !== shown) setShown(toast);
+  const current = toast ?? (reduced ? null : shown);
 
   useEffect(() => {
-    if (toast) AccessibilityInfo.announceForAccessibility(toast.message);
-  }, [toast]);
+    if (toast) {
+      AccessibilityInfo.announceForAccessibility(toast.message);
+      if (reduced) {
+        progress.setValue(1);
+        return;
+      }
+      progress.setValue(0);
+      Animated.spring(progress, { toValue: 1, speed: 12, bounciness: 12, useNativeDriver: true }).start();
+      return;
+    }
+    if (reduced) {
+      progress.setValue(0);
+      return;
+    }
+    Animated.timing(progress, { toValue: 0, duration: 180, useNativeDriver: true }).start(({ finished }) => {
+      if (finished) setShown(null);
+    });
+  }, [toast, reduced, progress]);
 
-  if (!toast) return null;
+  if (!current) return null;
   return (
-    <View pointerEvents="none" style={[styles.wrapper, { top: insets.top + 8 }]}>
-      <View testID="toast" accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.toast}>
-        <Icon name="check" color={RENK.zemin} size={16} bold />
-        <Text style={styles.text}>{toast.message}</Text>
-      </View>
+    <View pointerEvents="none" style={[styles.wrapper, { bottom: insets.bottom + BOTTOM_BAR_SPACE }]}>
+      <Animated.View
+        style={{
+          opacity: progress,
+          transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }],
+        }}
+      >
+        <GlassView variant="clear" radius={24}>
+          <View testID="toast" accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.toast}>
+            <Icon name="check" color={RENK.metin} size={18} bold />
+            <Text style={styles.text}>{current.message}</Text>
+          </View>
+        </GlassView>
+      </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: { position: 'absolute', left: 16, right: 16, alignItems: 'center', zIndex: 40, elevation: 40 },
-  toast: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    backgroundColor: RENK.metin,
-  },
-  text: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: RENK.zemin },
+  wrapper: { position: 'absolute', left: 16, right: 16, alignItems: 'stretch', zIndex: 40, elevation: 40 },
+  toast: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingHorizontal: 20 },
+  text: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, color: RENK.metin },
 });

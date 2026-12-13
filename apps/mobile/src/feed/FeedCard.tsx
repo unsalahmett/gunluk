@@ -1,14 +1,17 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import { FONT } from '../theme/fonts';
 import EntryKindBadge from '../records/EntryKindBadge';
 import Avatar from '../ui/Avatar';
 import { CARD_SHADOW } from '../ui/card-shadow';
 import { initialsOf } from '../lib/person-name';
-import ReactionBar from '../reactions/ReactionBar';
+import { useTapGuard } from '../lib/use-tap-guard';
 import { formatEntryWhen } from './entry-time';
+import { PREVIEW_LIMIT } from './feed-images';
 import type { FeedEntry } from './feed-query';
+import Text from '../ui/AppText';
 
 type FeedCardProps = {
   entry: FeedEntry;
@@ -18,11 +21,12 @@ type FeedCardProps = {
 
 /**
  * Akıştaki kayıt kartı (tasarım: "Akış"): avatar, ad, "Squad · gün · saat", tür etiketi ve kayıt metni (en çok 4 satır).
- * Kendi kartına dokununca kayıt detayı açılır; detay ekranı yalnız kullanıcının kendi kaydı içindir (GNL-1.10-T3),
- * başkasının kartı dokunulmaz.
- * Altta tepki çubuğu (07 · GNL-5.3-T2). Yorum, etiket ve görsel alanları ilgili task'lar onaylanınca eklenecek.
+ * Karta dokununca kayıt detayı açılır; tepki yalnız detaydadır, kartta tepki görünmez (PO/kullanıcı isteği).
+ * Okuma izni RLS'tedir: programdaki herkesin kaydının detayı açılır, "Düzenle" yalnız sahibine görünür.
+ * Yorum, etiket ve görsel alanları ilgili task'lar onaylanınca eklenecek.
  */
 export default function FeedCard({ entry, today }: FeedCardProps) {
+  const tap = useTapGuard();
   const meta = [entry.squadName, formatEntryWhen(entry.createdAt, today)].filter(Boolean).join(' · ');
   const content = (
     <>
@@ -45,17 +49,32 @@ export default function FeedCard({ entry, today }: FeedCardProps) {
       <Text style={styles.body} numberOfLines={4}>
         {entry.body}
       </Text>
-      <ReactionBar entryId={entry.id} viewerId={entry.viewerId} initial={entry.reactions} />
+      {entry.images.previewUris.length > 0 ? (
+        <View style={styles.images} accessibilityLabel={`${entry.images.count} görsel`}>
+          {entry.images.previewUris.map((uri, index) => {
+            const extra = index === PREVIEW_LIMIT - 1 ? entry.images.count - PREVIEW_LIMIT : 0;
+            return (
+              <View key={uri} style={styles.imageBox}>
+                <Image source={{ uri }} style={styles.image} resizeMode="cover" />
+                {extra > 0 ? (
+                  <View style={styles.more}>
+                    <Text style={styles.moreText}>{`+${extra}`}</Text>
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
     </>
   );
 
-  if (!entry.isMine) {
-    return <View style={styles.card}>{content}</View>;
-  }
   return (
     <Pressable
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-      onPress={() => router.push({ pathname: '/my-records/[id]', params: { id: entry.id } })}
+      onTouchStart={tap.onTouchStart}
+      onTouchMove={tap.onTouchMove}
+      onPress={tap.guard(() => router.push({ pathname: '/my-records/[id]', params: { id: entry.id } }))}
       accessibilityRole="button"
       accessibilityHint="Kaydın detayını açar"
     >
@@ -64,11 +83,11 @@ export default function FeedCard({ entry, today }: FeedCardProps) {
   );
 }
 
-// Ölçüler tasarımdan: kart yarıçapı 8, iç boşluk 16, öğeler arası 12; ad 15/20, meta 13/16, metin 15/22.
+// Ölçüler tasarımdan: kart yarıçapı 18, iç boşluk 16, öğeler arası 12; ad 15/20, meta 13/16, metin 15/22.
 const styles = StyleSheet.create({
   card: {
     backgroundColor: RENK.yuzey,
-    borderRadius: 8,
+    borderRadius: 18,
     padding: 16,
     gap: 12,
     ...CARD_SHADOW,
@@ -76,7 +95,12 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   headerText: { flex: 1, minWidth: 0, gap: 2 },
-  name: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: RENK.metin },
-  meta: { fontSize: 13, lineHeight: 16, color: RENK.ikincil },
-  body: { fontSize: 15, lineHeight: 22, color: RENK.metin },
+  name: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 20, color: RENK.pasifIkon },
+  meta: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  images: { flexDirection: 'row', gap: 8 },
+  imageBox: { flex: 1, height: 120, borderRadius: 14, overflow: 'hidden', backgroundColor: RENK.bgMuted },
+  image: { width: '100%', height: '100%' },
+  more: { position: 'absolute', right: 8, bottom: 8, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: 'rgba(33,33,33,0.72)' },
+  moreText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: '#FFFFFF' },
+  body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 23, color: RENK.metin },
 });

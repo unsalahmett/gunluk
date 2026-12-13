@@ -1,8 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../../giris/tema';
+import { FONT } from '../../theme/fonts';
 import { formatFileSize, isImageMimeType } from './attachment-format';
 import type { RequestAttachment } from './request-attachments-query';
+import Text from '../../ui/AppText';
 
 type Props = {
   /** Talepte kalan mevcut ekler. */
@@ -63,28 +65,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     padding: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: RENK.kenar,
+    borderRadius: 18,
     backgroundColor: RENK.yuzey,
+    shadowColor: '#1E2228',
+    shadowOpacity: 0.07,
+    shadowRadius: 17,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 1,
   },
-  preview: { width: PREVIEW_SIZE, height: PREVIEW_SIZE, borderRadius: 8 },
+  preview: { width: PREVIEW_SIZE, height: PREVIEW_SIZE, borderRadius: 10 },
   fileIcon: { alignItems: 'center', justifyContent: 'center', backgroundColor: RENK.yumusak },
-  fileIconText: { fontSize: 12, fontWeight: '700', color: RENK.metin },
+  fileIconText: { fontFamily: FONT.bold, fontSize: 12, color: RENK.metin },
   itemText: { flex: 1, gap: 2 },
-  itemName: { fontSize: 14, fontWeight: '600', color: RENK.metin },
-  itemSize: { fontSize: 12, color: RENK.ikincil },
+  itemName: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: RENK.metin },
+  itemSize: { fontFamily: FONT.regular, fontSize: 12, color: RENK.ikincil },
   remove: {
     minHeight: MIN_TOUCH_SIZE,
     minWidth: MIN_TOUCH_SIZE,
     paddingHorizontal: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: RENK.borderStrong,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  removeText: { fontSize: 14, fontWeight: '600', color: RENK.hata },
+  removeText: { fontFamily: FONT.semibold, fontSize: 14, color: RENK.hata },
   dim: { opacity: 0.5 },
   pressed: { opacity: 0.7 },
 });

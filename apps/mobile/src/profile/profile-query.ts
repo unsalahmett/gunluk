@@ -2,6 +2,7 @@
 // (ortak.users, ortak.squads, ortak.squad_members; rolü kişinin kendi satırı).
 
 import { fullNameOf, shortNameOf } from '../lib/person-name';
+import { istanbulDateOf } from '../lib/istanbul-time';
 import { supabase } from '../lib/supabase';
 
 export type ProfileInfo = {
@@ -12,9 +13,79 @@ export type ProfileInfo = {
   /** Günlük uygulamasındaki rol adı, örn. "Katılımcı". */
   roleName: string | null;
   squadName: string | null;
+  /** Program (ortak.iterations adı); bugünü kapsayan, yoksa en son başlayan. Okunamazsa null. */
+  programName: string | null;
   /** "Ömer F." biçiminde squad'ın mentoru. */
   mentorName: string | null;
+  /** Kendi kayıtlarının sayısı; okunamazsa null (etiket gizlenir). */
+  entryCount: number | null;
+  /** Geçen program günü sayısı (Akış'taki "Gün N" ile aynı sayım); okunamazsa null. */
+  programDayCount: number | null;
+  /** Kayıt bıraktığı program günü sayısı (program dışı günlerdeki kayıtlar sayılmaz); okunamazsa null. */
+  recordedDayCount: number | null;
+  /** Kendi taleplerinin sayısı; okunamazsa null. */
+  requestCount: number | null;
 };
+
+/** Sayı okunamazsa profil yine açılır: o etiket gizlenir, hata kaydedilir. */
+async function countOrNull(label: string, run: () => PromiseLike<number>): Promise<number | null> {
+  try {
+    return await run();
+  } catch (error) {
+    console.error(`Profil: ${label} okunamadı`, error);
+    return null;
+  }
+}
+
+async function countRows(table: 'entries' | 'requests', userId: string): Promise<number> {
+  const { count, error } = await supabase
+    .schema('gunluk')
+    .from(table)
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+/** Başlamış program günleri (kind = 'program_gunu', starts_at ≤ şimdi); aynı İstanbul gününe düşenler tek sayılır. */
+async function countProgramDays(): Promise<number> {
+  const { data, error } = await supabase
+    .schema('ortak')
+    .from('events')
+    .select('starts_at')
+    .eq('kind', 'program_gunu')
+    .lte('starts_at', new Date().toISOString())
+    .overrideTypes<{ starts_at: string }[], { merge: false }>();
+  if (error) throw error;
+  return new Set(data.map((row) => istanbulDateOf(row.starts_at))).size;
+}
+
+/** Bugünü kapsayan iterasyonun, yoksa en son başlamış olanın adı. */
+async function fetchProgramName(): Promise<string | null> {
+  const today = istanbulDateOf(new Date().toISOString());
+  const { data, error } = await supabase
+    .schema('ortak')
+    .from('iterations')
+    .select('name, starts_on, ends_on')
+    .lte('starts_on', today)
+    .order('starts_on', { ascending: false })
+    .overrideTypes<{ name: string; starts_on: string; ends_on: string }[], { merge: false }>();
+  if (error) throw error;
+  return (data.find((row) => row.ends_on >= today) ?? data[0])?.name ?? null;
+}
+
+/** Kayıt bıraktığı farklı program günleri (entries.program_day_id dolu olanlar). */
+async function countRecordedDays(userId: string): Promise<number> {
+  const { data, error } = await supabase
+    .schema('gunluk')
+    .from('entries')
+    .select('program_day_id')
+    .eq('user_id', userId)
+    .not('program_day_id', 'is', null)
+    .overrideTypes<{ program_day_id: number }[], { merge: false }>();
+  if (error) throw error;
+  return new Set(data.map((row) => row.program_day_id)).size;
+}
 
 type UserRow = { name: string; surname: string };
 type RoleRow = { roles: { app_id: string; name: string } | null };
@@ -29,7 +100,16 @@ export async function fetchProfile(): Promise<ProfileInfo> {
 
   const ortak = () => supabase.schema('ortak');
 
-  const [userResult, rolesResult, squadResult] = await Promise.all([
+  const [entryCount, programDayCount, recordedDayCount, requestCount, programName, [userResult, rolesResult, squadResult]] = await Promise.all([
+    countOrNull('kayıt sayısı', () => countRows('entries', me)),
+    countOrNull('program günü sayısı', countProgramDays),
+    countOrNull('kayıt bırakılan gün sayısı', () => countRecordedDays(me)),
+    countOrNull('talep sayısı', () => countRows('requests', me)),
+    fetchProgramName().catch((error: unknown) => {
+      console.error('Profil: program adı okunamadı', error);
+      return null;
+    }),
+    Promise.all([
     ortak().from('users').select('name, surname').eq('id', me).maybeSingle<UserRow>(),
     ortak()
       .from('user_roles')
@@ -43,6 +123,7 @@ export async function fetchProfile(): Promise<ProfileInfo> {
       .eq('user_id', me)
       .is('left_on', null)
       .overrideTypes<SquadRow[], { merge: false }>(),
+    ]),
   ]);
   if (userResult.error) throw userResult.error;
   if (rolesResult.error) throw rolesResult.error;
@@ -74,6 +155,11 @@ export async function fetchProfile(): Promise<ProfileInfo> {
     fullName: user ? fullNameOf(user.name, user.surname) : null,
     roleName,
     squadName: squad?.squads?.name ?? null,
+    programName,
     mentorName,
+    entryCount,
+    programDayCount,
+    recordedDayCount,
+    requestCount,
   };
 }

@@ -1,9 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
-import { IkincilButon } from '../../../giris/GirisBilesenleri';
 import { RENK } from '../../../giris/tema';
 import { createAttachmentUpdater, type AttachmentChanges } from '../../../requests/attachment-update';
 import { supabaseAttachmentDeps } from '../../../requests/attachment-update-supabase';
@@ -16,6 +14,11 @@ import { fetchRequestDetail } from '../../../requests/request-detail-query';
 import { PROJECT_PROPOSAL_FIELDS, type ProjectProposal } from '../../../requests/project-proposal';
 import { fetchClientRequestId, updateRequest, type RequestChanges } from '../../../requests/request-update';
 import RequestForm, { type RequestEdit } from '../../../requests/RequestForm';
+import { FONT } from '../../../theme/fonts';
+import Text from '../../../ui/AppText';
+import GlassButton from '../../../ui/glass/GlassButton';
+import ScreenTopBar from '../../../ui/ScreenTopBar';
+import StackScene from '../../../ui/StackScene';
 
 type LoadState =
   | { status: 'loading' }
@@ -111,28 +114,33 @@ export default function EditRequestScreen() {
 
   if (loadState.status === 'loading') {
     return (
-      <SafeAreaView style={[styles.screen, styles.centered]}>
-        <ActivityIndicator color={RENK.metin} />
-      </SafeAreaView>
+      <StackScene>
+        <ScreenTopBar title="Talebi düzenle" backLabel="Vazgeç" onBack={goBack} />
+        <View style={styles.centered}>
+          <ActivityIndicator color={RENK.metin} accessibilityLabel="Talep yükleniyor" />
+        </View>
+      </StackScene>
     );
   }
 
   if (loadState.status === 'error') {
     return (
-      <SafeAreaView style={[styles.screen, styles.centered]}>
-        <View style={styles.message}>
+      <StackScene>
+        <ScreenTopBar title="Talebi düzenle" backLabel="Vazgeç" onBack={goBack} />
+        <View style={[styles.centered, styles.message]}>
           <Text style={styles.messageTitle}>Talep yüklenemedi</Text>
           <Text style={styles.messageText}>Bağlantını kontrol edip tekrar dene.</Text>
-          <IkincilButon
-            baslik="Tekrar dene"
+          <GlassButton
+            label="Tekrar dene"
+            height={48}
             onPress={() => {
               setLoadState({ status: 'loading' });
               setAttempt((n) => n + 1);
             }}
           />
-          <IkincilButon baslik="Geri dön" onPress={goBack} />
+          <GlassButton label="Geri dön" variant="clear" height={48} onPress={goBack} />
         </View>
-      </SafeAreaView>
+      </StackScene>
     );
   }
 
@@ -142,15 +150,16 @@ export default function EditRequestScreen() {
   // form açılmaz. Bağlantıyla doğrudan gelinse de aynı.
   if (request === null || !request.canEdit || clientRequestId === null) {
     return (
-      <SafeAreaView style={[styles.screen, styles.centered]}>
-        <View style={styles.message}>
+      <StackScene>
+        <ScreenTopBar title="Talebi düzenle" backLabel="Geri" onBack={goBack} />
+        <View style={[styles.centered, styles.message]}>
           <Text style={styles.messageTitle}>Bu talep düzenlenemez</Text>
           <Text style={styles.messageText}>
             Talebi yalnızca sahibi, talebe ilk yanıt gelene kadar düzenleyebilir.
           </Text>
-          <IkincilButon baslik="Geri dön" onPress={goBack} />
+          <GlassButton label="Geri dön" variant="clear" height={48} onPress={goBack} />
         </View>
-      </SafeAreaView>
+      </StackScene>
     );
   }
 
@@ -163,19 +172,15 @@ export default function EditRequestScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable style={styles.back} onPress={goBack} accessibilityRole="button" disabled={saving}>
-          <Text style={styles.backText}>‹ Vazgeç</Text>
-        </Pressable>
-      </View>
+    <StackScene>
       <RequestForm
         mode="edit"
         initial={initial}
         onSave={(edited) => void save(initial, edited, clientRequestId)}
         saving={saving}
+        onBack={goBack}
       />
-    </SafeAreaView>
+    </StackScene>
   );
 }
 
@@ -204,12 +209,8 @@ function proposalChanged(before: ProjectProposal, after: ProjectProposal): boole
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: RENK.zemin },
-  centered: { justifyContent: 'center', padding: 24 },
-  header: { paddingHorizontal: 16 },
-  back: { alignSelf: 'flex-start', minHeight: 44, minWidth: 44, justifyContent: 'center' },
-  backText: { fontSize: 16, color: '#1565c0' },
-  message: { gap: 12 },
-  messageTitle: { fontSize: 18, fontWeight: '700', color: RENK.metin, textAlign: 'center' },
-  messageText: { fontSize: 14, color: RENK.ikincil, textAlign: 'center' },
+  centered: { flex: 1, justifyContent: 'center', padding: 24 },
+  message: { gap: 12, alignItems: 'center' },
+  messageTitle: { fontFamily: FONT.bold, fontSize: 18, lineHeight: 24, color: RENK.metin, textAlign: 'center' },
+  messageText: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: RENK.ikincil, textAlign: 'center' },
 });

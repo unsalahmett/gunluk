@@ -1,7 +1,10 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { textPreview } from '@gunluk/shared';
 
+import { RENK } from '../giris/tema';
+import { useTapGuard } from '../lib/use-tap-guard';
+import { FONT } from '../theme/fonts';
 import type { RecordSummary } from './record-types';
 import EntryKindBadge from './EntryKindBadge';
 import OffProgramTag from './OffProgramTag';
@@ -10,9 +13,10 @@ import {
   formatEditedAt,
   formatProgramDay,
   formatRecordDate,
-  formatShortDate,
+  formatTimeOfDay,
   kindLabel as labelForKind,
 } from './record-labels';
+import Text from '../ui/AppText';
 
 type Props = {
   record: RecordSummary;
@@ -20,24 +24,24 @@ type Props = {
   onPress?: (record: RecordSummary) => void;
 };
 
-// GNL-1.10 AC3: tarih, program günü, tür ve metnin ilk 140 karakteri.
-// 23 · GNL-1.2-T4 (AC4): program dışı günde kayıtta "Program dışı gün" etiketi görünür.
-// 24 · GNL-1.3-T3: tür etiketi EntryKindBadge (ikon + ad, tasarım sistemi §4.4; Akış ve Profil'le aynı bileşen).
-// Görünürlük etiketi yok (GNL-1.8 AC3, PO revizyonu 6 Aralık).
-// Görünüm tasarım dosyasından (Demo Tasarımı · Son ekranlar · Profil ve kayıtlarım): beyaz kart, hafif gölge,
-// üstte etiketler, metin, altta küçük gri tarih satırı. Metin satır sayısıyla kısılmaz: AC3 ilk 140 karakterin
-// tamamını ister (textPreview keser). Beğeni ve yorum sayıları onaylı kapsamda olmadığı için yok.
+// Kayıt kartı (docs/tasarim/design-rules.md §7): beyaz, köşe 18, yumuşak gölge; üstte tür etiketi, metin (3 satır), altta saat.
+// Listede görsel küçük resmi verisi yok (RecordSummary'de görsel yok); tasarımdaki küçük resim ve sayılar uygulanmadı.
+// 23 · GNL-1.2-T4 (AC4): program dışı günde "Program dışı gün" etiketi. 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket.
 function RecordCard({ record, onPress }: Props) {
+  const tap = useTapGuard();
   const programDay = formatProgramDay(record.programDay);
   const kindLabel = labelForKind(record.kind);
   const edited = record.editedAt ? `Düzenlendi · ${formatEditedAt(record.editedAt)}` : null;
   const date = formatRecordDate(record.recordDate);
+  const time = formatTimeOfDay(record.createdAt);
 
   return (
     <Pressable
-      onPress={onPress ? () => onPress(record) : undefined}
+      onTouchStart={tap.onTouchStart}
+      onTouchMove={tap.onTouchMove}
+      onPress={onPress ? tap.guard(() => onPress(record)) : undefined}
       accessibilityRole="button"
-      accessibilityLabel={`${date}, ${kindLabel} kaydı${record.isOffProgram ? `, ${OFF_PROGRAM_LABEL}` : ''}${edited ? `, ${edited}` : ''}`}
+      accessibilityLabel={`${date}, ${time}, ${kindLabel} kaydı${record.isOffProgram ? `, ${OFF_PROGRAM_LABEL}` : ''}${edited ? `, ${edited}` : ''}`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.tags}>
@@ -45,14 +49,15 @@ function RecordCard({ record, onPress }: Props) {
         {record.isOffProgram ? <OffProgramTag /> : null}
       </View>
 
-      <Text style={styles.body}>{textPreview(record.body)}</Text>
+      <Text style={styles.body} numberOfLines={3}>
+        {textPreview(record.body)}
+      </Text>
 
       <View style={styles.meta}>
         <Text style={styles.metaText}>
-          {formatShortDate(record.recordDate)}
+          {time}
           {programDay ? ` · ${programDay}` : ''}
         </Text>
-        {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı. */}
         {edited ? <Text style={styles.metaText}>{edited}</Text> : null}
       </View>
     </Pressable>
@@ -63,40 +68,20 @@ export default memo(RecordCard);
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 8,
+    backgroundColor: RENK.yuzey,
+    borderRadius: 18,
     paddingHorizontal: 16,
     paddingVertical: 14,
     gap: 8,
-    // Tasarım: 0 5px 35px rgba(30,34,40,0.07)
     shadowColor: '#1E2228',
     shadowOpacity: 0.07,
     shadowRadius: 17,
     shadowOffset: { width: 0, height: 5 },
     elevation: 2,
   },
-  pressed: {
-    opacity: 0.7,
-  },
-  tags: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  body: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: '#212121',
-  },
-  meta: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    columnGap: 14,
-    rowGap: 2,
-  },
-  metaText: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: '#60697B',
-  },
+  pressed: { opacity: 0.7 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  body: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: RENK.metin },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2 },
+  metaText: { fontFamily: FONT.medium, fontSize: 12, lineHeight: 16, color: RENK.ikincil },
 });

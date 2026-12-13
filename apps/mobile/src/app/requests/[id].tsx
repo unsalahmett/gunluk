@@ -1,9 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
-import { IkincilButon } from '../../giris/GirisBilesenleri';
 import { RENK } from '../../giris/tema';
 import type { RequestDetails } from '../../requests/my-requests';
 import { cancelRequest } from '../../requests/request-cancel';
@@ -11,6 +9,11 @@ import { fetchRequestDetail } from '../../requests/request-detail-query';
 import { closeRequest, outcomeActions, reopenRequest } from '../../requests/request-outcome';
 import RequestDetail from '../../requests/RequestDetail';
 import RequestOutcomeActions from '../../requests/RequestOutcomeActions';
+import { FONT } from '../../theme/fonts';
+import Text from '../../ui/AppText';
+import GlassButton from '../../ui/glass/GlassButton';
+import ScreenTopBar from '../../ui/ScreenTopBar';
+import StackScene from '../../ui/StackScene';
 
 type LoadState =
   | { status: 'loading' }
@@ -137,28 +140,32 @@ export default function RequestDetailScreen() {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/profile');
+      router.replace('/my-requests');
     }
   }
 
   if (loadState.status === 'loading') {
     return (
-      <SafeAreaView style={[styles.screen, styles.centered]}>
-        <ActivityIndicator color={RENK.metin} />
-      </SafeAreaView>
+      <StackScene>
+        <ScreenTopBar title="Talep detayı" onBack={goBack} backLabel="Taleplerim" />
+        <View style={styles.centered}>
+          <ActivityIndicator color={RENK.metin} accessibilityLabel="Talep yükleniyor" />
+        </View>
+      </StackScene>
     );
   }
 
   if (loadState.status === 'error') {
     return (
-      <SafeAreaView style={[styles.screen, styles.centered]}>
-        <View style={styles.error}>
+      <StackScene>
+        <ScreenTopBar title="Talep detayı" onBack={goBack} backLabel="Taleplerim" />
+        <View style={[styles.centered, styles.error]}>
           <Text style={styles.errorTitle}>Talep yüklenemedi</Text>
           <Text style={styles.errorText}>Bağlantını kontrol edip tekrar dene.</Text>
-          <IkincilButon baslik="Tekrar dene" onPress={retry} />
-          <IkincilButon baslik="Taleplerime dön" onPress={goBack} />
+          <GlassButton label="Tekrar dene" height={48} onPress={retry} />
+          <GlassButton label="Taleplerime dön" variant="clear" height={48} onPress={goBack} />
         </View>
-      </SafeAreaView>
+      </StackScene>
     );
   }
 
@@ -169,7 +176,7 @@ export default function RequestDetailScreen() {
     : { canClose: false, canReopen: false };
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <StackScene>
       <RequestDetail
         request={request}
         onBack={goBack}
@@ -195,14 +202,13 @@ export default function RequestDetailScreen() {
           />
         }
       />
-    </SafeAreaView>
+    </StackScene>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: RENK.zemin },
-  centered: { justifyContent: 'center', padding: 24 },
-  error: { gap: 12 },
-  errorTitle: { fontSize: 18, fontWeight: '700', color: RENK.metin, textAlign: 'center' },
-  errorText: { fontSize: 14, color: RENK.ikincil, textAlign: 'center' },
+  centered: { flex: 1, justifyContent: 'center', padding: 24 },
+  error: { gap: 12, alignItems: 'center' },
+  errorTitle: { fontFamily: FONT.bold, fontSize: 18, lineHeight: 24, color: RENK.metin, textAlign: 'center' },
+  errorText: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: RENK.ikincil, textAlign: 'center' },
 });

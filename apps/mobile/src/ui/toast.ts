@@ -13,7 +13,7 @@ function emit() {
 }
 
 /** Mesajı gösterir; `durationMs` sonra kendiliğinden kapanır. Yeni mesaj eskisinin yerini alır. */
-export function showToast(message: string, durationMs = 3000) {
+export function showToast(message: string, durationMs = 2600) {
   if (timer) clearTimeout(timer);
   counter += 1;
   current = { id: counter, message };

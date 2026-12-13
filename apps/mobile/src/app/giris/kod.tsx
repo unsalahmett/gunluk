@@ -1,18 +1,8 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { AlanHatasi, AnaButon, UyariKutusu, girisStilleri as s } from '../../giris/GirisBilesenleri';
+import { AnaButon, GirisLogo, UyariKutusu, girisStilleri as s } from '../../giris/GirisBilesenleri';
 import type { GirisHatasi } from '../../giris/giris-islemleri';
 import {
   TEKRAR_GONDERME_SANIYE,
@@ -22,6 +12,10 @@ import {
   koduDogrula,
 } from '../../giris/giris-islemleri';
 import { RENK } from '../../giris/tema';
+import Text from '../../ui/AppText';
+import GlassField from '../../ui/glass/GlassField';
+import StackScene from '../../ui/StackScene';
+import { FONT } from '../../theme/fonts';
 
 // 40 · Giriş ekranı, adım 2: kod. Tasarım: Giris-Kod, -Dogrulaniyor, -Yanlis, -Suresi-Doldu, Giris-Cok-Deneme.
 export default function KodEkrani() {
@@ -71,35 +65,24 @@ export default function KodEkrani() {
   }
 
   const kodTamam = kod.length === CODE_LENGTH;
-  const kodHatali = hata === 'gecersiz-kod' || hata === 'bilinmeyen';
 
   return (
-    <SafeAreaView style={s.ekran}>
+    <StackScene>
       <KeyboardAvoidingView
-        style={s.ekran}
+        style={styles.doldur}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={s.icerik} keyboardShouldPersistTaps="handled">
-          <Pressable
-            onPress={() => router.back()}
-            accessibilityRole="button"
-            accessibilityLabel="Geri"
-            hitSlop={8}
-            style={styles.geri}
-          >
-            <Text style={styles.geriOk}>‹</Text>
-          </Pressable>
-
+          <GirisLogo />
           <Text style={s.baslik} accessibilityRole="header">
             Kodu gir
           </Text>
           <Text style={s.aciklama}>
-            <Text style={styles.kalin}>{epostayiGizle(eposta)}</Text> adresine {CODE_LENGTH} haneli bir
-            kod gönderdik.
+            {epostayiGizle(eposta)} adresine {CODE_LENGTH} haneli bir kod gönderdik.
           </Text>
 
           {hata === 'baglanti' ? (
-            <UyariKutusu>İnternet bağlantısı yok. Bağlandığında tekrar dene.</UyariKutusu>
+            <UyariKutusu baglantiYok>İnternet bağlantısı yok. Bağlandığında tekrar dene.</UyariKutusu>
           ) : null}
           {hata === 'cok-deneme' ? (
             <UyariKutusu>
@@ -107,10 +90,11 @@ export default function KodEkrani() {
             </UyariKutusu>
           ) : null}
 
-          <Text style={s.etiket} nativeID="kod-etiketi">
-            {CODE_LENGTH} haneli kod
-          </Text>
-          <TextInput
+          <GlassField
+            label="Kod"
+            hint={`${CODE_LENGTH} haneli`}
+            accessibilityLabel={`${CODE_LENGTH} haneli kod`}
+            placeholder="12345678"
             value={kod}
             onChangeText={(metin) => {
               const rakamlar = metin.replace(/\D/g, '').slice(0, CODE_LENGTH);
@@ -124,20 +108,29 @@ export default function KodEkrani() {
             maxLength={CODE_LENGTH}
             autoFocus
             editable={!dogrulaniyor}
-            accessibilityLabelledBy="kod-etiketi"
-            style={[s.girdi, styles.kodGirdisi, s.girdiOdakli, kodHatali && s.girdiHatali]}
+            style={styles.kodGirdisi}
+            error={
+              hata === 'gecersiz-kod'
+                ? 'Kod yanlış ya da süresi dolmuş. Tekrar dene ya da yeni bir kod iste.'
+                : hata === 'bilinmeyen'
+                  ? 'Giriş yapılamadı. Biraz sonra tekrar dene.'
+                  : null
+            }
           />
-          {hata === 'gecersiz-kod' ? (
-            <AlanHatasi>Kod yanlış ya da süresi dolmuş. Tekrar dene ya da yeni bir kod iste.</AlanHatasi>
-          ) : hata === 'bilinmeyen' ? (
-            <AlanHatasi>Giriş yapılamadı. Biraz sonra tekrar dene.</AlanHatasi>
-          ) : (
-            <Text style={styles.ipucu}>Kodu e-postandan kopyalayıp yapıştırabilirsin.</Text>
-          )}
+
+          <AnaButon
+            baslik={dogrulaniyor ? 'Doğrulanıyor' : 'Giriş yap'}
+            onPress={() => void dogrula(kod)}
+            pasif={!kodTamam}
+            mesgul={dogrulaniyor}
+          />
 
           <View style={styles.satir}>
+            <Pressable onPress={() => router.back()} accessibilityRole="button">
+              <Text style={styles.baglanti}>E-postayı değiştir</Text>
+            </Pressable>
             {kalanSaniye > 0 ? (
-              <Text style={styles.sayac}>Kodu tekrar gönder · {sureyiBicimle(kalanSaniye)}</Text>
+              <Text style={styles.sayac}>Tekrar gönder · {sureyiBicimle(kalanSaniye)}</Text>
             ) : (
               <Pressable
                 onPress={() => void tekrarGonder()}
@@ -149,22 +142,10 @@ export default function KodEkrani() {
                 </Text>
               </Pressable>
             )}
-            <Pressable onPress={() => router.back()} accessibilityRole="button">
-              <Text style={s.baglantiMetni}>E-postayı değiştir</Text>
-            </Pressable>
           </View>
-
-          <AnaButon
-            baslik={dogrulaniyor ? 'Doğrulanıyor' : 'Giriş yap'}
-            onPress={() => void dogrula(kod)}
-            pasif={!kodTamam}
-            mesgul={dogrulaniyor}
-          />
-
-          <Text style={s.altNot}>Kod gelmediyse gereksiz klasörüne bak.</Text>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </StackScene>
   );
 }
 
@@ -174,37 +155,22 @@ function sureyiBicimle(saniye: number): string {
 }
 
 const styles = StyleSheet.create({
-  geri: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: RENK.kenar,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  geriOk: {
-    fontSize: 26,
-    lineHeight: 28,
-    color: RENK.metin,
-  },
-  kalin: {
-    fontWeight: '700',
-    color: RENK.metin,
-  },
+  doldur: { flex: 1 },
   kodGirdisi: {
-    height: 60,
-    fontSize: 26,
-    fontWeight: '700',
-    letterSpacing: 12,
+    fontSize: 18,
+    lineHeight: 24,
+    fontFamily: FONT.semibold,
+    letterSpacing: 5,
   },
-  ipucu: {
-    marginTop: 8,
-    fontSize: 13,
-    color: RENK.ikincil,
+  baglanti: {
+    fontFamily: FONT.bold,
+    fontSize: 16,
+    lineHeight: 22,
+    color: RENK.metin,
+    paddingVertical: 11,
   },
   satir: {
-    marginTop: 14,
+    marginTop: 8,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',

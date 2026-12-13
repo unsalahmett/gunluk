@@ -1,7 +1,9 @@
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
 import { formatProgress, type EntryImage } from './entry-image-state';
+import Text from '../ui/AppText';
+import { FONT } from '../theme/fonts';
 
 type Props = {
   images: readonly EntryImage[];
@@ -10,7 +12,7 @@ type Props = {
 };
 
 // "Tekrar dene" tek satıra sığacak genişlik.
-const TILE = 96;
+const TILE = 74;
 
 /**
  * Formdaki görsellerin yatay şeridi. Her görselde kendi durumu (GNL-1.5-T4) ve "Kaldır" (GNL-1.6-T1).
@@ -24,6 +26,7 @@ export default function EntryImageStrip({ images, onRetry, onRemove }: Props) {
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      style={styles.scroll}
       contentContainerStyle={styles.row}
       testID="entry-image-strip"
     >
@@ -104,8 +107,8 @@ function ImageTile({
           onPress={() => onRemove(image.key)}
           accessibilityRole="button"
           accessibilityLabel={`Görsel ${position}: Kaldır`}
-          // Görünür düğme 28 px; dokunma alanı 44 px.
-          hitSlop={8}
+          // Görünür düğme 22 px; dokunma alanı 44 px.
+          hitSlop={11}
           style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
         >
           <Text style={styles.removeText}>✕</Text>
@@ -133,13 +136,14 @@ function statusLabel(image: EntryImage): string {
 }
 
 const styles = StyleSheet.create({
+  scroll: { flexGrow: 0, flexShrink: 1 },
   row: { gap: 8 },
   tile: {
     width: TILE,
     height: TILE,
-    borderRadius: 8,
+    borderRadius: 14,
     overflow: 'hidden',
-    backgroundColor: RENK.kenar,
+    backgroundColor: RENK.bgMuted,
   },
   thumb: { width: '100%', height: '100%' },
   overlay: {
@@ -157,7 +161,7 @@ const styles = StyleSheet.create({
   percent: {
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: '700',
+    fontFamily: FONT.bold,
     color: RENK.yuzey,
     fontVariant: ['tabular-nums'],
   },
@@ -168,29 +172,29 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.35)',
     overflow: 'hidden',
   },
-  fill: { height: '100%', backgroundColor: RENK.vurgu },
+  fill: { height: '100%', backgroundColor: RENK.turuncuKoyu },
   // Metin sağ üstteki Kaldır düğmesinin (4 + 28 dp) altında kalsın.
-  failed: { backgroundColor: 'rgba(163, 50, 59, 0.85)', paddingTop: 32 },
-  failedText: { fontSize: 12, lineHeight: 16, fontWeight: '700', color: RENK.yuzey },
+  failed: { backgroundColor: 'rgba(163, 50, 59, 0.85)', paddingTop: 24, paddingHorizontal: 2 },
+  failedText: { fontSize: 12, lineHeight: 14, fontFamily: FONT.bold, color: RENK.yuzey },
   retry: {
-    minHeight: 32,
-    paddingHorizontal: 6,
+    minHeight: 22,
+    paddingHorizontal: 4,
     borderRadius: 6,
     backgroundColor: RENK.yuzey,
     justifyContent: 'center',
   },
-  retryText: { fontSize: 12, fontWeight: '700', color: RENK.hata },
+  retryText: { fontSize: 12, fontFamily: FONT.bold, color: RENK.hata },
   remove: {
     position: 'absolute',
     top: 4,
     right: 4,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     backgroundColor: 'rgba(33, 33, 33, 0.75)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  removeText: { fontSize: 14, lineHeight: 16, fontWeight: '700', color: RENK.yuzey },
+  removeText: { fontSize: 12, lineHeight: 14, fontFamily: FONT.bold, color: RENK.yuzey },
   pressed: { opacity: 0.7 },
 });

@@ -1,7 +1,16 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { uuid } from 'expo-modules-core';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { RENK } from '../giris/tema';
+import { FONT } from '../theme/fonts';
+import Text, { TextInput } from '../ui/AppText';
+import GlassButton from '../ui/glass/GlassButton';
+import GlassField from '../ui/glass/GlassField';
+import GlassMenu, { type GlassMenuOption } from '../ui/glass/GlassMenu';
+import Icon from '../ui/Icon';
+import ScreenTopBar from '../ui/ScreenTopBar';
 import type { PickedAttachment } from './attachments/attachment-types';
 import AttachmentPicker from './attachments/AttachmentPicker';
 import ExistingAttachmentsEditor from './attachments/ExistingAttachmentsEditor';
@@ -17,8 +26,8 @@ import {
   trimProjectProposal,
   type ProjectProposal,
 } from './project-proposal';
+import { requestTypeColors } from './request-badge-colors';
 import { DESCRIPTION_MAX_LENGTH, TITLE_MAX_LENGTH, type RequestType } from './request-types';
-import SelectField from './SelectField';
 import type { SubmitFailure, SubmitResult } from './submit/submit-request';
 
 export type NewRequest = {
@@ -55,8 +64,8 @@ type Props =
       onSubmit: (request: NewRequest) => Promise<SubmitResult>;
       // 33 · GNL-2.R1: gönderilince çağrılır; ekran talep detayını açar ve bildirimi gösterir.
       onSubmitted: (result: { requestId: string; trackingNo: string }) => void;
-      // Üst çubuğun solundaki öğe (geri düğmesi); sağında "Talebi oluştur" durur.
-      leading?: ReactNode;
+      // Sol üstteki kapat düğmesi.
+      onBack: () => void;
     }
   | {
       // 19 · GNL-2.4-T2 · Düzenleme: form talebin mevcut başlığı, açıklaması ve (proje önerisiyse) dört proje
@@ -67,6 +76,7 @@ type Props =
       onSave: (changes: RequestEdit) => void;
       // Kaydetme sürerken "Kaydet" pasif olur; iki kez basılamaz.
       saving?: boolean;
+      onBack: () => void;
     };
 
 // Hata metni: ne oldu + ne yapmalı; teknik terim yok. offline metni 33 · GNL-2.R1'den.
@@ -82,7 +92,11 @@ type SendState =
   // Gönderildi: ekran detaya geçerken form ikinci kez gönderilmesin.
   | { phase: 'sent' };
 
+// "Alt tür seçme" seçeneğinin değeri: alt tür zorunlu değil, seçim geri alınabilir.
+const NO_SUBTYPE = '';
+
 export default function RequestForm(props: Props) {
+  const insets = useSafeAreaInsets();
   const editing = props.mode === 'edit';
   const types = props.mode === 'edit' ? [] : props.types;
   const [clientRequestId] = useState(() => uuid.v4());
@@ -102,10 +116,12 @@ export default function RequestForm(props: Props) {
   const [keptAttachments, setKeptAttachments] = useState<RequestAttachment[]>(
     props.mode === 'edit' ? props.initial.attachments : [],
   );
+  // "Zorunlu alan" uyarısı alana ilk dokunup çıkınca görünür; boş açılan form kırmızı başlamaz.
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   // 33 · GNL-2.R1: yeni talepte "Talebi oluştur" pasif değildir; eksik alanla basılınca gönderilmez ve uyarı çıkar.
-  // "Zorunlu alan" işaretleri ilk denemeden sonra görünür (düzenlemede her zaman).
+  // "Zorunlu alan" işaretleri ilk denemeden sonra görünür (düzenlemede alana dokunulunca, eskisi gibi).
   const [attempted, setAttempted] = useState(false);
-  const titleRef = useRef<TextInputInstance>(null);
+  const titleRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const selectedType = types.find((type) => type.id === typeId);
   const subtypes = selectedType?.subtypes ?? [];
@@ -134,7 +150,6 @@ export default function RequestForm(props: Props) {
   const canSubmit = editing
     ? !titleMissing && !descriptionMissing && !proposalMissing && changed && !saving
     : !sending && send.phase !== 'sent';
-  const showMissing = editing || attempted;
   const missingFields = [
     typeMissing && !editing ? 'Tür' : null,
     titleMissing ? 'Başlık' : null,
@@ -148,6 +163,11 @@ export default function RequestForm(props: Props) {
         ? 'Başlık boş. Talebi göndermek için bir başlık yaz.'
         : `Talep gönderilmedi. Doldurman gerekenler: ${missingFields.join(', ')}.`
       : null;
+  const showTypeMissing = typeMissing && attempted;
+
+  function touch(key: string) {
+    setTouched((previous) => (previous.has(key) ? previous : new Set(previous).add(key)));
+  }
 
   function setProposalField(field: keyof ProjectProposal, value: string) {
     setProposal((previous) => ({ ...previous, [field]: value }));
@@ -196,273 +216,222 @@ export default function RequestForm(props: Props) {
     }
   }
 
+  const typeOptions: GlassMenuOption<string>[] = types.map((type) => {
+    const colors = requestTypeColors(type.name);
+    return {
+      value: type.id,
+      label: type.name,
+      iconBackground: colors.background,
+      icon: <Icon name="requests" color={colors.color} size={16} bold />,
+    };
+  });
+  const subtypeOptions: GlassMenuOption<string>[] = [
+    { value: NO_SUBTYPE, label: 'Alt tür seçme' },
+    ...subtypes.map((subtype) => ({ value: subtype.id, label: subtype.name })),
+  ];
   const submitLabel = editing
-    ? saving
-      ? 'Kaydediliyor…'
-      : 'Kaydet'
+    ? 'Kaydet'
     : sending || send.phase === 'sent'
       ? 'Gönderiliyor…'
       : send.phase === 'failed'
         ? 'Tekrar dene'
         : 'Talebi oluştur';
 
-  const submitButton = (
-    <Pressable
-      testID="request-submit"
-      style={[editing ? styles.submit : styles.submitTop, !canSubmit && styles.submitDisabled]}
-      onPress={() => void submit()}
-      disabled={!canSubmit}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !canSubmit, busy: sending || saving }}
-    >
-      <Text style={styles.submitText}>{submitLabel}</Text>
-    </Pressable>
-  );
-
-  // Uyarılar yeni talepte üst çubuğun hemen altında: düğme üstte olduğu için kişi uyarıyı orada görür.
-  const notices = (
-    <>
+  return (
+    <View style={styles.screen}>
+      <ScreenTopBar
+        title={editing ? 'Talebi düzenle' : 'Yeni talep'}
+        backLabel={editing ? 'Vazgeç' : 'Kapat'}
+        onBack={saving ? () => undefined : props.onBack}
+        right={
+          <GlassButton
+            testID="request-submit"
+            label={submitLabel}
+            height={48}
+            disabled={!canSubmit}
+            busy={sending || saving}
+            onPress={() => void submit()}
+            icon={<Icon name="check" color={RENK.turuncuUstu} size={20} bold />}
+          />
+        }
+      />
+      {/* Uyarılar yeni talepte üst çubuğun hemen altında: düğme üstte olduğu için kişi uyarıyı orada görür. */}
       {missingWarning !== null && (
-        <View style={styles.failure} testID="missing-warning" accessibilityRole="alert">
+        <View style={styles.notice} testID="missing-warning" accessibilityRole="alert">
           <Text style={styles.failureText}>{missingWarning}</Text>
         </View>
       )}
       {send.phase === 'failed' && (
-        <View style={styles.failure} testID="submit-error" accessibilityRole="alert">
+        <View style={styles.notice} testID="submit-error" accessibilityRole="alert">
           <Text style={styles.failureText}>{FAILURE_MESSAGES[send.failure]}</Text>
         </View>
       )}
-    </>
-  );
+      <ScrollView
+        contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 32 }]}
+        keyboardShouldPersistTaps="handled"
+        // Klavye açılınca kaydırma alanı içeri çekilir (iOS); odaklanan alan klavyenin altında kalmaz.
+        automaticallyAdjustKeyboardInsets
+      >
+        {!editing && (
+          <View style={styles.field}>
+            <View style={styles.labelRow}>
+              <Text style={styles.label}>Tür</Text>
+              {showTypeMissing && <Text style={styles.missingText}>Zorunlu alan</Text>}
+            </View>
+            <GlassMenu
+              variant="field"
+              testID="request-type-menu-button"
+              menuTestID="request-type-menu"
+              accessibilityLabel="Tür"
+              placeholder="Tür seç"
+              options={typeOptions}
+              value={typeId}
+              onChange={selectType}
+              dotColor={selectedType ? requestTypeColors(selectedType.name).color : undefined}
+            />
+          </View>
+        )}
 
-  // 33 · GNL-2.R1 · Alan sırası: tür (açılır seçim), varsa alt tür, başlık, açıklama, kim görebilir, ekler.
-  // Yeni talepte "Talebi oluştur" üst çubukta sabit durur; klavye açılınca da görünür kalır. Kaydırma alanı
-  // klavye kadar içeri çekilir (iOS: automaticallyAdjustKeyboardInsets; Android'de pencere klavyeyle küçülür),
-  // odaklanan alan klavyenin altında kalmaz.
-  const fields = (
-    <ScrollView
-      contentContainerStyle={styles.container}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-    >
-      <Text style={styles.heading}>{editing ? 'Talebi düzenle' : 'Yeni talep'}</Text>
+        {subtypes.length > 0 && (
+          <View style={styles.field}>
+            <Text style={styles.label}>Alt tür (isteğe bağlı)</Text>
+            <GlassMenu
+              variant="field"
+              accessibilityLabel="Alt tür"
+              menuTestID="request-subtype-menu"
+              placeholder="Alt tür seç"
+              options={subtypeOptions}
+              value={subtypeId ?? NO_SUBTYPE}
+              // Alt tür zorunlu değil: "Alt tür seçme" seçimi kaldırır.
+              onChange={(next) => setSubtypeId(next === NO_SUBTYPE ? null : next)}
+            />
+          </View>
+        )}
 
-      {!editing && (
-        <>
-          <FieldLabel label="Tür" missing={showMissing && typeMissing} />
-          <SelectField<string | null>
-            testID="request-type-select"
-            label="Tür"
-            placeholder="Tür seç"
-            options={types.map((type) => ({ value: type.id, label: type.name }))}
-            value={typeId}
-            onChange={(value) => {
-              if (value !== null) selectType(value);
-            }}
-            invalid={showMissing && typeMissing}
-          />
-        </>
-      )}
+        <GlassField
+          label="Başlık"
+          inputRef={titleRef}
+          value={title}
+          onChangeText={setTitle}
+          onBlur={() => touch('title')}
+          maxLength={TITLE_MAX_LENGTH}
+          placeholder="Kısaca ne lazım?"
+          hint={`${title.length} / ${TITLE_MAX_LENGTH}`}
+          error={titleMissing && (touched.has('title') || attempted) ? 'Zorunlu alan' : null}
+        />
 
-      {subtypes.length > 0 && (
-        <>
-          <FieldLabel label="Alt tür (isteğe bağlı)" missing={false} />
-          <SelectField<string | null>
-            testID="request-subtype-select"
-            label="Alt tür"
-            placeholder="Seçilmedi"
-            // Alt tür zorunlu değil: "Seçilmedi" seçimi kaldırır.
-            options={[
-              { value: null, label: 'Seçilmedi' },
-              ...subtypes.map((subtype) => ({ value: subtype.id, label: subtype.name })),
-            ]}
-            value={subtypeId}
-            onChange={setSubtypeId}
-          />
-        </>
-      )}
+        <GlassField
+          label="Açıklama"
+          value={description}
+          onChangeText={setDescription}
+          onBlur={() => touch('description')}
+          maxLength={DESCRIPTION_MAX_LENGTH}
+          placeholder="Ne oldu, ne denedin?"
+          multiline
+          minHeight={120}
+          error={descriptionMissing && (touched.has('description') || attempted) ? 'Zorunlu alan' : null}
+        />
 
-      <FieldLabel
-        label="Başlık"
-        missing={showMissing && titleMissing}
-        right={
-          <Text style={styles.counterInline} accessibilityLabel={`${title.length} / ${TITLE_MAX_LENGTH} karakter`}>
-            {title.length}/{TITLE_MAX_LENGTH}
-          </Text>
-        }
-      />
-      <TextInput
-        ref={titleRef}
-        style={[styles.input, showMissing && titleMissing && styles.inputMissing]}
-        value={title}
-        onChangeText={setTitle}
-        maxLength={TITLE_MAX_LENGTH}
-        placeholder="Kısaca ne istiyorsun?"
-        accessibilityLabel="Başlık"
-      />
-
-      <FieldLabel label="Açıklama" missing={showMissing && descriptionMissing} />
-      <TextInput
-        style={[styles.input, styles.multiline, showMissing && descriptionMissing && styles.inputMissing]}
-        value={description}
-        onChangeText={setDescription}
-        maxLength={DESCRIPTION_MAX_LENGTH}
-        placeholder="Ayrıntıları yaz"
-        multiline
-        textAlignVertical="top"
-        accessibilityLabel="Açıklama"
-      />
-      <Text style={styles.counter}>
-        {description.length}/{DESCRIPTION_MAX_LENGTH}
-      </Text>
-
-      {isProposal &&
-        PROJECT_PROPOSAL_FIELDS.map((field) => {
-          const value = proposal[field.key];
-          const missing = showMissing && value.trim().length === 0;
-          return (
-            <View key={field.key} style={styles.field}>
-              <FieldLabel label={field.title} missing={missing} />
-              <TextInput
-                style={[styles.input, styles.proposalInput, missing && styles.inputMissing]}
+        {isProposal &&
+          PROJECT_PROPOSAL_FIELDS.map((field) => {
+            const value = proposal[field.key];
+            const missing = value.trim().length === 0;
+            return (
+              <GlassField
+                key={field.key}
+                label={field.title}
                 value={value}
                 onChangeText={(text) => setProposalField(field.key, text)}
+                onBlur={() => touch(field.key)}
                 // 500'de yazı durur (AC2).
                 maxLength={PROJECT_PROPOSAL_MAX_LENGTH}
                 multiline
-                textAlignVertical="top"
-                accessibilityLabel={field.title}
+                minHeight={96}
+                hint={`${value.length} / ${PROJECT_PROPOSAL_MAX_LENGTH}`}
+                error={missing && (touched.has(field.key) || attempted) ? 'Zorunlu alan' : null}
               />
-              <Text style={styles.counter}>
-                {value.length}/{PROJECT_PROPOSAL_MAX_LENGTH}
-              </Text>
+            );
+          })}
+
+        {!editing && (
+          <View style={styles.field}>
+            <Text style={styles.label}>Kim görebilir?</Text>
+            <View accessibilityRole="radiogroup" testID="request-audience-menu" style={styles.radioList}>
+              {AUDIENCE_OPTIONS.map((option) => {
+                const selected = option.value === audience;
+                return (
+                  <Pressable
+                    key={option.value}
+                    testID={`request-audience-${option.value}`}
+                    onPress={() => setAudience(option.value)}
+                    accessibilityRole="radio"
+                    accessibilityLabel={option.label}
+                    accessibilityState={{ selected, checked: selected }}
+                    style={[styles.radioCard, selected && styles.radioCardSelected]}
+                  >
+                    <View style={[styles.radio, selected && styles.radioSelected]}>
+                      {selected ? <View style={styles.radioDot} /> : null}
+                    </View>
+                    <View style={styles.radioText}>
+                      <Text style={styles.radioTitle}>{option.label}</Text>
+                      <Text style={styles.radioDescription}>{option.description}</Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
             </View>
-          );
-        })}
+          </View>
+        )}
 
-      {!editing && <FieldLabel label="Kim görebilir?" missing={false} />}
-      {!editing && AUDIENCE_OPTIONS.map((option) => (
-        <Pressable
-          key={option.value}
-          style={[styles.audience, option.value === audience && styles.optionSelected]}
-          onPress={() => setAudience(option.value)}
-          accessibilityRole="radio"
-          accessibilityState={{ selected: option.value === audience }}
-        >
-          <Text style={styles.audienceLabel}>{option.label}</Text>
-          <Text style={styles.audienceDescription}>{option.description}</Text>
-        </Pressable>
-      ))}
-
-      {editing && (
-        <ExistingAttachmentsEditor
-          attachments={keptAttachments}
-          onRemove={(id) => setKeptAttachments((current) => current.filter((a) => a.id !== id))}
-          disabled={saving}
-        />
-      )}
-      <AttachmentPicker value={attachments} onChange={setAttachments} existingCount={keptAttachments.length} />
-
-      {/* Düzenlemede "Kaydet" eskisi gibi formun sonunda (bu task yeni talep formu içindir). */}
-      {editing && notices}
-      {editing && submitButton}
-    </ScrollView>
-  );
-
-  if (editing) return fields;
-
-  return (
-    <View style={styles.root}>
-      <View style={styles.topBar}>
-        <View style={styles.leading}>{props.leading}</View>
-        {submitButton}
-      </View>
-      {(missingWarning !== null || send.phase === 'failed') && <View style={styles.notices}>{notices}</View>}
-      {fields}
+        {editing && (
+          <ExistingAttachmentsEditor
+            attachments={keptAttachments}
+            onRemove={(id) => setKeptAttachments((current) => current.filter((a) => a.id !== id))}
+            disabled={saving}
+          />
+        )}
+        <AttachmentPicker value={attachments} onChange={setAttachments} existingCount={keptAttachments.length} />
+      </ScrollView>
     </View>
   );
 }
-
-function FieldLabel({ label, missing, right }: { label: string; missing: boolean; right?: ReactNode }) {
-  return (
-    <View style={styles.fieldLabel}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={styles.fieldLabelRight}>
-        {missing && <Text style={styles.missingText}>Zorunlu alan</Text>}
-        {right}
-      </View>
-    </View>
-  );
-}
-
-const RED = '#c62828';
-const BLUE = '#1565c0';
-
-// Dokunma alanı en az 44 px (erişilebilirlik; giriş ekranında da aynı kural, #46).
-const MIN_TOUCH_SIZE = 44;
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  topBar: {
+  screen: { flex: 1 },
+  container: { paddingHorizontal: 16, paddingTop: 8, gap: 20 },
+  notice: { marginHorizontal: 16, marginTop: 4, borderRadius: 14, padding: 12, backgroundColor: RENK.hataZemin },
+  failureText: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: RENK.hata },
+  field: { gap: 6 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  label: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, color: RENK.metin },
+  missingText: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: RENK.hata },
+  radioList: { gap: 10 },
+  radioCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
+    gap: 14,
+    minHeight: 64,
     paddingHorizontal: 16,
-    paddingVertical: 6,
+    paddingVertical: 14,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: RENK.borderStrong,
+    backgroundColor: RENK.yuzey,
   },
-  leading: { flexShrink: 1 },
-  notices: { paddingHorizontal: 16 },
-  container: { padding: 16, gap: 6 },
-  failure: { borderWidth: 1, borderColor: RED, borderRadius: 8, padding: 12, marginTop: 8 },
-  failureText: { fontSize: 14, color: RED },
-  heading: { fontSize: 22, fontWeight: '700', marginBottom: 8 },
-  fieldLabel: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 },
-  fieldLabelRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  counterInline: { fontSize: 12, color: '#666' },
-  label: { fontSize: 15, fontWeight: '600' },
-  missingText: { fontSize: 13, color: RED },
-  optionSelected: { borderColor: BLUE, backgroundColor: '#e3f2fd' },
-  input: {
-    minHeight: MIN_TOUCH_SIZE,
-    borderWidth: 1,
-    borderColor: '#bbb',
-    borderRadius: 8,
-    padding: 10,
-    fontSize: 15,
-  },
-  inputMissing: { borderColor: RED },
-  multiline: { minHeight: 120 },
-  field: { gap: 6 },
-  proposalInput: { minHeight: 80 },
-  counter: { alignSelf: 'flex-end', fontSize: 12, color: '#666' },
-  audience: {
-    minHeight: MIN_TOUCH_SIZE,
-    borderWidth: 1,
-    borderColor: '#bbb',
-    borderRadius: 8,
-    padding: 10,
-    gap: 2,
-  },
-  audienceLabel: { fontSize: 15, fontWeight: '600' },
-  audienceDescription: { fontSize: 13, color: '#555' },
-  submit: {
-    minHeight: MIN_TOUCH_SIZE,
-    marginTop: 20,
-    backgroundColor: BLUE,
-    borderRadius: 8,
-    paddingVertical: 12,
+  radioCardSelected: { borderWidth: 2, borderColor: RENK.metin, backgroundColor: RENK.yumusak },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: RENK.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: RENK.yuzey,
   },
-  submitTop: {
-    minHeight: MIN_TOUCH_SIZE,
-    backgroundColor: BLUE,
-    borderRadius: 22,
-    paddingHorizontal: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  submitDisabled: { backgroundColor: '#9e9e9e' },
-  submitText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  radioSelected: { borderWidth: 2, borderColor: RENK.metin },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: RENK.metin },
+  radioText: { flex: 1, gap: 2 },
+  radioTitle: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, color: RENK.metin },
+  radioDescription: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
 });

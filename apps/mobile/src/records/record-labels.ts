@@ -56,3 +56,11 @@ export function formatProgramDay(programDay: number | null): string | null {
 
 /** Program günü olmayan tarihteki kayıtta kartta ve detayda görünen etiket (GNL-1.2 AC4). */
 export const OFF_PROGRAM_LABEL = 'Program dışı gün';
+
+/** "2026-12-06T11:05:00+00:00" → "14:05" (İstanbul saati). Kayıt kartındaki saat için. */
+export function formatTimeOfDay(timestamp: string): string {
+  const local = new Date(Date.parse(timestamp) + ISTANBUL_OFFSET_MS);
+  const hh = String(local.getUTCHours()).padStart(2, '0');
+  const mm = String(local.getUTCMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}

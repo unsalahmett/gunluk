@@ -1,10 +1,12 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import AddImageButton from '../camera/AddImageButton';
 import { useImageLimits } from '../camera/use-image-limits';
 import { RENK } from '../giris/tema';
 import EntryImageStrip from './EntryImageStrip';
 import type { useEntryImageUploads } from './use-entry-image-uploads';
+import Text from '../ui/AppText';
+import { FONT } from '../theme/fonts';
 
 type Props = {
   /** Formun `useEntryImageUploads` sonucu; "Kaydet" de aynı durumu okur. */
@@ -22,16 +24,25 @@ export default function EntryImagesField({ uploads }: Props) {
 
   return (
     <View style={styles.section}>
-      <Text style={styles.label}>Görseller (isteğe bağlı)</Text>
-      <EntryImageStrip images={uploads.images} onRetry={uploads.retry} onRemove={uploads.remove} />
-      <AddImageButton
-        imageCount={uploads.images.length}
-        limits={limits}
-        onImageCaptured={(photo) => {
-          // Düğme sınırlar okunmadan pasiftir; buraya limits dolu gelir.
-          if (limits) uploads.add(photo.uri, limits);
-        }}
-      />
+      <View style={styles.labelRow}>
+        <Text style={styles.label}>Görseller · isteğe bağlı</Text>
+        <Text style={styles.count}>
+          {uploads.images.length}
+          {limits ? ` / ${limits.maxImages}` : ''}
+        </Text>
+      </View>
+      <View style={styles.tiles}>
+        <EntryImageStrip images={uploads.images} onRetry={uploads.retry} onRemove={uploads.remove} />
+        <AddImageButton
+          imageCount={uploads.images.length}
+          limits={limits}
+          errorStyle={styles.fullRow}
+          onImageCaptured={(photo) => {
+            // Düğme sınırlar okunmadan pasiftir; buraya limits dolu gelir.
+            if (limits) uploads.add(photo.uri, limits);
+          }}
+        />
+      </View>
       {uploads.notice ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {uploads.notice}
@@ -54,19 +65,22 @@ export default function EntryImagesField({ uploads }: Props) {
 }
 
 const styles = StyleSheet.create({
-  // Bölümler arası 24: içerik aralığı (8) + 16.
-  section: { marginTop: 16, gap: 8 },
+  section: { gap: 8 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: {
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 20,
-    fontWeight: '700',
+    fontFamily: FONT.bold,
     color: RENK.metin,
   },
-  error: { fontSize: 14, lineHeight: 20, color: RENK.hata },
+  count: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil, fontVariant: ['tabular-nums'] },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  fullRow: { width: '100%' },
+  error: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: RENK.hata },
   helper: {
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: '600',
+    fontFamily: FONT.medium,
     color: RENK.ikincil,
   },
 });

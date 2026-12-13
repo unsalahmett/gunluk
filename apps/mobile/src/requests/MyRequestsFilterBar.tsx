@@ -1,102 +1,142 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import type {
-  FilterOption,
-  MyRequestsFilterOptions,
-  MyRequestsFilters,
-} from './my-requests-filters';
+import { RENK } from '../giris/tema';
+import { FONT } from '../theme/fonts';
+import Text from '../ui/AppText';
+import GlassMenu, { type GlassMenuOption } from '../ui/glass/GlassMenu';
+import GlassSearchBar from '../ui/glass/GlassSearchBar';
+import Icon, { type IconName } from '../ui/Icon';
+import type { MyRequestsFilterOptions, MyRequestsFilters } from './my-requests-filters';
+import { requestStatusColors, requestStatusName, requestTypeColors } from './request-badge-colors';
+
+// Durum menüsündeki ikonlar (tasarım: Açık boş daire, Üstlenildi kişi, Çözüldü onay).
+const STATUS_ICONS: Record<string, IconName> = { open: 'clock', closed: 'check', cancelled: 'close', answered: 'chat' };
 
 type Props = {
-  options: MyRequestsFilterOptions;
+  /** Tablodan okunan seçenekler; okunamadıysa null: yalnız arama çubuğu görünür. */
+  options: MyRequestsFilterOptions | null;
   value: MyRequestsFilters;
   onChange: (filters: MyRequestsFilters) => void;
+  query: string;
+  onQueryChange: (query: string) => void;
 };
 
-// 31 · GNL-2.7-T1 · Taleplerim listesinin üstündeki durum ve tür filtresi.
-// Her filtre yatay kayan bir seçenek satırı; ilk seçenek "Tümü" (varsayılan, AC1). Seçenekler tablodan gelir.
-export default function MyRequestsFilterBar({ options, value, onChange }: Props) {
-  return (
-    <View style={styles.bar}>
-      <FilterRow
-        label="Durum"
-        options={options.statuses}
-        selected={value.status}
-        onSelect={(status) => onChange({ ...value, status })}
-      />
-      <FilterRow
-        label="Tür"
-        options={options.types}
-        selected={value.typeId}
-        onSelect={(typeId) => onChange({ ...value, typeId })}
-      />
-    </View>
-  );
-}
+// "Tümü" seçeneğinin değeri; tür kimlikleri (uuid) ve durum kodlarıyla çakışmaz.
+const ALL = 'all';
 
-function FilterRow({
-  label,
-  options,
-  selected,
-  onSelect,
-}: {
-  label: string;
-  options: FilterOption[];
-  selected: string | null;
-  onSelect: (value: string | null) => void;
-}) {
-  const choices: { value: string | null; label: string }[] = [
-    { value: null, label: 'Tümü' },
-    ...options,
+// Taleplerim üst çubuğu (docs/tasarim/design-rules.md §7): solda arama çubuğu, sağda iki 48 px yuvarlak cam
+// filtre düğmesi (tür: çizgi ikon, durum: üç nokta). Seçili filtre düğmede nokta, altta kaldırılabilir etiket olarak görünür.
+// Seçenekler tablodan gelir (my-requests-filters.ts); "Kapandı" durumu tasarımdaki adıyla "Çözüldü" yazar.
+export default function MyRequestsFilterBar({ options, value, onChange, query, onQueryChange }: Props) {
+  const typeOptions: GlassMenuOption<string>[] = [
+    { value: ALL, label: 'Tümü', icon: <Icon name="filter" color={RENK.pasifIkon} size={16} bold />, iconBackground: RENK.bgMuted },
+    ...(options?.types ?? []).map((type) => {
+      const colors = requestTypeColors(type.label);
+      return {
+        value: type.value,
+        label: type.label,
+        icon: <Icon name="requests" color={colors.color} size={16} bold />,
+        iconBackground: colors.background,
+      };
+    }),
+  ];
+  const statusOptions: GlassMenuOption<string>[] = [
+    { value: ALL, label: 'Tümü', icon: <Icon name="filter" color={RENK.pasifIkon} size={16} bold />, iconBackground: RENK.bgMuted },
+    ...(options?.statuses ?? []).map((status) => {
+      const colors = requestStatusColors(status.value);
+      return {
+        value: status.value,
+        label: requestStatusName(status.value, status.label),
+        icon: <Icon name={STATUS_ICONS[status.value] ?? 'people'} color={colors.color} size={16} bold />,
+        iconBackground: colors.background,
+      };
+    }),
   ];
 
+  const typeLabel = typeOptions.find((option) => option.value === value.typeId)?.label ?? null;
+  const statusLabel = statusOptions.find((option) => option.value === value.status)?.label ?? null;
+
   return (
-    <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}
-      >
-        {choices.map((choice) => {
-          const active = choice.value === selected;
-          return (
-            <Pressable
-              key={choice.value ?? 'all'}
-              style={[styles.chip, active && styles.chipActive]}
-              onPress={() => onSelect(choice.value)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              accessibilityLabel={`${label}: ${choice.label}`}
-            >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{choice.label}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+    <View style={styles.bar}>
+      <View style={styles.row}>
+        <GlassSearchBar
+          testID="requests-search"
+          value={query}
+          onChangeText={onQueryChange}
+          placeholder="Taleplerinde ara"
+        />
+        {options ? (
+          <>
+            <GlassMenu
+              variant="round"
+              testID="requests-filter-type"
+              menuTestID="requests-filter-type-menu"
+              accessibilityLabel="Tür filtresi"
+              menuTitle="Tür"
+              options={typeOptions}
+              value={value.typeId ?? ALL}
+              onChange={(next) => onChange({ ...value, typeId: next === ALL ? null : next })}
+              active={value.typeId !== null}
+              icon={<Icon name="filter" color={RENK.metin} size={22} />}
+            />
+            <GlassMenu
+              variant="round"
+              testID="requests-filter-status"
+              menuTestID="requests-filter-status-menu"
+              accessibilityLabel="Durum filtresi"
+              menuTitle="Durum"
+              options={statusOptions}
+              value={value.status ?? ALL}
+              onChange={(next) => onChange({ ...value, status: next === ALL ? null : next })}
+              active={value.status !== null}
+              icon={<Icon name="dots" color={RENK.metin} size={22} />}
+            />
+          </>
+        ) : null}
+      </View>
+      {typeLabel !== null && value.typeId !== null ? (
+        <FilterTag label={`Tür: ${typeLabel}`} onRemove={() => onChange({ ...value, typeId: null })} />
+      ) : null}
+      {statusLabel !== null && value.status !== null ? (
+        <FilterTag label={`Durum: ${statusLabel}`} onRemove={() => onChange({ ...value, status: null })} />
+      ) : null}
     </View>
   );
 }
 
-const BLUE = '#1565c0';
-
-// Dokunma alanı en az 44 px (erişilebilirlik).
-const MIN_TOUCH_SIZE = 44;
+// Listenin üstündeki kaldırılabilir etiket (dokunma alanı 44 px yüksekliğinde).
+function FilterTag({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <Pressable
+      onPress={onRemove}
+      accessibilityRole="button"
+      accessibilityLabel={`${label} filtresini kaldır`}
+      style={({ pressed }) => [styles.tag, pressed && styles.pressed]}
+    >
+      <Text style={styles.tagText} numberOfLines={1}>
+        {label}
+      </Text>
+      <Icon name="close" color={RENK.metin} size={16} />
+    </Pressable>
+  );
+}
 
 const styles = StyleSheet.create({
-  bar: { gap: 8, marginBottom: 4 },
-  row: { gap: 4 },
-  rowLabel: { fontSize: 13, fontWeight: '600', color: '#555' },
-  chips: { gap: 8, paddingRight: 8 },
-  chip: {
-    minHeight: MIN_TOUCH_SIZE,
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: '#ccc',
+  bar: { gap: 8, alignItems: 'flex-start' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch' },
+  tag: {
+    minHeight: 44,
+    maxWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingLeft: 14,
+    paddingRight: 12,
     borderRadius: 22,
-    backgroundColor: '#fff',
+    backgroundColor: RENK.yumusak,
+    borderWidth: 1,
+    borderColor: RENK.turuncuKoyu,
   },
-  chipActive: { borderColor: BLUE, backgroundColor: '#e3f2fd' },
-  chipText: { fontSize: 14, color: '#333' },
-  chipTextActive: { color: BLUE, fontWeight: '700' },
+  tagText: { flexShrink: 1, fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: RENK.metin },
+  pressed: { opacity: 0.7 },
 });

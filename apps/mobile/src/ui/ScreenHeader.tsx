@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import Text from './AppText';
 
 type ScreenHeaderProps = {
   title: string;

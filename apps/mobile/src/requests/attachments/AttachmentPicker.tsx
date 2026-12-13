@@ -1,12 +1,14 @@
 import { useCameraPermissions } from 'expo-camera';
 import { useState } from 'react';
-import { Image, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { getCameraAccess } from '../../camera/camera-access';
 import CameraCapture, { type CapturedPhoto } from '../../camera/CameraCapture';
 import CaptureReview from '../../camera/CaptureReview';
 import { RENK } from '../../giris/tema';
+import { FONT } from '../../theme/fonts';
+import Icon from '../../ui/Icon';
 import { formatFileSize, isImageMimeType } from './attachment-format';
 import { checkAttachmentCount } from './attachment-limits';
 import type { PickedAttachment } from './attachment-types';
@@ -14,6 +16,7 @@ import { deviceProcessDeps } from './device-process-deps';
 import { attachmentFromCameraPhoto, pickFromFiles, pickFromGallery } from './pick-attachments';
 import { processPicked } from './process-picked';
 import { useAttachmentLimits } from './use-attachment-limits';
+import Text from '../../ui/AppText';
 
 type Props = {
   value: PickedAttachment[];
@@ -23,6 +26,8 @@ type Props = {
    * Yeni talepte 0.
    */
   existingCount?: number;
+  /** Mesaj yazma satırında: kaynak düğmeleri (Kamera, Galeri, Dosyalar) hep görünür, "Ekler" başlığı ve kare yok. */
+  inline?: boolean;
 };
 
 /**
@@ -31,7 +36,8 @@ type Props = {
  * konum verisi silinir; biçimi, boyutu ya da sayısı sınırı aşan dosya hata mesajıyla reddedilir.
  * Sınırlar gunluk.settings'ten okunur; okunamazsa ek eklenmez (varsayılan değer yok).
  */
-export default function AttachmentPicker({ value, onChange, existingCount = 0 }: Props) {
+export default function AttachmentPicker({ value, onChange, existingCount = 0, inline = false }: Props) {
+  const [sourcesOpen, setSourcesOpen] = useState(false);
   const totalCount = existingCount + value.length;
   const { limits, loading: limitsLoading, failed: limitsFailed, reload } = useAttachmentLimits();
   const [, requestPermission, getPermission] = useCameraPermissions();
@@ -138,25 +144,47 @@ export default function AttachmentPicker({ value, onChange, existingCount = 0 }:
 
   const off = busy || limitsLoading;
 
+  const showSources = inline || sourcesOpen;
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>
-        {limits ? `Ek ekle (${totalCount}/${limits.maxAttachments})` : 'Ek ekle'}
-      </Text>
-      <View style={styles.row}>
-        <SourceButton label="Kamera" onPress={openCamera} disabled={off} />
-        <SourceButton
-          label="Galeri"
-          onPress={() => pick(pickFromGallery, 'Galeri açılamadı. Tekrar dene.')}
-          disabled={off}
-        />
-        <SourceButton
-          label="Dosyalar"
-          onPress={() => pick(pickFromFiles, 'Dosyalar açılamadı. Tekrar dene.')}
-          disabled={off}
-        />
-      </View>
-      {busy ? <Text style={styles.hint}>Dosya hazırlanıyor…</Text> : null}
+    <View style={inline ? styles.inlineContainer : styles.container}>
+      {inline ? null : (
+        <>
+          <View style={styles.headRow}>
+            <Text style={styles.heading}>Ekler</Text>
+            {limits ? (
+              <Text style={styles.count}>{`${totalCount} / ${limits.maxAttachments}`}</Text>
+            ) : null}
+          </View>
+          <Pressable
+            testID="attachment-add"
+            onPress={() => setSourcesOpen((open) => !open)}
+            accessibilityRole="button"
+            accessibilityLabel="Ek ekle"
+            accessibilityState={{ expanded: sourcesOpen }}
+            style={({ pressed }) => [styles.addTile, pressed && styles.pressed]}
+          >
+            <Icon name="paperclip" color={RENK.metin} size={22} />
+            <Text style={styles.addText}>Ek ekle</Text>
+          </Pressable>
+        </>
+      )}
+      {showSources ? (
+        <View style={styles.row}>
+          <SourceButton label="Kamera" onPress={openCamera} disabled={off} />
+          <SourceButton
+            label="Galeri"
+            onPress={() => pick(pickFromGallery, 'Galeri açılamadı. Tekrar dene.')}
+            disabled={off}
+          />
+          <SourceButton
+            label="Dosyalar"
+            onPress={() => pick(pickFromFiles, 'Dosyalar açılamadı. Tekrar dene.')}
+            disabled={off}
+          />
+        </View>
+      ) : null}
+      {busy ?<Text style={styles.hint}>Dosya hazırlanıyor…</Text> : null}
 
       {limitsFailed ? (
         <View style={styles.notice} accessibilityRole="alert">
@@ -289,43 +317,58 @@ const MIN_TOUCH_SIZE = 48;
 const PREVIEW_SIZE = 48;
 
 const styles = StyleSheet.create({
-  container: { gap: 8, marginTop: 12 },
+  container: { gap: 10 },
+  // Mesaj yazma satırında seçici cam kutuda, kaynaklar hep görünür.
+  inlineContainer: { gap: 10, padding: 16, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.75)' },
   fill: { flex: 1 },
-  label: { fontSize: 15, fontWeight: '600' },
-  hint: { fontSize: 13, color: RENK.ikincil },
+  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  heading: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, color: RENK.metin },
+  count: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  addTile: {
+    width: 74,
+    height: 74,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: RENK.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  addText: { fontFamily: FONT.semibold, fontSize: 12, lineHeight: 16, color: RENK.metin },
+  hint: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
   row: { flexDirection: 'row', gap: 8 },
   source: {
     flex: 1,
     minHeight: MIN_TOUCH_SIZE,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: RENK.borderStrong,
-    backgroundColor: RENK.yuzey,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.75)',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
-  sourceText: { fontSize: 15, fontWeight: '600', color: RENK.metin },
+  sourceText: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: RENK.metin },
   notice: {
     gap: 8,
     padding: 12,
-    borderRadius: 10,
+    borderRadius: 14,
     backgroundColor: RENK.yumusak,
   },
-  noticeText: { fontSize: 14, lineHeight: 20, color: RENK.metin },
+  noticeText: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: RENK.metin },
   noticeButton: {
     minHeight: MIN_TOUCH_SIZE,
-    borderRadius: 10,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: RENK.vurgu,
   },
-  noticeButtonText: { fontSize: 15, fontWeight: '700', color: RENK.metin },
+  noticeButtonText: { fontFamily: FONT.bold, fontSize: 14, color: RENK.metin },
   error: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 14,
     overflow: 'hidden',
+    fontFamily: FONT.semibold,
     fontSize: 14,
     color: RENK.hata,
     backgroundColor: RENK.hataZemin,
@@ -335,28 +378,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     padding: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: RENK.kenar,
-    backgroundColor: RENK.yuzey,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.75)',
   },
-  preview: { width: PREVIEW_SIZE, height: PREVIEW_SIZE, borderRadius: 8 },
+  preview: { width: PREVIEW_SIZE, height: PREVIEW_SIZE, borderRadius: 10 },
   fileIcon: { alignItems: 'center', justifyContent: 'center', backgroundColor: RENK.yumusak },
-  fileIconText: { fontSize: 12, fontWeight: '700', color: RENK.metin },
+  fileIconText: { fontFamily: FONT.bold, fontSize: 12, color: RENK.metin },
   itemText: { flex: 1, gap: 2 },
-  itemName: { fontSize: 14, fontWeight: '600', color: RENK.metin },
-  itemSize: { fontSize: 12, color: RENK.ikincil },
+  itemName: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: RENK.metin },
+  itemSize: { fontFamily: FONT.regular, fontSize: 12, color: RENK.ikincil },
   remove: {
     minHeight: MIN_TOUCH_SIZE,
     minWidth: MIN_TOUCH_SIZE,
     paddingHorizontal: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: RENK.borderStrong,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  removeText: { fontSize: 14, fontWeight: '600', color: RENK.hata },
+  removeText: { fontFamily: FONT.semibold, fontSize: 14, color: RENK.hata },
   dim: { opacity: 0.5 },
   pressed: { opacity: 0.7 },
 });

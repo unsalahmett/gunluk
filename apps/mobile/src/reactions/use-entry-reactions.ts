@@ -18,8 +18,6 @@ type Result = {
   error: string | null;
   /** Emojiye dokunma: yoksa ekler, başkasıysa değiştirir, aynıysa geri alır. */
   toggle: (emoji: string) => void;
-  /** "+" ile seçim (GNL-5.3-T3): emojiyi tepki yapar; zaten tepkisi buysa bir şey yapmaz (geri almaz). */
-  choose: (emoji: string) => void;
 };
 
 /**
@@ -82,7 +80,6 @@ export function useEntryReactions(entryId: string, viewerId: string, initial: Re
   );
 
   const toggle = useCallback((emoji: string) => apply(nextReaction(state.mine, emoji)), [apply, state.mine]);
-  const choose = useCallback((emoji: string) => apply(emoji), [apply]);
 
-  return { state, saving, error, toggle, choose };
+  return { state, saving, error, toggle };
 }

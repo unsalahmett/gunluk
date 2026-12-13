@@ -18,7 +18,21 @@ export type IconName =
   | 'chevron-left'
   | 'chevron-right'
   | 'logout'
-  | 'filter';
+  | 'filter'
+  | 'search'
+  | 'close'
+  | 'dots'
+  | 'send'
+  | 'paperclip'
+  | 'image'
+  | 'trash'
+  | 'wifi-off'
+  | 'heart'
+  | 'comment'
+  | 'chevron-down'
+  | 'camera'
+  | 'globe'
+  | 'group';
 
 type IconProps = {
   name: IconName;
@@ -88,6 +102,58 @@ export default function Icon({ name, color, size = 20, bold = false }: IconProps
       {name === 'chevron-left' ? <Path d="m15 6-6 6 6 6" /> : null}
       {name === 'chevron-right' ? <Path d="m9 6 6 6-6 6" /> : null}
       {name === 'logout' ? <Path d="M15 4h4v16h-4M10 17l5-5-5-5M15 12H4" /> : null}
+      {name === 'chevron-down' ? <Path d="m6 9 6 6 6-6" /> : null}
+      {name === 'globe' ? (
+        <>
+          <Circle cx="12" cy="12" r="9" />
+          <Path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.5 18.3 12 21c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z" />
+        </>
+      ) : null}
+      {name === 'group' ? (
+        <>
+          <Circle cx="9" cy="8.5" r="3" />
+          <Path d="M3 19c.6-3.2 2.8-5 6-5s5.4 1.8 6 5" />
+          <Circle cx="17" cy="9" r="2.5" />
+          <Path d="M17 14c2.2 0 3.7 1.4 4.2 4" />
+        </>
+      ) : null}
+      {name === 'camera' ? (
+        <>
+          <Path d="M4 8h3l1.5-2h7L17 8h3v11H4V8Z" />
+          <Circle cx="12" cy="13" r="3.5" />
+        </>
+      ) : null}
+      {name === 'search' ? (
+        <>
+          <Circle cx="11" cy="11" r="6.5" />
+          <Path d="m16 16 4.5 4.5" />
+        </>
+      ) : null}
+      {name === 'close' ? <Path d="M6 6l12 12M18 6 6 18" /> : null}
+      {name === 'dots' ? (
+        <>
+          <Circle cx="6" cy="12" r="1.2" fill={color} />
+          <Circle cx="12" cy="12" r="1.2" fill={color} />
+          <Circle cx="18" cy="12" r="1.2" fill={color} />
+        </>
+      ) : null}
+      {name === 'send' ? <Path d="M12 19V5M6 11l6-6 6 6" /> : null}
+      {name === 'paperclip' ? (
+        <Path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7L9.2 17.2a1.7 1.7 0 0 1-2.4-2.4L14.5 7" />
+      ) : null}
+      {name === 'image' ? (
+        <>
+          <Rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+          <Circle cx="9" cy="10" r="1.6" />
+          <Path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5" />
+        </>
+      ) : null}
+      {name === 'trash' ? <Path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /> : null}
+      {name === 'wifi-off' ? (
+        <Path d="M3 3l18 18M5 9.5a11 11 0 0 1 4-2.2M19 9.5a11 11 0 0 0-5-2.6M8.5 13.2a6.5 6.5 0 0 1 3-1.1M15.5 13.2a6.5 6.5 0 0 0-1.4-1M10 17a3 3 0 0 1 4 0M12 20.5h.01" />
+      ) : null}
+      {name === 'heart' ? <Path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z" /> : null}
+      {name === 'comment' ? <Path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5Z" /> : null}
       {name === 'filter' ? <Path d="M4 6h16M7 12h10M10 18h4" /> : null}
     </Svg>
   );

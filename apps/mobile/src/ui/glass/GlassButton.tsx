@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { RENK } from '../../giris/tema';
 import { FONT } from '../../theme/fonts';
 import GlassView from './GlassView';
 import { usePressScale } from './use-press-scale';
+import Text from '../AppText';
 
 type GlassButtonProps = {
   /** Yazılı düğme; yalnız ikonluysa `accessibilityLabel` zorunludur. */

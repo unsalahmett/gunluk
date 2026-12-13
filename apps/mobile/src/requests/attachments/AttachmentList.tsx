@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Image, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../../giris/tema';
+import { FONT } from '../../theme/fonts';
 import { formatFileSize, isImageMimeType } from './attachment-format';
 import { createAttachmentUrl, type RequestAttachment } from './request-attachments-query';
+import Text from '../../ui/AppText';
 
 type Props = {
   attachments: RequestAttachment[];
@@ -153,7 +155,7 @@ function FullScreenImage({
 
 // Dokunma alanı en az 44 px (erişilebilirlik; giriş ekranında da aynı kural, #46).
 const MIN_TOUCH_SIZE = 48;
-const THUMB_SIZE = 96;
+const THUMB_SIZE = 56;
 
 const styles = StyleSheet.create({
   container: { gap: 10 },
@@ -161,34 +163,32 @@ const styles = StyleSheet.create({
   thumb: {
     width: THUMB_SIZE,
     height: THUMB_SIZE,
-    borderRadius: 10,
+    borderRadius: 16,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: RENK.kenar,
-    backgroundColor: RENK.yumusak,
+    backgroundColor: RENK.bgMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
   thumbImage: { width: '100%', height: '100%' },
-  thumbMissing: { fontSize: 12, color: RENK.ikincil, textAlign: 'center', padding: 6 },
+  thumbMissing: { fontFamily: FONT.regular, fontSize: 12, color: RENK.ikincil, textAlign: 'center', padding: 6 },
   file: {
-    minHeight: MIN_TOUCH_SIZE,
+    minHeight: THUMB_SIZE,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-    paddingHorizontal: 12,
-    borderRadius: 10,
+    paddingHorizontal: 16,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: RENK.borderStrong,
+    borderColor: RENK.cizgi,
     backgroundColor: RENK.yuzey,
   },
-  fileName: { flex: 1, fontSize: 15, fontWeight: '600', color: RENK.metin },
-  fileSize: { fontSize: 13, color: RENK.ikincil },
+  fileName: { flex: 1, fontFamily: FONT.semibold, fontSize: 15, lineHeight: 22, color: RENK.metin },
+  fileSize: { fontFamily: FONT.regular, fontSize: 13, color: RENK.ikincil },
   error: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 14,
     overflow: 'hidden',
     fontSize: 14,
     color: RENK.hata,

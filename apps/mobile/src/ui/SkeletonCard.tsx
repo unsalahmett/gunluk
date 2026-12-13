@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { RENK } from '../giris/tema';
 import { CARD_SHADOW } from './card-shadow';
 
-/** İlk yüklemede kayıt kartının iskeleti: avatar dairesi, iki satır, bir blok (tasarım sistemi §5.4). */
+/** İlk yüklemede kayıt kartının iskeleti: avatar dairesi, iki satır, bir blok (docs/tasarim/design-rules.md §7). */
 export default function SkeletonCard() {
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.card}>
@@ -22,7 +22,7 @@ export default function SkeletonCard() {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: RENK.yuzey,
-    borderRadius: 8,
+    borderRadius: 18,
     padding: 16,
     gap: 12,
     ...CARD_SHADOW,
@@ -31,5 +31,5 @@ const styles = StyleSheet.create({
   avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: RENK.bgMuted },
   lines: { flex: 1, gap: 6 },
   line: { height: 10, borderRadius: 5, backgroundColor: RENK.bgMuted },
-  block: { height: 44, borderRadius: 6, backgroundColor: RENK.bgMuted },
+  block: { height: 44, borderRadius: 10, backgroundColor: RENK.bgMuted },
 });

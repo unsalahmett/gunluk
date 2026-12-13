@@ -1,9 +1,12 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import { FONT } from '../theme/fonts';
+import Icon from '../ui/Icon';
 import { fetchResolutions, formatDateTime, type Resolution } from './resolutions-query';
+import Text from '../ui/AppText';
 
 type Props = {
   requestId: string;
@@ -75,13 +78,19 @@ export default function RequestResolutions({ requestId }: Props) {
   }
 
   const { resolutions } = loadState;
-  if (resolutions.length === 0) return null;
-
   return (
     <View style={styles.section}>
-      <Text style={styles.heading} accessibilityRole="header">
-        Çözüm
-      </Text>
+      <View style={styles.headingRow}>
+        <Icon name="check" color={RENK.metin} size={20} bold />
+        <Text style={styles.heading} accessibilityRole="header">
+          Çözüm
+        </Text>
+      </View>
+      {resolutions.length === 0 ? (
+        <Text style={styles.empty}>
+          Henüz çözülmedi. Talep çözümle kapandığında çözüm mesajı burada görünür.
+        </Text>
+      ) : null}
       {resolutions.map((resolution) => (
         <View key={resolution.id} style={styles.item}>
           <Text style={styles.meta}>
@@ -95,33 +104,34 @@ export default function RequestResolutions({ requestId }: Props) {
   );
 }
 
-const GREEN = '#1f6b3a';
-
 // Dokunma alanı en az 44 px (erişilebilirlik).
 const MIN_TOUCH_SIZE = 44;
 
+// Kesik çizgili, hafif zeminli çözüm kutusu (tasarım: Talep detayı · Detay).
 const styles = StyleSheet.create({
   section: {
-    marginTop: 8,
-    padding: 12,
-    gap: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#3a9a5b',
-    backgroundColor: '#eef8f1',
+    padding: 16,
+    gap: 8,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: RENK.kenar,
+    backgroundColor: 'rgba(255,255,255,0.6)',
   },
-  heading: { fontSize: 16, fontWeight: '700', color: GREEN },
+  headingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  heading: { fontFamily: FONT.bold, fontSize: 17, lineHeight: 24, color: RENK.metin },
+  empty: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: RENK.ikincil },
   item: { gap: 4 },
-  meta: { fontSize: 13, color: RENK.ikincil },
-  name: { fontWeight: '600', color: RENK.metin },
-  body: { fontSize: 15, color: RENK.metin },
-  errorBox: { marginTop: 8, gap: 6 },
-  errorText: { fontSize: 14, color: RENK.hata },
+  meta: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  name: { fontFamily: FONT.semibold, color: RENK.metin },
+  body: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: RENK.metin },
+  errorBox: { gap: 6 },
+  errorText: { fontFamily: FONT.semibold, fontSize: 14, color: RENK.hata },
   retry: {
     alignSelf: 'flex-start',
     minHeight: MIN_TOUCH_SIZE,
     justifyContent: 'center',
   },
-  retryText: { fontSize: 15, color: '#1565c0' },
+  retryText: { fontFamily: FONT.bold, fontSize: 15, color: RENK.metin },
   pressed: { opacity: 0.6 },
 });

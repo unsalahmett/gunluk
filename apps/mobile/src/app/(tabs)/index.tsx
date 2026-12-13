@@ -1,4 +1,4 @@
-import FeedScreen from '../../feed/FeedScreen';
+import GunlukScreen from '../../gunluk/GunlukScreen';
 
-// Akış: girişten sonra açılan ilk ekran. Ekranın kendisi src/feed/FeedScreen.tsx'te.
-export default FeedScreen;
+// Günlük: uygulamanın açılış ekranı. Ekranın kendisi src/gunluk/GunlukScreen.tsx'te.
+export default GunlukScreen;
