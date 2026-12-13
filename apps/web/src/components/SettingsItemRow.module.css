@@ -1,0 +1,62 @@
+/* Talep ayarları satırı (GNL-8.1-T2) */
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.closed {
+  opacity: 0.65;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.field input {
+  min-height: 36px;
+  padding: 4px 8px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.order {
+  width: 80px;
+}
+
+.form button {
+  min-height: 36px;
+  padding: 4px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.form button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.badge {
+  align-self: center;
+  padding: 2px 8px;
+  border: 1px solid #737373;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.error {
+  margin: 0;
+  color: #b00020;
+}

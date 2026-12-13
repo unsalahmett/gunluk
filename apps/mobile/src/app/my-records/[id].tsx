@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { izinVarMi } from '../../oturum/izin';
+import { useMembership } from '../../oturum/membership';
 import { useOturum } from '../../oturum/OturumSaglayici';
 import RecordDetailScreen from '../../records/RecordDetailScreen';
 import type { RecordDetail } from '../../records/record-types';
@@ -11,11 +12,13 @@ import ScreenHeader, { RECORD_BACKGROUND } from '../../records/ScreenHeader';
 
 // 21 · GNL-1.10-T3 · Kayıt detayı.
 // 31 · GNL-1.12-T2 (AC1): "Düzenle" yalnız kaydın sahibine ve gunluk/entries/update izni olana görünür.
+// 04 · GNL-4.2-T1: pasif kişide Günlüğüm salt okunur; "Düzenle" görünmez (Selçuk, 11 Aralık).
 // Bu yalnız ekran içindir; asıl kural veritabanında (update_entry, entries güncelleme politikası).
 export default function RecordDetailRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { kullanici } = useOturum();
   const userId = kullanici?.id ?? null;
+  const membership = useMembership();
   const [canEdit, setCanEdit] = useState(false);
 
   const handleLoaded = useCallback(
@@ -42,7 +45,9 @@ export default function RecordDetailRoute() {
       <ScreenHeader
         title="Kayıt"
         onEdit={
-          canEdit ? () => router.push({ pathname: '/my-records/edit/[id]', params: { id } }) : undefined
+          canEdit && membership === 'active'
+            ? () => router.push({ pathname: '/my-records/edit/[id]', params: { id } })
+            : undefined
         }
       />
       <RecordDetailScreen key={id} recordId={id} onLoaded={handleLoaded} />

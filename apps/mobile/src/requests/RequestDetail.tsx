@@ -8,6 +8,7 @@ import MessageComposer from './messages/MessageComposer';
 import RequestMessages from './messages/RequestMessages';
 import type { RequestDetails } from './my-requests';
 import ProjectProposalDetails from './ProjectProposalDetails';
+import RequestAssignment from './RequestAssignment';
 import { formatDate } from '../utils/format-date';
 
 type Props = {
@@ -95,18 +96,8 @@ export default function RequestDetail({
         <Text style={styles.value}>{audience?.label ?? request.audience}</Text>
         {audience && <Text style={styles.secondary}>{audience.description}</Text>}
       </Field>
-      <Field label="Üstlenenler">
-        {request.claimedBy.length > 0 ? (
-          // Aynı ad (ya da iki "—") gelebilir; sıra numarası anahtarı tekil tutar.
-          request.claimedBy.map((name, index) => (
-            <Text key={`${index}-${name}`} style={styles.value}>
-              {name}
-            </Text>
-          ))
-        ) : (
-          <Text style={styles.secondary}>Henüz üstlenen yok</Text>
-        )}
-      </Field>
+      {/* 24 · GNL-2.5-T2: atanan grup/kişi ve üstlenenler; kendi verisini okur, ekran açıkken güncellenir. */}
+      <RequestAssignment requestId={request.id} />
       {/* Ekler (GNL-2.2-T4, AC5): talebi görebilen herkese görünür; yetkiyi veritabanı korur. Eki yoksa bölüm çizilmez. */}
       <RequestAttachments requestId={request.id} />
       {/* Yazışma (25 · GNL-2.10-T3): kendi yükleme ve hata durumu var; okunamazsa detay açık kalır. */}

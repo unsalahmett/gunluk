@@ -1,0 +1,76 @@
+/* Talep ayarları: gruplar bölümü (GNL-8.1-T2) */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid #d4d4d4;
+  border-radius: 6px;
+}
+
+.members {
+  margin-left: 24px;
+  padding-left: 12px;
+  border-left: 2px solid #e5e5e5;
+}
+
+.subheading {
+  margin: 4px 0;
+  font-size: 14px;
+}
+
+.empty {
+  margin: 4px 0;
+  color: #525252;
+  font-size: 14px;
+}
+
+.memberList {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 0;
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.members select,
+.members button {
+  min-height: 36px;
+  padding: 4px 12px;
+  font: inherit;
+}
+
+.members button {
+  cursor: pointer;
+}
+
+.members button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.error {
+  margin: 8px 0 0;
+  color: #b00020;
+}

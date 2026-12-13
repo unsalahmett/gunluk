@@ -1,7 +1,8 @@
 // Giriş ekranlarında tekrar eden parçalar: ana buton, ikincil buton, uyarı kutusu, alan hatası.
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import GlassButton from '../ui/glass/GlassButton';
 import { RENK } from './tema';
 
 type ButonProps = {
@@ -12,23 +13,17 @@ type ButonProps = {
   mesgul?: boolean;
 };
 
+/** Ana eylem düğmesi: tam genişlik turuncu cam (docs/tasarim/design-rules.md §5, §7). */
 export function AnaButon({ baslik, onPress, pasif = false, mesgul = false }: ButonProps) {
-  const kapali = pasif || mesgul;
   return (
-    <Pressable
+    <GlassButton
+      label={baslik}
       onPress={onPress}
-      disabled={kapali}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: kapali, busy: mesgul }}
-      style={({ pressed }) => [
-        styles.anaButon,
-        pasif && !mesgul && styles.soluk,
-        pressed && styles.basili,
-      ]}
-    >
-      {mesgul ? <ActivityIndicator color={RENK.metin} /> : null}
-      <Text style={styles.anaButonMetni}>{baslik}</Text>
-    </Pressable>
+      disabled={pasif}
+      busy={mesgul}
+      height={52}
+      style={styles.anaButon}
+    />
   );
 }
 
@@ -140,18 +135,6 @@ export const girisStilleri = StyleSheet.create({
 const styles = StyleSheet.create({
   anaButon: {
     marginTop: 20,
-    height: 52,
-    borderRadius: 999,
-    backgroundColor: RENK.vurgu,
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  anaButonMetni: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: RENK.metin,
   },
   ikincilButon: {
     height: 52,
@@ -166,9 +149,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: RENK.metin,
-  },
-  soluk: {
-    opacity: 0.4,
   },
   basili: {
     opacity: 0.75,

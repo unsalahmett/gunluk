@@ -6,6 +6,7 @@ import styles from "./RequestsTable.module.css";
 // Talep kutusu tablosu (GNL-3.6-T2).
 // AC2: takip no, tür, başlık, talep sahibi, atanan, durum, oluşturulma tarihi.
 // AC4: grubu olmayan talepte "Atama bekliyor" etiketi. AC5: panelde açılmamış talep kalın.
+// 05 · GNL-8.3-T1: 2 iş günü içinde ilk yanıtı gelmeyen açık talepte durumun yanında "Gecikti" etiketi.
 export default function RequestsTable({ rows }: { rows: InboxRow[] }) {
   return (
     <table className={styles.table}>
@@ -33,7 +34,10 @@ export default function RequestsTable({ rows }: { rows: InboxRow[] }) {
             <td>
               {row.groupName === null ? <span className={styles.unassigned}>Atama bekliyor</span> : row.groupName}
             </td>
-            <td>{row.statusName}</td>
+            <td>
+              {row.statusName}
+              {row.overdue ? <span className={styles.overdue}>Gecikti</span> : null}
+            </td>
             <td>
               <time dateTime={row.createdAt}>{formatRecordDate(row.createdAt)}</time>
             </td>

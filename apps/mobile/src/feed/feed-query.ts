@@ -5,6 +5,8 @@
 
 import { fullNameOf } from '../lib/person-name';
 import { supabase } from '../lib/supabase';
+import { EMPTY_REACTIONS, type ReactionState } from '../reactions/reaction-state';
+import { fetchReactions } from '../reactions/reactions-api';
 import { RECORD_KINDS, type RecordKind } from '../records/record-types';
 
 export type FeedScope = 'all' | 'squad' | 'mine';
@@ -20,6 +22,10 @@ export type FeedEntry = {
   authorInitials: { name: string; surname: string };
   squadName: string | null;
   isMine: boolean;
+  /** Oturumdaki kişi (tepki çubuğu kendi tepkisini bununla bulur). */
+  viewerId: string;
+  /** Kaydın tepkileri (07 · GNL-5.3-T2); akışın sayfası için tek istekle gelir. */
+  reactions: ReactionState;
 };
 
 /** Akışta bir seferde gösterilen en yeni kayıt sayısı (sayfalama ayrı iş). */
@@ -95,7 +101,7 @@ export async function fetchFeed(scope: FeedScope): Promise<FeedEntry[]> {
   if (rows.length === 0) return [];
 
   const authorIds = [...new Set(rows.map((row) => row.user_id))];
-  const [usersResult, memberships] = await Promise.all([
+  const [usersResult, memberships, reactions] = await Promise.all([
     supabase
       .schema('ortak')
       .from('users')
@@ -103,6 +109,10 @@ export async function fetchFeed(scope: FeedScope): Promise<FeedEntry[]> {
       .in('id', authorIds)
       .overrideTypes<UserRow[], { merge: false }>(),
     fetchMemberships(authorIds),
+    fetchReactions(
+      rows.map((row) => row.id),
+      me,
+    ),
   ]);
   if (usersResult.error) throw usersResult.error;
 
@@ -132,6 +142,8 @@ export async function fetchFeed(scope: FeedScope): Promise<FeedEntry[]> {
       authorInitials: { name: author?.name ?? '', surname: author?.surname ?? '' },
       squadName: squadNames.get(row.user_id) ?? null,
       isMine: row.user_id === me,
+      viewerId: me,
+      reactions: reactions.get(row.id) ?? EMPTY_REACTIONS,
     });
   }
   return entries;

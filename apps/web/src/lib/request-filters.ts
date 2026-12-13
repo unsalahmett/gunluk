@@ -4,6 +4,9 @@
 // Sekmelerle birlikte çalışır: sekme (?tab=) ile filtreler "ve" ile birleşir, sekme değişince filtreler korunur.
 // Bu dosya yalnız adresle filtre arasındaki dönüşümü yapar; sunucuda ve tarayıcıda kullanılabilir.
 //
+// 05 · GNL-8.3-T1: "Yalnız gecikenler" (?overdue=1). Gecikme kuralı veritabanında (gunluk.is_overdue,
+// divizyon-veri 20261212200000_gunluk_geciken_talep.sql); burada yalnız adres ↔ filtre dönüşümü var.
+//
 // Program filtresi ertelendi (PO kararı, 8 Aralık): talebin program bilgisi henüz kaydedilmiyor
 // (gunluk.requests.program_id "AÇIK", bağlı tablo yok, şu an her talepte boş). Program alanı gelince ayrı task'ta eklenir.
 
@@ -18,9 +21,18 @@ export type RequestFilters = {
   from: string | null;
   /** Oluşturulma tarihi, YYYY-MM-DD (İstanbul günü, dahil); null: üst sınır yok. */
   to: string | null;
+  /** true: yalnız geciken talepler (GNL-8.3-T1). */
+  overdue: boolean;
 };
 
-export const NO_FILTERS: RequestFilters = { typeId: null, status: null, groupId: null, from: null, to: null };
+export const NO_FILTERS: RequestFilters = {
+  typeId: null,
+  status: null,
+  groupId: null,
+  from: null,
+  to: null,
+  overdue: false,
+};
 
 type SearchParamValue = string | string[] | undefined;
 
@@ -57,6 +69,8 @@ export function parseRequestFilters(params: Record<string, SearchParamValue>): R
     groupId: groupId !== null && UUID_PATTERN.test(groupId) ? groupId : null,
     from: from !== null && isValidDate(from) ? from : null,
     to: to !== null && isValidDate(to) ? to : null,
+    // Yalnız "1" açar; başka her değer filtre yok sayılır.
+    overdue: first(params.overdue) === "1",
   };
 }
 
@@ -67,11 +81,12 @@ export function writeRequestFilters(params: URLSearchParams, filters: RequestFil
   if (filters.groupId) params.set("group", filters.groupId);
   if (filters.from) params.set("from", filters.from);
   if (filters.to) params.set("to", filters.to);
+  if (filters.overdue) params.set("overdue", "1");
   return params;
 }
 
 export function hasAnyFilter(filters: RequestFilters): boolean {
-  return Object.values(filters).some((value) => value !== null);
+  return Object.values(filters).some((value) => value !== null && value !== false);
 }
 
 /**

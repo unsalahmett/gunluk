@@ -16,4 +16,20 @@ export const RENK = {
   hata: '#A3323B',
   hataZemin: '#FCE6E7',
   yumusak: '#FFF1DC',
+  // Yeni arayüz (docs/tasarim/design-rules.md §2): turuncu cam ve arka plan ışıkları.
+  /** Turuncu cam degradesinin açık ucu. */
+  turuncuAcik: '#FFB860',
+  /** Turuncu cam degradesinin koyu ucu, sayaç rozeti, sekme çizgisi. */
+  turuncuKoyu: '#F07C1A',
+  /** Turuncu düğmenin içindeki yazı ve ikon (kontrast ≥ 4,5:1). */
+  turuncuUstu: '#1F1300',
+  /** Günlük sekmesi seçili değilken yazı ve ikon. */
+  gunlukVurgu: '#C25E0A',
+  /** Seçili olmayan alt bar sekmeleri. */
+  pasifIkon: '#4A5262',
+  /** Ayraçlar. */
+  cizgi: '#E3E6ED',
+  /** Camın kırılması görünsün diye ekran arkasındaki yumuşak ışıklar. */
+  isikSag: '#FFE2BD',
+  isikSol: '#E6E9FF',
 } as const;

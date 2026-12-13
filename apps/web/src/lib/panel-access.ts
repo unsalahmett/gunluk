@@ -172,3 +172,38 @@ export const checkCoverageAccess = cache(async (): Promise<CoverageAccess> => {
 
   return data === true ? { status: "allowed" } : { status: "denied" };
 });
+
+export type RequestSettingsAccess = { status: "allowed" } | { status: "denied" };
+
+// Talep ayarları ekranına (GNL-8.1-T2) kim girebilir? gunluk / request_settings / update izni olan: yalnız Program ekibi
+// (divizyon-veri, 20261212210100_gunluk_talep_ayar_izinleri_katalog_verisi.sql). Direktörlükte yok; ayrı bir
+// yönetici rolü de yok (karar). Asıl koruma RLS'tedir: izni olmayanın yazması 42501 ile reddedilir.
+export const checkRequestSettingsAccess = cache(async (): Promise<RequestSettingsAccess> => {
+  const supabase = await createClient();
+
+  // Kimlik Supabase Auth'a doğrulatılır (getUser); çerezdeki oturuma güvenilmez.
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    if (userError && !isAuthSessionMissingError(userError)) {
+      console.error("Panel: kullanıcı doğrulanamadı", userError);
+    }
+    redirect(LOGIN_PATH);
+  }
+
+  const { data, error } = await supabase.schema("ortak").rpc("has_permission", {
+    p_app: "gunluk",
+    p_resource: "request_settings",
+    p_action: "update",
+  });
+
+  if (error) {
+    console.error("Panel: yetki kontrolü başarısız", error);
+    throw new Error("Yetki kontrolü yapılamadı.");
+  }
+
+  return data === true ? { status: "allowed" } : { status: "denied" };
+});

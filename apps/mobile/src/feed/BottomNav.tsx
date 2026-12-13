@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
+import { useMembership } from '../oturum/membership';
 import Icon, { type IconName } from '../ui/Icon';
 
 type NavItemData = {
@@ -55,6 +56,8 @@ function NavItem({ label, icon, routeName, active, onPress }: NavItemProps) {
 export default function BottomNav({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const activeName = state.routes[state.index]?.name;
+  // 04 · GNL-4.2-T1 AC2: pasif katılımcıda `+` yok. Durum okunurken de çizilmez, sonradan kaybolmasın.
+  const canCreate = useMembership() === 'active';
 
   const openTab = (routeName: string | null) => {
     if (routeName === null) return;
@@ -77,15 +80,19 @@ export default function BottomNav({ state, emitter, navigateToTab }: BottomTabBa
     <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
       <View accessibilityRole="tablist" accessibilityLabel="Ana menü" style={styles.bar}>
         {LEFT_ITEMS.map(renderItem)}
-        <Pressable
-          testID="create-record-button"
-          onPress={() => router.push('/create-record')}
-          accessibilityRole="button"
-          accessibilityLabel="Kayıt oluştur"
-          style={({ pressed }) => [styles.plus, pressed && styles.plusPressed]}
-        >
-          <Icon name="plus" color={RENK.metin} size={24} />
-        </Pressable>
+        {canCreate ? (
+          <Pressable
+            testID="create-record-button"
+            onPress={() => router.push('/create-record')}
+            accessibilityRole="button"
+            accessibilityLabel="Kayıt oluştur"
+            style={({ pressed }) => [styles.plus, pressed && styles.plusPressed]}
+          >
+            <Icon name="plus" color={RENK.metin} size={24} />
+          </Pressable>
+        ) : (
+          <View style={styles.plusSpace} />
+        )}
         {RIGHT_ITEMS.map(renderItem)}
       </View>
     </View>
@@ -139,4 +146,6 @@ const styles = StyleSheet.create({
     backgroundColor: RENK.vurgu,
   },
   plusPressed: { opacity: 0.85 },
+  // `+` yokken sekmeler yerinden kaymasın diye aynı genişlikte boşluk.
+  plusSpace: { width: 52, height: 52 },
 });

@@ -39,8 +39,6 @@ Web'in aksine mobilde birleştirme kendiliğinden yayın yapmaz. Telefona kurula
 
 **Supabase adresi ve anahtar** build'e `.env.local`'den değil, EAS'taki ortam değişkenlerinden girer. Değer değişirse (ör. publishable key yenilenirse) yeni bir build alınmalıdır; eski build eski değerle kalır.
 
-**Demo giriş butonu (geçici, #61):** `EXPO_PUBLIC_DEMO_LOGIN`, `EXPO_PUBLIC_DEMO_EMAIL` ve `EXPO_PUBLIC_DEMO_PASSWORD` yalnız EAS'taki `preview` ortamına girilir, `production`'a **girilmez**. Böylece buton yalnız `dev` profilindeki build'de görünür; `demo` build'inde hiç çıkmaz.
-
 **Geri alma:** Eski build'ler listede durur. Hatalı build'den önceki build'in linkini paylaş. Android daha yeni bir sürümün üstüne eskisini kurmaya izin vermeyebilir; o zaman önce telefondaki uygulamayı kaldır, sonra eski build'i kur.
 
 **iOS:** Apple Developer hesabı olmadığı için iOS build'i yok.

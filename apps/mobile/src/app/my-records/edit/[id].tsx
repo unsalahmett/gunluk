@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnaButon, IkincilButon, UyariKutusu } from '../../../giris/GirisBilesenleri';
 import { RENK } from '../../../giris/tema';
 import { izinVarMi } from '../../../oturum/izin';
+import { fetchIsActive } from '../../../oturum/membership';
 import { useOturum } from '../../../oturum/OturumSaglayici';
 import { fetchRecord } from '../../../records/record-detail-query';
 import { formatLongDate } from '../../../records/record-date';
@@ -20,7 +21,7 @@ import { showToast } from '../../../ui/toast';
 type LoadState =
   | { status: 'loading' }
   | { status: 'error' }
-  // Kayıt yok, sahibi değil ya da güncelleme izni yok: form açılmaz.
+  // Kayıt yok, sahibi değil, güncelleme izni yok ya da hesap pasif: form açılmaz.
   | { status: 'notEditable' }
   | { status: 'ready'; record: RecordDetail };
 
@@ -30,6 +31,7 @@ type LoadState =
 // kaydettikten sonra Storage'dan silinir. Başarıda detaya dönülür, detay yeniden okunur.
 // Kim düzenleyebilir: kaydın sahibi ve gunluk/entries/update izni olan (AC1). Burada yalnız ekran içindir;
 // asıl kural veritabanında (update_entry, entries güncelleme politikası).
+// 04 · GNL-4.2-T1: pasif kişi kaydını düzenleyemez; ekran bağlantıyla açılsa da form gösterilmez.
 export default function EditRecordScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { kullanici } = useOturum();
@@ -39,10 +41,17 @@ export default function EditRecordScreen() {
 
   useEffect(() => {
     let stale = false;
-    Promise.all([fetchRecord(id), izinVarMi('entries', 'update')]).then(
-      ([record, allowed]) => {
+    // Üyelik okunamazsa kişi etkin sayılır (useMembership ile aynı); pasif kişinin kaydını veritabanı yine reddeder.
+    const active = userId
+      ? fetchIsActive(userId).catch((error: unknown) => {
+          console.error('Üyelik durumu okunamadı', error);
+          return true;
+        })
+      : Promise.resolve(false);
+    Promise.all([fetchRecord(id), izinVarMi('entries', 'update'), active]).then(
+      ([record, allowed, isActive]) => {
         if (stale) return;
-        if (!record || !allowed || record.ownerId !== userId) {
+        if (!record || !allowed || !isActive || record.ownerId !== userId) {
           setState({ status: 'notEditable' });
           return;
         }

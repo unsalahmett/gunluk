@@ -13,6 +13,12 @@ const SENDER_ROLE_LABELS: ReadonlyMap<string, string> = new Map([
 /** Bilinmeyen rol değeri gelirse yerine gösterilen işaret. */
 export const UNKNOWN_ROLE = '—';
 
+/** Rolün etiketi; etiketi olmayan rol (ör. katilimci, direktor) için undefined. */
+export function knownRoleLabel(role: string): string | undefined {
+  return SENDER_ROLE_LABELS.get(role);
+}
+
+/** Mesajlarda gönderenin rolü; etiketi olmayan rol için "—". */
 export function senderRoleLabel(role: string): string {
-  return SENDER_ROLE_LABELS.get(role) ?? UNKNOWN_ROLE;
+  return knownRoleLabel(role) ?? UNKNOWN_ROLE;
 }

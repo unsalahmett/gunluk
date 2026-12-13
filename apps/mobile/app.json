@@ -39,7 +39,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Talebe galeriden ek eklemek için fotoğraflara erişim izni gerekiyor.",
-          "cameraPermission": false,
+          "cameraPermission": "Günlük kaydına görsel eklemek için kameraya erişim izni gerekiyor.",
           "microphonePermission": false
         }
       ],

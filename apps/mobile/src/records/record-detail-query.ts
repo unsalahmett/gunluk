@@ -4,6 +4,8 @@
 // Dosyalar yalnızca imzalı URL ile alınır (AGENTS.md); bucket özeldir.
 
 import { supabase } from '../lib/supabase';
+import { EMPTY_REACTIONS } from '../reactions/reaction-state';
+import { fetchReactions } from '../reactions/reactions-api';
 import type { RecordDetail, RecordImage } from './record-types';
 import { RECORD_COLUMNS, toSummary, type RecordRow } from './my-records-query';
 import { fetchRecordContext } from './record-context';
@@ -40,6 +42,14 @@ async function signImages(rows: ImageRow[]): Promise<RecordImage[]> {
   });
 }
 
+async function currentUserId(): Promise<string> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  const userId = data.session?.user.id;
+  if (!userId) throw new Error('Kayıt detayı için oturum gerekli.');
+  return userId;
+}
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Kaydı id ile getirir; bulunamazsa (erişim yok, kayıt yok ya da adres bozuk) null döner. */
@@ -64,9 +74,11 @@ export async function fetchRecord(id: string): Promise<RecordDetail | null> {
     return null;
   }
   const summary = toSummary(data);
-  const [{ images, complete }, context] = await Promise.all([
+  const viewerId = await currentUserId();
+  const [{ images, complete }, context, reactions] = await Promise.all([
     fetchImages(id),
     fetchRecordContext(supabase, { programDayId: summary.programDayId, sprintId: summary.sprintId }),
+    fetchReactions([id], viewerId),
   ]);
   return {
     ...summary,
@@ -75,6 +87,8 @@ export async function fetchRecord(id: string): Promise<RecordDetail | null> {
     programDay: context.programDay,
     sprintName: context.sprintName,
     images,
+    viewerId,
+    reactions: reactions.get(id) ?? EMPTY_REACTIONS,
   };
 }
 

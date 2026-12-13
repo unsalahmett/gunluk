@@ -19,7 +19,10 @@ import type { ProjectProposal } from '../project-proposal';
 /** offline = ağa ulaşılamadı (tekrar denenebilir); rejected = sunucu reddetti ya da beklenmeyen hata. */
 export type SubmitFailure = 'offline' | 'rejected';
 
-export type SubmitResult = { ok: true; trackingNo: string } | { ok: false; failure: SubmitFailure };
+/** Başarıda talebin id'si (detay ekranı açılır, 33 · GNL-2.R1) ve takip numarası (bildirimde görünür). */
+export type SubmitResult =
+  | { ok: true; requestId: string; trackingNo: string }
+  | { ok: false; failure: SubmitFailure };
 
 export type SubmitInput = {
   clientRequestId: string;

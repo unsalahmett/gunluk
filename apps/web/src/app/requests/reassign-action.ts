@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 
 // 16 · GNL-3.9-T1 · Talebi gruba ya da kişiye elle yönlendirme (admin).
 // Yönlendirmeyi veritabanı yapar ve denetler (gunluk.reassign_request): yalnız requests_all/update izni olan,
-// ya grup ya kişi, kişi aktif bir sorumlu grubun üyesi; durum değişmez. Burada yalnız girdi biçimi denetlenir.
+// ya grup ya kişi, kişi aktif bir sorumlu grubun üyesi; durum değişmez; kapanmış ya da iptal edilmiş talep
+// yönlendirilmez (36 · GNL-2.R4). Burada yalnız girdi biçimi denetlenir.
 
 export type ReassignTarget = { kind: "group" | "user"; id: string };
 
@@ -48,6 +49,12 @@ export async function reassignRequest(requestId: string, target: ReassignTarget)
         };
       case "P0002":
         return { status: "error", message: "Talep bulunamadı." };
+      // 36 · GNL-2.R4: sayfa açıkken talep kapandıysa ya da iptal edildiyse.
+      case "55000":
+        return {
+          status: "error",
+          message: "Kapanmış ya da iptal edilmiş talep yönlendirilemez. Sayfayı yenileyin.",
+        };
       case "23503":
         return { status: "error", message: "Seçilen grup ya da kişi artık yok. Sayfayı yenileyip tekrar deneyin." };
       default:

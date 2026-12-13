@@ -35,12 +35,14 @@ export async function createRequestRpc(payload: Payload): Promise<SubmitResult> 
       console.error('Talep gönderilemedi', error);
       return { ok: false, failure: classifyFailure(status, error.code) };
     }
+    // create_request talebin satırını döner (gunluk.requests): id detay ekranı, tracking_no bildirim içindir.
     const trackingNo = readTrackingNo(data);
-    if (trackingNo === null) {
-      console.error('create_request takip numarası döndürmedi');
+    const requestId = readRequestId(data);
+    if (trackingNo === null || requestId === null) {
+      console.error('create_request talep id\'si ya da takip numarası döndürmedi');
       return { ok: false, failure: 'rejected' };
     }
-    return { ok: true, trackingNo };
+    return { ok: true, requestId, trackingNo };
   } catch (error: unknown) {
     console.error('Talep gönderilirken beklenmeyen hata', error);
     return { ok: false, failure: 'rejected' };
@@ -50,6 +52,12 @@ export async function createRequestRpc(payload: Payload): Promise<SubmitResult> 
 /** İstek sunucuya ulaşamadıysa PostgREST `status: 0` ve boş kod döner; reddin her zaman bir kodu vardır. */
 export function classifyFailure(status: number, code: string | null | undefined): SubmitFailure {
   return status === 0 || !code ? 'offline' : 'rejected';
+}
+
+function readRequestId(data: unknown): string | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const value = (data as { id?: unknown }).id;
+  return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
 function readTrackingNo(data: unknown): string | null {

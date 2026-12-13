@@ -120,6 +120,8 @@ export type InboxRow = {
   createdAt: string;
   /** Panelde hiç açılmadıysa true; satır kalın yazılır (AC5). */
   unopened: boolean;
+  /** "Gecikti" (GNL-8.3-T1): kural veritabanında, gunluk.is_overdue. */
+  overdue: boolean;
 };
 
 type InboxRequestRow = PanelRequestRow & {
@@ -127,11 +129,13 @@ type InboxRequestRow = PanelRequestRow & {
   assigned_group_id: string | null;
   request_types: { name: string } | null;
   groups: { name: string } | null;
+  /** Hesaplanan alan gunluk.is_overdue(requests) (divizyon-veri 20261212200000_gunluk_geciken_talep.sql). */
+  is_overdue: boolean;
 };
 
 const INBOX_COLUMNS =
   "id, tracking_no, title, status, created_at, first_opened_in_panel_at, user_id, assigned_group_id, " +
-  "request_types(name), groups(name)";
+  "request_types(name), groups(name), is_overdue";
 
 /** Talep kutusunun bir sekmesi: en yeni INBOX_LIMIT talep; daha fazlası varsa `hasMore` true. */
 export type InboxPage = { rows: InboxRow[]; hasMore: boolean };
@@ -169,6 +173,9 @@ export async function fetchInbox(tab: InboxTab, userId: string, filters: Request
   const createdAt = createdAtBounds(filters);
   if (createdAt.gte) query = query.gte("created_at", createdAt.gte);
   if (createdAt.lt) query = query.lt("created_at", createdAt.lt);
+  // 05 · GNL-8.3-T1 · Yalnız gecikenler (AC3). Süzme veritabanında: liste INBOX_LIMIT ile kesildiği için bellekte
+  // süzmek gecikenlerin bir kısmını kaçırırdı.
+  if (filters.overdue) query = query.eq("is_overdue", true);
 
   const { data, error } = await query.overrideTypes<InboxRequestRow[], { merge: false }>();
 
@@ -199,6 +206,7 @@ export async function fetchInbox(tab: InboxTab, userId: string, filters: Request
     statusName: statusNames.get(row.status) ?? row.status,
     createdAt: row.created_at,
     unopened: isUnopened(row),
+    overdue: row.is_overdue,
   }));
 
   return { rows: inboxRows, hasMore };
@@ -265,8 +273,9 @@ async function fetchUserNames(userIds: string[]): Promise<Map<string, string>> {
 // ---------------------------------------------------------------------------------------------
 // 10 · GNL-3.6-T3 · Filtre seçenekleri
 //
-// Tür, durum ve grup seçenekleri tablolardan okunur, koda yazılmaz (kabul kriteri 2). Pasif tür ve gruplar da
-// listelenir: eski talepler onlara bağlı kalabilir (gruplar için helpers.sql'deki "pasif grup" tasarım tercihi).
+// Tür, durum ve grup seçenekleri tablolardan okunur, koda yazılmaz (kabul kriteri 2). Pasif türler listelenir:
+// eski talepler onlara bağlı kalabilir. Kapalı (is_active = false) gruplar filtreden gizlenir (GNL-8.1-T2); yalnız
+// adresteki filtre kapalı bir grubu gösteriyorsa o grup "(kapalı)" etiketiyle kalır, seçim "Tüm gruplar"a düşmesin.
 // Üç tablo da oturum açan herkese okunur (RLS "okur" politikaları).
 // ---------------------------------------------------------------------------------------------
 
@@ -278,7 +287,7 @@ export type RequestFilterOptions = {
   groups: FilterOption[];
 };
 
-export async function fetchRequestFilterOptions(): Promise<RequestFilterOptions> {
+export async function fetchRequestFilterOptions(selectedGroupId: string | null = null): Promise<RequestFilterOptions> {
   const supabase = await createClient();
 
   const [typesResult, statusesResult, groupsResult] = await Promise.all([
@@ -315,9 +324,8 @@ export async function fetchRequestFilterOptions(): Promise<RequestFilterOptions>
       label: t.is_active ? t.name : `${t.name} (pasif)`,
     })),
     statuses: (statusesResult.data ?? []).map((s) => ({ value: s.code, label: s.name })),
-    groups: (groupsResult.data ?? []).map((g) => ({
-      value: g.id,
-      label: g.is_active ? g.name : `${g.name} (pasif)`,
-    })),
+    groups: (groupsResult.data ?? [])
+      .filter((g) => g.is_active || g.id === selectedGroupId)
+      .map((g) => ({ value: g.id, label: g.is_active ? g.name : `${g.name} (kapalı)` })),
   };
 }

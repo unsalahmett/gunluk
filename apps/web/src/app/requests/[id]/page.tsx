@@ -18,7 +18,10 @@ export const metadata: Metadata = {
   title: "Talep",
 };
 
-/** Bu durumlardaki talebe mesaj yazılamaz (veritabanı tetikleyicisi 42501 ile reddeder; GNL-2.10-T2 AC5). */
+/**
+ * Kapanmış ya da iptal edilmiş talep: mesaj yazılamaz (veritabanı tetikleyicisi 42501 ile reddeder; GNL-2.10-T2 AC5)
+ * ve yönlendirilemez (gunluk.reassign_request 55000 ile reddeder; 36 · GNL-2.R4).
+ */
 const CLOSED_STATUSES = ["closed", "cancelled"];
 
 // 11 · GNL-3.7-T1 · Talep detay sayfası
@@ -48,8 +51,10 @@ async function RequestDetailContent({ params }: Pick<PageProps<"/requests/[id]">
   }
 
   // 16 · GNL-3.9-T1: elle atanan kişi herkese gösterilir; yönlendirme bölümü yalnız yönlendirme izni olana (AC1).
+  // 36 · GNL-2.R4: kapanmış ya da iptal edilmiş talepte yönlendirme bölümü hiç gösterilmez.
+  const isClosed = CLOSED_STATUSES.includes(request.statusCode);
   const [assignment, canReassign] = await Promise.all([fetchCurrentAssignment(request.id), canReassignRequests()]);
-  const reassignOptions = canReassign ? await fetchReassignOptions() : null;
+  const reassignOptions = canReassign && !isClosed ? await fetchReassignOptions() : null;
 
   // GNL-3.6-T1: panelde ilk açılma zamanı. Yalnız sorumlu yazabilir, alan doluysa değişmez; hata sayfayı bozmaz.
   // Talep kutusundaki kalın satır (GNL-3.6-T2, AC5) bundan sonra normal yazıyla görünür.
@@ -135,7 +140,7 @@ async function RequestDetailContent({ params }: Pick<PageProps<"/requests/[id]">
       {/* 13 · GNL-3.7-T3 · Yanıt gönderme kutusu. Kimin yazabileceğine ve kapanmış talebe yazılamamasına veritabanı karar verir. */}
       <section className={styles.section}>
         {/* QA revizesi (7 Aralık): kapanmış ya da iptal edilmiş talepte kutu gösterilmez; yazılsa da gönderilemiyordu. */}
-        {CLOSED_STATUSES.includes(request.statusCode) ? (
+        {isClosed ? (
           <p className={styles.closedNote}>Talebin durumu “{request.statusName}” olduğu için yanıt yazılamaz.</p>
         ) : (
           <ReplyBox requestId={request.id} />

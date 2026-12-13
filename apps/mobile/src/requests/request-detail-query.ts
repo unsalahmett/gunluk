@@ -1,4 +1,4 @@
-// 18 · GNL-2.6-T3 · Talep detayı sorgusu: tek talep, üstlenenlerin adlarıyla.
+// 18 · GNL-2.6-T3 · Talep detayı sorgusu: tek talep; üstlenenlerin adlarını RequestAssignment kendi sorgusuyla gösterir.
 //
 // Görme yetkisini veritabanı korur: RLS "requests: gorebilen okur" (can_see_request) yetkisi olmayana
 // satırı hiç döndürmez; o zaman sonuç null olur ve ekran "Talep açılamadı" der (AC: yetkisiz açamaz).
@@ -36,9 +36,10 @@ export type RequestDetailRow = Omit<RequestRow, 'type'> & {
   assigned_user_id: string | null;
 };
 
-export type ClaimerRow = { id: string; name: string; surname: string };
-
-/** Üstlenenin adı okunamazsa yerine gösterilen işaret; ekranın geri kalanı açılmaya devam eder. */
+/**
+ * Kişi ya da grup adı okunamazsa yerine gösterilen işaret (mesajlar, atama alanı);
+ * ekranın geri kalanı açılmaya devam eder.
+ */
 export const UNKNOWN_CLAIMER = '—';
 
 const AUDIENCES: readonly string[] = ['responsible_only', 'program'] satisfies Audience[];
@@ -56,13 +57,11 @@ export function isRequestId(value: string): boolean {
 }
 
 /**
- * Satırı ve üstlenenleri ekranın kullandığı biçime çevirir. Üstlenenler üstlenme sırasıyla gelir;
- * adı okunamayan üstlenen null olarak gelir ve "—" gösterilir. claimerIds, adı okunamasa da
- * üstlenenlerin kimlikleridir; elle atanan kişiyle birlikte sorumlu sayılırlar (responsibleUserIds).
+ * Satırı ekranın kullandığı biçime çevirir. claimerIds üstlenenlerin kimlikleridir (üstlenme sırasıyla);
+ * elle atanan kişiyle birlikte sorumlu sayılırlar (responsibleUserIds).
  */
 export function toDetails(
   row: RequestDetailRow,
-  claimers: (ClaimerRow | null)[],
   claimerIds: string[],
   canEdit: boolean,
   projectProposal: ProjectProposal | null = null,
@@ -77,7 +76,6 @@ export function toDetails(
     subtypeName: row.subtype?.name ?? null,
     createdAt: row.created_at,
     audience: row.audience,
-    claimedBy: claimers.map((c) => (c ? `${c.name} ${c.surname}`.trim() : UNKNOWN_CLAIMER)),
     responsibleUserIds:
       row.assigned_user_id !== null && !claimerIds.includes(row.assigned_user_id)
         ? [...claimerIds, row.assigned_user_id]
@@ -115,7 +113,8 @@ export async function fetchRequestDetail(id: string): Promise<RequestDetails | n
     return null;
   }
 
-  // Üstlenenler (request_claims, GNL-3.7-T2): RLS talebi görebilene açar.
+  // Üstlenenlerin kimlikleri (request_claims, GNL-3.7-T2): sorumlu sayılanları (responsibleUserIds)
+  // belirler. RLS talebi görebilene açar. Adları RequestAssignment kendi sorgusuyla okur.
   const { data: claims, error: claimsError } = await supabase
     .schema('gunluk')
     .from('request_claims')
@@ -128,31 +127,7 @@ export async function fetchRequestDetail(id: string): Promise<RequestDetails | n
     throw claimsError;
   }
 
-  // Adlar ortak.users'tan (oturum açan herkes okur). Şemalar arası ilişki kurulamadığı için ayrı sorgu.
   const claimerIds = claims.map((c) => c.user_id);
-  let claimers: (ClaimerRow | null)[] = [];
-  if (claimerIds.length > 0) {
-    const { data: users, error: usersError } = await supabase
-      .schema('ortak')
-      .from('users')
-      .select('id, name, surname')
-      .in('id', claimerIds)
-      .overrideTypes<ClaimerRow[], { merge: false }>();
-
-    if (usersError) {
-      throw usersError;
-    }
-    // Üstlenme sırası korunur. Adı okunamayan kişi listeden atlanmaz, yerine "—" gösterilir;
-    // bütün ekranı hataya düşürmez (#75 inceleme önerisi). Durum yutulmaz, kaydedilir.
-    claimers = claimerIds.map((claimerId) => {
-      const user = users.find((u) => u.id === claimerId);
-      if (!user) {
-        console.error('Üstlenen kişinin adı okunamadı', { requestId: id, claimerId });
-        return null;
-      }
-      return user;
-    });
-  }
 
   // 22 · GNL-2.3-T3: proje önerisinin dört alanı yalnız bu türde okunur (diğer türlerde istek atılmaz).
   // RLS talebi görebilene alanları da açar; hata olursa ekran "Tekrar dene" gösterir.
@@ -182,8 +157,8 @@ export async function fetchRequestDetail(id: string): Promise<RequestDetails | n
       requestId: id,
       error: canEditError ?? canEdit,
     });
-    return toDetails(row, claimers, claimerIds, false, projectProposal, currentUserId);
+    return toDetails(row, claimerIds, false, projectProposal, currentUserId);
   }
 
-  return toDetails(row, claimers, claimerIds, canEdit, projectProposal, currentUserId);
+  return toDetails(row, claimerIds, canEdit, projectProposal, currentUserId);
 }

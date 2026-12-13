@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { uuid } from 'expo-modules-core';
 
 import type { PickedAttachment } from './attachments/attachment-types';
@@ -18,6 +18,7 @@ import {
   type ProjectProposal,
 } from './project-proposal';
 import { DESCRIPTION_MAX_LENGTH, TITLE_MAX_LENGTH, type RequestType } from './request-types';
+import SelectField from './SelectField';
 import type { SubmitFailure, SubmitResult } from './submit/submit-request';
 
 export type NewRequest = {
@@ -49,11 +50,13 @@ type Props =
       mode?: 'create';
       // Tür ve alt tür listesi tablodan okunup verilir (request-types-query.ts).
       types: RequestType[];
-      // Talebi gönderir ve sonucu döner (GNL-2.1-T6). Başarıda "Talebiniz iletildi" görünür; hatada alanlar ve
-      // ekler formda kalır, "Tekrar dene" aynı talebi yeniden gönderir.
+      // Talebi gönderir ve sonucu döner (GNL-2.1-T6). Hatada alanlar ve ekler formda kalır, "Tekrar dene" aynı
+      // talebi yeniden gönderir.
       onSubmit: (request: NewRequest) => Promise<SubmitResult>;
-      // Başarı ekranındaki "Taleplerim'e dön" düğmesi.
-      onDone: () => void;
+      // 33 · GNL-2.R1: gönderilince çağrılır; ekran talep detayını açar ve bildirimi gösterir.
+      onSubmitted: (result: { requestId: string; trackingNo: string }) => void;
+      // Üst çubuğun solundaki öğe (geri düğmesi); sağında "Talebi oluştur" durur.
+      leading?: ReactNode;
     }
   | {
       // 19 · GNL-2.4-T2 · Düzenleme: form talebin mevcut başlığı, açıklaması ve (proje önerisiyse) dört proje
@@ -66,9 +69,9 @@ type Props =
       saving?: boolean;
     };
 
-// Hata metni: ne oldu + ne yapmalı; teknik terim yok.
+// Hata metni: ne oldu + ne yapmalı; teknik terim yok. offline metni 33 · GNL-2.R1'den.
 const FAILURE_MESSAGES: Record<SubmitFailure, string> = {
-  offline: 'Bağlantı yok. Yazdıkların ve eklerin silinmedi; bağlantın gelince tekrar dene.',
+  offline: 'Bağlantı yok, bağlantı gelince gönderebilirsin.',
   rejected: 'Talep gönderilemedi. Yazdıkların ve eklerin silinmedi; biraz sonra tekrar dene.',
 };
 
@@ -76,7 +79,8 @@ type SendState =
   | { phase: 'idle' }
   | { phase: 'sending' }
   | { phase: 'failed'; failure: SubmitFailure }
-  | { phase: 'sent'; trackingNo: string };
+  // Gönderildi: ekran detaya geçerken form ikinci kez gönderilmesin.
+  | { phase: 'sent' };
 
 export default function RequestForm(props: Props) {
   const editing = props.mode === 'edit';
@@ -98,6 +102,10 @@ export default function RequestForm(props: Props) {
   const [keptAttachments, setKeptAttachments] = useState<RequestAttachment[]>(
     props.mode === 'edit' ? props.initial.attachments : [],
   );
+  // 33 · GNL-2.R1: yeni talepte "Talebi oluştur" pasif değildir; eksik alanla basılınca gönderilmez ve uyarı çıkar.
+  // "Zorunlu alan" işaretleri ilk denemeden sonra görünür (düzenlemede her zaman).
+  const [attempted, setAttempted] = useState(false);
+  const titleRef = useRef<TextInputInstance>(null);
 
   const selectedType = types.find((type) => type.id === typeId);
   const subtypes = selectedType?.subtypes ?? [];
@@ -125,7 +133,21 @@ export default function RequestForm(props: Props) {
   const saving = props.mode === 'edit' && props.saving === true;
   const canSubmit = editing
     ? !titleMissing && !descriptionMissing && !proposalMissing && changed && !saving
-    : !typeMissing && !titleMissing && !descriptionMissing && !proposalMissing && !sending;
+    : !sending && send.phase !== 'sent';
+  const showMissing = editing || attempted;
+  const missingFields = [
+    typeMissing && !editing ? 'Tür' : null,
+    titleMissing ? 'Başlık' : null,
+    descriptionMissing ? 'Açıklama' : null,
+    proposalMissing ? 'proje önerisi alanları' : null,
+  ].filter((field): field is string => field !== null);
+  // Uyarı: yalnız başlık eksikse onu söyler (AC: başlık boşsa uyarı); birden çok alan eksikse hepsini sayar.
+  const missingWarning =
+    !editing && attempted && missingFields.length > 0
+      ? missingFields.length === 1 && titleMissing
+        ? 'Başlık boş. Talebi göndermek için bir başlık yaz.'
+        : `Talep gönderilmedi. Doldurman gerekenler: ${missingFields.join(', ')}.`
+      : null;
 
   function setProposalField(field: keyof ProjectProposal, value: string) {
     setProposal((previous) => ({ ...previous, [field]: value }));
@@ -149,7 +171,12 @@ export default function RequestForm(props: Props) {
       });
       return;
     }
-    if (typeId === null) return;
+    setAttempted(true);
+    if (missingFields.length > 0 || typeId === null) {
+      // Başlık eksikse imleç başlığa gider: kişi uyarıyla birlikte nereye yazacağını görür.
+      if (titleMissing) titleRef.current?.focus();
+      return;
+    }
     setSend({ phase: 'sending' });
     const result = await props.onSubmit({
       clientRequestId,
@@ -161,79 +188,122 @@ export default function RequestForm(props: Props) {
       projectProposal: projectProposalToSend(selectedType?.code, proposal),
       attachments,
     });
-    setSend(result.ok ? { phase: 'sent', trackingNo: result.trackingNo } : { phase: 'failed', failure: result.failure });
+    if (result.ok) {
+      setSend({ phase: 'sent' });
+      props.onSubmitted({ requestId: result.requestId, trackingNo: result.trackingNo });
+    } else {
+      setSend({ phase: 'failed', failure: result.failure });
+    }
   }
 
-  if (send.phase === 'sent') {
-    return (
-      <View style={styles.sent} testID="request-sent">
-        <Text style={styles.sentTitle} accessibilityRole="header">
-          Talebiniz iletildi
-        </Text>
-        <Text style={styles.sentText}>Takip numarası</Text>
-        <Text style={styles.trackingNo} selectable testID="tracking-no">
-          {send.trackingNo}
-        </Text>
-        <Pressable
-          style={styles.submit}
-          onPress={props.mode === 'edit' ? undefined : props.onDone}
-          accessibilityRole="button"
-        >
-          <Text style={styles.submitText}>{"Taleplerim'e dön"}</Text>
-        </Pressable>
-      </View>
-    );
-  }
+  const submitLabel = editing
+    ? saving
+      ? 'Kaydediliyor…'
+      : 'Kaydet'
+    : sending || send.phase === 'sent'
+      ? 'Gönderiliyor…'
+      : send.phase === 'failed'
+        ? 'Tekrar dene'
+        : 'Talebi oluştur';
 
-  return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+  const submitButton = (
+    <Pressable
+      testID="request-submit"
+      style={[editing ? styles.submit : styles.submitTop, !canSubmit && styles.submitDisabled]}
+      onPress={() => void submit()}
+      disabled={!canSubmit}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !canSubmit, busy: sending || saving }}
+    >
+      <Text style={styles.submitText}>{submitLabel}</Text>
+    </Pressable>
+  );
+
+  // Uyarılar yeni talepte üst çubuğun hemen altında: düğme üstte olduğu için kişi uyarıyı orada görür.
+  const notices = (
+    <>
+      {missingWarning !== null && (
+        <View style={styles.failure} testID="missing-warning" accessibilityRole="alert">
+          <Text style={styles.failureText}>{missingWarning}</Text>
+        </View>
+      )}
+      {send.phase === 'failed' && (
+        <View style={styles.failure} testID="submit-error" accessibilityRole="alert">
+          <Text style={styles.failureText}>{FAILURE_MESSAGES[send.failure]}</Text>
+        </View>
+      )}
+    </>
+  );
+
+  // 33 · GNL-2.R1 · Alan sırası: tür (açılır seçim), varsa alt tür, başlık, açıklama, kim görebilir, ekler.
+  // Yeni talepte "Talebi oluştur" üst çubukta sabit durur; klavye açılınca da görünür kalır. Kaydırma alanı
+  // klavye kadar içeri çekilir (iOS: automaticallyAdjustKeyboardInsets; Android'de pencere klavyeyle küçülür),
+  // odaklanan alan klavyenin altında kalmaz.
+  const fields = (
+    <ScrollView
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+    >
       <Text style={styles.heading}>{editing ? 'Talebi düzenle' : 'Yeni talep'}</Text>
 
-      {!editing && <FieldLabel label="Tür" missing={typeMissing} />}
-      <View style={styles.options}>
-        {types.map((type) => (
-          <Option
-            key={type.id}
-            label={type.name}
-            selected={type.id === typeId}
-            onPress={() => selectType(type.id)}
+      {!editing && (
+        <>
+          <FieldLabel label="Tür" missing={showMissing && typeMissing} />
+          <SelectField<string | null>
+            testID="request-type-select"
+            label="Tür"
+            placeholder="Tür seç"
+            options={types.map((type) => ({ value: type.id, label: type.name }))}
+            value={typeId}
+            onChange={(value) => {
+              if (value !== null) selectType(value);
+            }}
+            invalid={showMissing && typeMissing}
           />
-        ))}
-      </View>
+        </>
+      )}
 
       {subtypes.length > 0 && (
         <>
           <FieldLabel label="Alt tür (isteğe bağlı)" missing={false} />
-          <View style={styles.options}>
-            {subtypes.map((subtype) => (
-              <Option
-                key={subtype.id}
-                label={subtype.name}
-                selected={subtype.id === subtypeId}
-                // Seçili alt türe tekrar basınca seçim kalkar; alt tür zorunlu değil.
-                onPress={() => setSubtypeId(subtype.id === subtypeId ? null : subtype.id)}
-              />
-            ))}
-          </View>
+          <SelectField<string | null>
+            testID="request-subtype-select"
+            label="Alt tür"
+            placeholder="Seçilmedi"
+            // Alt tür zorunlu değil: "Seçilmedi" seçimi kaldırır.
+            options={[
+              { value: null, label: 'Seçilmedi' },
+              ...subtypes.map((subtype) => ({ value: subtype.id, label: subtype.name })),
+            ]}
+            value={subtypeId}
+            onChange={setSubtypeId}
+          />
         </>
       )}
 
-      <FieldLabel label="Başlık" missing={titleMissing} />
+      <FieldLabel
+        label="Başlık"
+        missing={showMissing && titleMissing}
+        right={
+          <Text style={styles.counterInline} accessibilityLabel={`${title.length} / ${TITLE_MAX_LENGTH} karakter`}>
+            {title.length}/{TITLE_MAX_LENGTH}
+          </Text>
+        }
+      />
       <TextInput
-        style={[styles.input, titleMissing && styles.inputMissing]}
+        ref={titleRef}
+        style={[styles.input, showMissing && titleMissing && styles.inputMissing]}
         value={title}
         onChangeText={setTitle}
         maxLength={TITLE_MAX_LENGTH}
         placeholder="Kısaca ne istiyorsun?"
         accessibilityLabel="Başlık"
       />
-      <Text style={styles.counter}>
-        {title.length}/{TITLE_MAX_LENGTH}
-      </Text>
 
-      <FieldLabel label="Açıklama" missing={descriptionMissing} />
+      <FieldLabel label="Açıklama" missing={showMissing && descriptionMissing} />
       <TextInput
-        style={[styles.input, styles.multiline, descriptionMissing && styles.inputMissing]}
+        style={[styles.input, styles.multiline, showMissing && descriptionMissing && styles.inputMissing]}
         value={description}
         onChangeText={setDescription}
         maxLength={DESCRIPTION_MAX_LENGTH}
@@ -249,7 +319,7 @@ export default function RequestForm(props: Props) {
       {isProposal &&
         PROJECT_PROPOSAL_FIELDS.map((field) => {
           const value = proposal[field.key];
-          const missing = value.trim().length === 0;
+          const missing = showMissing && value.trim().length === 0;
           return (
             <View key={field.key} style={styles.field}>
               <FieldLabel label={field.title} missing={missing} />
@@ -293,62 +363,35 @@ export default function RequestForm(props: Props) {
       )}
       <AttachmentPicker value={attachments} onChange={setAttachments} existingCount={keptAttachments.length} />
 
-      {send.phase === 'failed' && (
-        <View style={styles.failure} testID="submit-error" accessibilityRole="alert">
-          <Text style={styles.failureText}>{FAILURE_MESSAGES[send.failure]}</Text>
-        </View>
-      )}
-
-      <Pressable
-        style={[styles.submit, !canSubmit && styles.submitDisabled]}
-        onPress={() => void submit()}
-        disabled={!canSubmit}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !canSubmit, busy: sending || saving }}
-      >
-        <Text style={styles.submitText}>
-          {editing
-            ? saving
-              ? 'Kaydediliyor…'
-              : 'Kaydet'
-            : sending
-              ? 'Gönderiliyor…'
-              : send.phase === 'failed'
-                ? 'Tekrar dene'
-                : 'Gönder'}
-        </Text>
-      </Pressable>
+      {/* Düzenlemede "Kaydet" eskisi gibi formun sonunda (bu task yeni talep formu içindir). */}
+      {editing && notices}
+      {editing && submitButton}
     </ScrollView>
   );
-}
 
-function FieldLabel({ label, missing }: { label: string; missing: boolean }) {
+  if (editing) return fields;
+
   return (
-    <View style={styles.fieldLabel}>
-      <Text style={styles.label}>{label}</Text>
-      {missing && <Text style={styles.missingText}>Zorunlu alan</Text>}
+    <View style={styles.root}>
+      <View style={styles.topBar}>
+        <View style={styles.leading}>{props.leading}</View>
+        {submitButton}
+      </View>
+      {(missingWarning !== null || send.phase === 'failed') && <View style={styles.notices}>{notices}</View>}
+      {fields}
     </View>
   );
 }
 
-function Option({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
+function FieldLabel({ label, missing, right }: { label: string; missing: boolean; right?: ReactNode }) {
   return (
-    <Pressable
-      style={[styles.option, selected && styles.optionSelected]}
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-    >
-      <Text>{label}</Text>
-    </Pressable>
+    <View style={styles.fieldLabel}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.fieldLabelRight}>
+        {missing && <Text style={styles.missingText}>Zorunlu alan</Text>}
+        {right}
+      </View>
+    </View>
   );
 }
 
@@ -359,27 +402,26 @@ const BLUE = '#1565c0';
 const MIN_TOUCH_SIZE = 44;
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+  },
+  leading: { flexShrink: 1 },
+  notices: { paddingHorizontal: 16 },
   container: { padding: 16, gap: 6 },
-  sent: { flex: 1, justifyContent: 'center', padding: 24, gap: 8 },
-  sentTitle: { fontSize: 22, fontWeight: '700', textAlign: 'center' },
-  sentText: { fontSize: 15, textAlign: 'center' },
-  trackingNo: { fontSize: 24, fontWeight: '700', textAlign: 'center', marginBottom: 16 },
   failure: { borderWidth: 1, borderColor: RED, borderRadius: 8, padding: 12, marginTop: 8 },
   failureText: { fontSize: 14, color: RED },
   heading: { fontSize: 22, fontWeight: '700', marginBottom: 8 },
-  fieldLabel: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
+  fieldLabel: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 },
+  fieldLabelRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  counterInline: { fontSize: 12, color: '#666' },
   label: { fontSize: 15, fontWeight: '600' },
   missingText: { fontSize: 13, color: RED },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: {
-    minHeight: MIN_TOUCH_SIZE,
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#bbb',
-    borderRadius: 22,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
   optionSelected: { borderColor: BLUE, backgroundColor: '#e3f2fd' },
   input: {
     minHeight: MIN_TOUCH_SIZE,
@@ -410,6 +452,14 @@ const styles = StyleSheet.create({
     backgroundColor: BLUE,
     borderRadius: 8,
     paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  submitTop: {
+    minHeight: MIN_TOUCH_SIZE,
+    backgroundColor: BLUE,
+    borderRadius: 22,
+    paddingHorizontal: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },

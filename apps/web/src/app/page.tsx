@@ -1,11 +1,7 @@
-import { UYGULAMA_ADI } from "@gunluk/shared";
+import { redirect } from "next/navigation";
 
-// Boş iskelet: ortak paketten (@gunluk/shared) okunan uygulama adını gösterir.
+// Ana adres panelin açılış ekranına gider; girişten sonraki adresle aynı (login/actions.ts, AFTER_LOGIN_PATH).
+// Oturum yoksa /records kişiyi giriş sayfasına yönlendirir (checkRecordsAccess).
 export default function Home() {
-  return (
-    <main>
-      <h1>{UYGULAMA_ADI}</h1>
-      <p>Web panel iskeleti çalışıyor.</p>
-    </main>
-  );
+  redirect("/records");
 }

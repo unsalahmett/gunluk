@@ -6,6 +6,7 @@ import EntryKindBadge from '../records/EntryKindBadge';
 import Avatar from '../ui/Avatar';
 import { CARD_SHADOW } from '../ui/card-shadow';
 import { initialsOf } from '../lib/person-name';
+import ReactionBar from '../reactions/ReactionBar';
 import { formatEntryWhen } from './entry-time';
 import type { FeedEntry } from './feed-query';
 
@@ -19,7 +20,7 @@ type FeedCardProps = {
  * Akıştaki kayıt kartı (tasarım: "Akış"): avatar, ad, "Squad · gün · saat", tür etiketi ve kayıt metni (en çok 4 satır).
  * Kendi kartına dokununca kayıt detayı açılır; detay ekranı yalnız kullanıcının kendi kaydı içindir (GNL-1.10-T3),
  * başkasının kartı dokunulmaz.
- * Beğeni, yorum, etiket ve görsel alanları ilgili task'lar onaylanınca eklenecek.
+ * Altta tepki çubuğu (07 · GNL-5.3-T2). Yorum, etiket ve görsel alanları ilgili task'lar onaylanınca eklenecek.
  */
 export default function FeedCard({ entry, today }: FeedCardProps) {
   const meta = [entry.squadName, formatEntryWhen(entry.createdAt, today)].filter(Boolean).join(' · ');
@@ -44,6 +45,7 @@ export default function FeedCard({ entry, today }: FeedCardProps) {
       <Text style={styles.body} numberOfLines={4}>
         {entry.body}
       </Text>
+      <ReactionBar entryId={entry.id} viewerId={entry.viewerId} initial={entry.reactions} />
     </>
   );
 

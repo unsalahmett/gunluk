@@ -8,6 +8,8 @@
 
 import type { ImageSourcePropType } from 'react-native';
 
+import type { ReactionState } from '../reactions/reaction-state';
+
 /** Yapılan iş, Deneyim, Etkileşim, Anı, Öğrenme. Sıra veritabanındaki gibi (GNL-1.3). */
 export const RECORD_KINDS = ['work_done', 'experience', 'interaction', 'memory', 'learning'] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
@@ -59,6 +61,10 @@ export type RecordDetail = RecordSummary & {
   imagesComplete: boolean;
   /** Kaydın sprinti (ortak.sprints.name); sprint yoksa ya da okunamadıysa null (23 · GNL-1.2-T4). */
   sprintName: string | null;
+  /** Oturumdaki kişi; tepki çubuğu kendi tepkisini bununla bulur (07 · GNL-5.3-T2). */
+  viewerId: string;
+  /** Kaydın tepkileri; okunamazsa boş (detay yine açılır). */
+  reactions: ReactionState;
 };
 
 /** İmleç tabanlı sayfalamanın bir sayfası. `nextCursor` null ise başka sayfa yoktur. */

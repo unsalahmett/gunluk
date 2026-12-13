@@ -160,6 +160,7 @@ apps/mobile      mobil uygulama (React Native, Expo)
 apps/web         yönetim paneli (Next.js)
 packages/        ortak tipler ve ayarlar
 docs/adr/        mimari kararlar (ADR)
+docs/tasarim/    arayüz tasarım kuralları (revize ve güncel)
 .github/         CI, PR ve issue şablonları
 ```
 

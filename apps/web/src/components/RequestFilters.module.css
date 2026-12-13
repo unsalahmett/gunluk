@@ -24,6 +24,21 @@
   font-size: 14px;
 }
 
+/* GNL-8.3-T1: "Yalnız gecikenler" */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 14px;
+}
+
+.check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
 .clear {
   min-height: 36px;
   padding: 4px 12px;

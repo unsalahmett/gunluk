@@ -25,8 +25,6 @@ export type RequestDetails = RequestSummary & {
   // ISO 8601 tarih metni (veritabanındaki created_at)
   createdAt: string;
   audience: Audience;
-  // Talebi üstlenen sorumluların adları (request_claims)
-  claimedBy: string[];
   // Talebin sorumlu sayılan kişileri: üstlenenler (request_claims) ve elle atanan kişi (assigned_user_id).
   // Grup üyeliği RLS izin vermediği için okunmaz.
   responsibleUserIds: string[];

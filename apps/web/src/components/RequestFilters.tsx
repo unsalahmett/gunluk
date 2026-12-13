@@ -15,6 +15,7 @@ type Props = {
 };
 
 // 10 · GNL-3.6-T3 · Talep kutusu filtreleri (AC3): tür, durum, atanan grup, tarih aralığı.
+// 05 · GNL-8.3-T1 · "Yalnız gecikenler" (AC3).
 // Değişiklik adresi günceller; liste sunucuda yeniden hazırlanır, sayfa yenilenmez. Filtreler adreste durduğu için
 // bağlantı paylaşılabilir. Seçenekler tablodan gelir (kabul kriteri 2).
 export default function RequestFilters({ tab, options, values }: Props) {
@@ -67,6 +68,14 @@ export default function RequestFilters({ tab, options, values }: Props) {
           min={values.from ?? undefined}
           onChange={(e) => apply({ ...values, to: e.target.value || null })}
         />
+      </label>
+      <label className={styles.check}>
+        <input
+          type="checkbox"
+          checked={values.overdue}
+          onChange={(e) => apply({ ...values, overdue: e.target.checked })}
+        />
+        <span>Yalnız gecikenler</span>
       </label>
       {hasAnyFilter(values) ? (
         <button type="button" className={styles.clear} onClick={() => apply(NO_FILTERS)}>

@@ -49,7 +49,7 @@ async function RequestsContent({ searchParams }: Pick<PageProps<"/requests">, "s
   const filters = parseRequestFilters(params);
   const [{ rows, hasMore }, filterOptions] = await Promise.all([
     fetchInbox(tab, userId, filters),
-    fetchRequestFilterOptions(),
+    fetchRequestFilterOptions(filters.groupId),
   ]);
 
   return (

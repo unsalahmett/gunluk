@@ -45,3 +45,15 @@
   background: #fff4d6;
   color: #7a5200;
 }
+
+/* GNL-8.3-T1: 2 iş günü içinde ilk yanıtı gelmeyen açık talep */
+.overdue {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #fde2e1;
+  color: #9b1c1c;
+}

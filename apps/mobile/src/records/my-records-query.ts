@@ -88,13 +88,23 @@ type MyRecordsOptions = {
    * Ekran türü değiştirince imleci sıfırlayıp ilk sayfadan başlar (35 · GNL-1.11-T2).
    */
   kind?: RecordKind | null;
+  /**
+   * Yalnız metninde bu ifade geçen kayıtlar (07 · GNL-4.3-T1, AC1/AC3). Boş ya da yalnız boşluksa uygulanmaz.
+   * Büyük/küçük harf ve Türkçe I/İ duyarsız kısmi eşleşmeyi sunucudaki gunluk.search_my_entries yapar.
+   * Tür filtresi, sıralama ve sayfalama aramayla birlikte aynen çalışır.
+   */
+  search?: string | null;
 };
 
 /**
  * Oturumdaki kullanıcının kayıtlarından bir sayfa getirir.
  * Hata olursa fırlatır; ekran hata durumunu ve "Tekrar dene"yi gösterir.
  */
-export async function fetchMyRecords({ cursor = null, kind = null }: MyRecordsOptions = {}): Promise<RecordPage> {
+export async function fetchMyRecords({
+  cursor = null,
+  kind = null,
+  search = null,
+}: MyRecordsOptions = {}): Promise<RecordPage> {
   // Bilinmeyen tür sessizce "Tümü"ye dönmesin; tip dışı bir değer gelirse hata görünsün.
   if (kind !== null && !RECORD_KINDS.includes(kind)) {
     throw new Error(`Bilinmeyen kayıt türü: ${String(kind)}`);
@@ -109,11 +119,15 @@ export async function fetchMyRecords({ cursor = null, kind = null }: MyRecordsOp
     throw new Error('Kayıtlarım için oturum gerekli.');
   }
 
-  let query = supabase
-    .schema('gunluk')
-    .from('entries')
-    .select(RECORD_COLUMNS)
-    .eq('user_id', userId);
+  // Arama varsa satırlar gunluk.search_my_entries'ten gelir (Türkçe harf katlaması sunucuda); yoksa tablodan.
+  // İkisi de gunluk.entries satırı döndürür; user_id, tür, imleç ve sıralama üstüne aynen eklenir.
+  const trimmedSearch = search?.trim() ?? '';
+  const source =
+    trimmedSearch === ''
+      ? supabase.schema('gunluk').from('entries').select(RECORD_COLUMNS)
+      : supabase.schema('gunluk').rpc('search_my_entries', { p_query: trimmedSearch }).select(RECORD_COLUMNS);
+
+  let query = source.eq('user_id', userId);
 
   // Tür filtresi (GNL-1.11, AC2). Sıralama ve imleç aynı kalır; filtre yalnız hangi satırların sayılacağını daraltır.
   if (kind !== null) {
