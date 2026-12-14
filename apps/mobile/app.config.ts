@@ -5,6 +5,8 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 const EXPO_USERNAME = "ahmetunsal";
 const EAS_PROJECT_ID = "ebcddf86-4e80-4a99-ad7e-4149b062397b";
 const IOS_BUNDLE_ID = "com.ahmetunsal.gunluk";
+// Ekip uygulamasıyla aynı telefonda yan yana kurulabilsin diye ayrı paket adı.
+const ANDROID_PACKAGE = "com.ahmetunsal.gunluk";
 const APPLE_TEAM_ID = "TXQRJ7H27Z";
 const UPDATE_CHANNEL = "testflight";
 
@@ -34,6 +36,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     infoPlist: { ...config.ios?.infoPlist, CFBundleDisplayName: "Günlük Test" },
     // Uygulama yalnız HTTPS kullanıyor: TestFlight'ta "Missing Compliance"ta takılmasın.
     config: { ...config.ios?.config, usesNonExemptEncryption: false },
+  },
+  android: {
+    ...config.android,
+    package: ANDROID_PACKAGE,
   },
   extra: {
     ...config.extra,

@@ -1,0 +1,106 @@
+# Yalnız Ahmet'in fork'unda: QA'nın Android'de test etmesi için EAS'ta (bulutta) APK alır.
+# Internal distribution: Play Store yok, build sayfasındaki QR ya da linkten direkt kurulur.
+# iOS'la aynı EAS Update kanalına (testflight) bağlı; JS değişiklikleri build beklemeden gelir.
+# İmza anahtarı GitHub secret'larında (ANDROID_KEYSTORE_*), EAS'a CI'dan verilir.
+name: Android
+
+on:
+  push:
+    branches: [testflight]
+    paths:
+      - package-lock.json
+      - apps/mobile/package.json
+      - apps/mobile/app.json
+      - apps/mobile/app.config.ts
+      - apps/mobile/eas.json
+      - apps/mobile/assets/**
+      - packages/*/package.json
+      - .github/workflows/android.yml
+  workflow_dispatch:
+
+# Son APK hep aynı adreste: github.com/unsalahmett/gunluk/releases/tag/android-test
+# QA yalnız bu sayfayı takip eder, giriş gerekmez.
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Bağımlılıklar
+        working-directory: .
+        run: npm ci
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: İmza anahtarını yaz
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > android-keystore.jks
+          jq -n --arg p "$KEYSTORE_PASSWORD" --arg a "$KEY_ALIAS" \
+            '{android: {keystore: {keystorePath: "android-keystore.jks", keystorePassword: $p, keyAlias: $a, keyPassword: $p}}}' > credentials.json
+
+      - name: EAS build
+        id: build
+        run: |
+          eas build --platform android --profile android-test --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
+          B=$(jq '.[0]' "$RUNNER_TEMP/build.json")
+          echo "url=https://expo.dev/accounts/ahmetunsal/projects/gunluk/builds/$(echo "$B" | jq -r .id)" >> "$GITHUB_OUTPUT"
+          echo "apk=$(echo "$B" | jq -r .artifacts.buildUrl)" >> "$GITHUB_OUTPUT"
+          echo "number=$(echo "$B" | jq -r .appBuildVersion)" >> "$GITHUB_OUTPUT"
+
+      - name: Sabit sayfaya koy (android-test release)
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_URL: ${{ steps.build.outputs.apk }}
+          BUILD_URL: ${{ steps.build.outputs.url }}
+          NUM: ${{ steps.build.outputs.number }}
+        run: |
+          curl -sSfL "$APK_URL" -o "$RUNNER_TEMP/gunluk-test.apk"
+          NOTES=$(printf 'Son Android test build: %s (%s)\n\n**Kurulum:** Telefondan aşağıdaki gunluk-test.apk dosyasına dokun, indir ve aç. İlk kurulumda "bilinmeyen kaynaklar" iznini ver. Eski sürüm varsa üstüne kurulur.\n\nKod değişiklikleri uygulamayı açınca kendiliğinden gelir; bu sayfadan yeniden kurman yalnız yeni build çıkınca gerekir.\n\n[EAS build sayfası](%s)' "$NUM" "$(date -u +%Y-%m-%d)" "$BUILD_URL")
+          if gh release view android-test >/dev/null 2>&1; then
+            gh release edit android-test --title "Android test (build $NUM)" --notes "$NOTES" --prerelease
+          else
+            gh release create android-test --target testflight --title "Android test (build $NUM)" --notes "$NOTES" --prerelease
+          fi
+          gh release upload android-test "$RUNNER_TEMP/gunluk-test.apk" --clobber
+
+      - name: Slack'e haber ver
+        if: always()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BUILD_RESULT: ${{ steps.build.outcome }}
+          BUILD_URL: ${{ steps.build.outputs.url }}
+          APK_URL: ${{ steps.build.outputs.apk }}
+          NUM: ${{ steps.build.outputs.number }}
+        run: |
+          [ -n "$SLACK_WEBHOOK_URL" ] || { echo "SLACK_WEBHOOK_URL yok, atlıyorum."; exit 0; }
+          if [ "$BUILD_RESULT" = "success" ]; then
+            TEXT=":robot_face: Android build $NUM hazır. Kurulum: <https://github.com/unsalahmett/gunluk/releases/tag/android-test|android-test sayfası> (telefondan APK'ya dokun, kur). <$BUILD_URL|EAS build>"
+          else
+            TEXT=":x: Android build kırıldı, ayrıntı: <$RUN_URL|GitHub>"
+          fi
+          jq -n --arg text "$TEXT" '{text: $text}' | curl -sS -X POST -H 'Content-type: application/json' --data @- "$SLACK_WEBHOOK_URL"

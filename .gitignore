@@ -62,3 +62,7 @@ Thumbs.db
 # --- Claude Code ---------------------------------------------------------------
 # Kişisel ayarlar dışarıda; ortak .claude/settings.json commit edilir.
 .claude/settings.local.json
+
+# Fork: Android imzası CI'da secret'tan yazılır, repoya girmez.
+apps/mobile/credentials.json
+apps/mobile/android-keystore.jks

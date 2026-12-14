@@ -23,6 +23,16 @@
       "environment": "production",
       "channel": "testflight",
       "autoIncrement": true
+    },
+    "android-test": {
+      "distribution": "internal",
+      "environment": "production",
+      "channel": "testflight",
+      "credentialsSource": "local",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "apk"
+      }
     }
   },
   "submit": {

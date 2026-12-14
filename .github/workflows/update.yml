@@ -1,5 +1,5 @@
 # Yalnız Ahmet'in fork'unda: testflight dalına her push'ta JS'i EAS Update ile gönderir.
-# PO'lar uygulamayı açınca yeni hali gelir; build ve TestFlight beklenmez.
+# iOS (TestFlight) ve Android (APK) aynı kanalda. PO'lar uygulamayı açınca yeni hali gelir; build ve TestFlight beklenmez.
 name: EAS Update
 
 on:
@@ -37,4 +37,4 @@ jobs:
 
       # Supabase değişkenleri EAS'taki production ortamından gelir (build'le aynı).
       - name: eas update
-        run: eas update --channel testflight --environment production --platform ios --auto --non-interactive
+        run: eas update --channel testflight --environment production --platform all --auto --non-interactive
