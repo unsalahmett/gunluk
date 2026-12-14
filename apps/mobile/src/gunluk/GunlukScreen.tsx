@@ -31,6 +31,13 @@ import Icon from '../ui/Icon';
 import ScreenHeader from '../ui/ScreenHeader';
 import StatusMessage from '../ui/StatusMessage';
 import TabScene from '../ui/TabScene';
+import {
+  canGoToPreviousMonth,
+  fetchEntryCalendar,
+  isBeforeProgram,
+  programStartInMonth,
+  type CalendarDay,
+} from './entry-calendar-query';
 import { fetchMonthRecords } from './month-records-query';
 import Text from '../ui/AppText';
 
@@ -54,8 +61,17 @@ export default function GunlukScreen() {
   // Sonuç hangi aya ait olduğunu da taşır; ay değişince eski ayın verisi yenisi gelene dek gösterilmez.
   const load = useCallback(
     async () => {
-      const [events, records] = await Promise.all([fetchEvents(month), fetchMonthRecords(month)]);
-      return { monthKey, events, records };
+      // Günlerin program durumu okunamazsa takvim yine açılır: program öncesi kısıtı, "Gün N" ve "Bu gün kayıt
+      // bırakmadın" gösterilmez, hata kaydedilir.
+      const [events, records, calendar] = await Promise.all([
+        fetchEvents(month),
+        fetchMonthRecords(month),
+        fetchEntryCalendar(month).catch((error: unknown) => {
+          console.error('Günlük: takvim durumu okunamadı', error);
+          return null;
+        }),
+      ]);
+      return { monthKey, events, records, calendar };
     },
     [month, monthKey],
   );
@@ -63,6 +79,7 @@ export default function GunlukScreen() {
   useReloadOnFocus(reload);
 
   const current = data && data.monthKey === monthKey ? data : null;
+  const calendar = current?.calendar ?? null;
 
   const eventsByDay = useMemo(() => groupByDay(current?.events ?? [], (event) => event.day), [current]);
   const recordsByDay = useMemo(() => groupByDay(current?.records ?? [], (record) => record.recordDate), [current]);
@@ -76,8 +93,14 @@ export default function GunlukScreen() {
   const cells = useMemo(() => buildMonthCells(month), [month]);
   const rows = Array.from({ length: cells.length / 7 }, (_, index) => cells.slice(index * 7, index * 7 + 7));
 
-  const selectedEvents = eventsByDay.get(selected) ?? [];
-  const selectedRecords = recordsByDay.get(selected) ?? [];
+  // Ay değişince seçilen gün ayın 1'i olur; program o ay başladıysa 1'i gösterilmez, seçim başlangıç gününe kayar.
+  const startInMonth = programStartInMonth(month, calendar);
+  const shownSelected = isBeforeProgram(selected, calendar) && startInMonth !== null ? startInMonth : selected;
+  const selectedEvents = eventsByDay.get(shownSelected) ?? [];
+  const selectedRecords = recordsByDay.get(shownSelected) ?? [];
+  const selectedDay = calendar?.days.get(shownSelected) ?? null;
+  // Ay verisi gelmeden önceki aya geçilmez: program başlangıcı o veriden okunur.
+  const previousEnabled = current !== null && canGoToPreviousMonth(month, calendar);
 
   return (
     <TabScene>
@@ -115,7 +138,12 @@ export default function GunlukScreen() {
 
           <View style={styles.calendarCard}>
             <View style={styles.monthRow}>
-              <MonthButton label="Önceki ay" icon="chevron-left" onPress={() => goToMonth(-1)} />
+              <MonthButton
+                label="Önceki ay"
+                icon="chevron-left"
+                disabled={!previousEnabled}
+                onPress={() => goToMonth(-1)}
+              />
               <Text style={styles.monthTitle}>{formatMonthTitle(month)}</Text>
               <MonthButton label="Sonraki ay" icon="chevron-right" onPress={() => goToMonth(1)} />
             </View>
@@ -131,6 +159,8 @@ export default function GunlukScreen() {
                 {row.map((day, columnIndex) => {
                   if (day === null) return <View key={columnIndex} style={styles.cell} />;
                   const date = dateKey(month, day);
+                  // Program başlangıcından önceki günler gösterilmez (AC6).
+                  if (isBeforeProgram(date, calendar)) return <View key={columnIndex} style={styles.cell} />;
                   return (
                     <DayCell
                       key={columnIndex}
@@ -140,7 +170,7 @@ export default function GunlukScreen() {
                       recordCount={recordsByDay.get(date)?.length ?? 0}
                       isToday={date === today}
                       isPast={date < today}
-                      isSelected={date === selected}
+                      isSelected={date === shownSelected}
                       onPress={() => setSelected(date)}
                     />
                   );
@@ -151,8 +181,8 @@ export default function GunlukScreen() {
 
           <Legend />
 
-          <Text style={styles.dayHeading} accessibilityRole="header">
-            {selected === today ? `${formatDayMonth(selected)} · Bugün` : formatDayMonth(selected)}
+          <Text style={styles.dayHeading} accessibilityRole="header" testID="selected-day-heading">
+            {formatSelectedDayHeading(shownSelected, today, selectedDay)}
           </Text>
 
           {current === null && !loading && failed ? (
@@ -171,14 +201,27 @@ export default function GunlukScreen() {
               style={styles.loading}
             />
           ) : selectedEvents.length === 0 && selectedRecords.length === 0 ? (
-            <Text testID="calendar-empty" style={styles.emptyDay}>
-              Bu günde etkinlik ya da kaydın yok.
-            </Text>
+            // Kayıtsız program günü: mesaj, "Kayıt oluştur" yok (kayıt formu tarihi bugüne sabit, GNL-4.5 AC2).
+            // Program dışı ya da gelecek gün: liste açılmaz (GNL-4.5 AC3). Durum okunamadıysa eski genel mesaj.
+            selectedDay?.status === 'missed' ? (
+              <Text testID="calendar-missed" style={styles.emptyDay}>
+                {MISSED_DAY_MESSAGE}
+              </Text>
+            ) : selectedDay === null ? (
+              <Text testID="calendar-empty" style={styles.emptyDay}>
+                Bu günde etkinlik ya da kaydın yok.
+              </Text>
+            ) : null
           ) : (
             <View style={styles.list}>
               {selectedEvents.map((event) => (
                 <EventCard key={`event-${event.id}`} event={event} />
               ))}
+              {selectedDay?.status === 'missed' && selectedRecords.length === 0 ? (
+                <Text testID="calendar-missed" style={styles.emptyDay}>
+                  {MISSED_DAY_MESSAGE}
+                </Text>
+              ) : null}
               {selectedRecords.map((record) => (
                 <RecordCard
                   key={record.id}
@@ -194,6 +237,20 @@ export default function GunlukScreen() {
   );
 }
 
+/** Kayıt bırakılmamış program gününe dokununca (GNL-4.5 AC2, GNL-4.6 AC2). */
+const MISSED_DAY_MESSAGE = 'Bu gün kayıt bırakmadın.';
+
+/** "10 Aralık · Gün 8 · Bugün": tarih, program günüyse "Gün N" (GNL-4.5 AC1), bugünse "Bugün". */
+function formatSelectedDayHeading(date: string, today: string, day: CalendarDay | null): string {
+  return [
+    formatDayMonth(date),
+    day?.programDayNo != null ? `Gün ${day.programDayNo}` : null,
+    date === today ? 'Bugün' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 function groupByDay<T>(items: T[], dayOf: (item: T) => string): Map<string, T[]> {
   const byDay = new Map<string, T[]>();
   for (const item of items) {
@@ -206,16 +263,19 @@ function groupByDay<T>(items: T[], dayOf: (item: T) => string): Map<string, T[]>
 function MonthButton({
   label,
   icon,
+  disabled = false,
   onPress,
 }: {
   label: string;
   icon: 'chevron-left' | 'chevron-right';
+  disabled?: boolean;
   onPress: () => void;
 }) {
   return (
     <GlassButton
       variant="clear"
       accessibilityLabel={label}
+      disabled={disabled}
       height={44}
       onPress={onPress}
       icon={<Icon name={icon} color={RENK.metin} size={20} />}
