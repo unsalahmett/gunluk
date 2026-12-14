@@ -80,8 +80,10 @@ jobs:
         run: |
           curl -sSfL "$APK_URL" -o "$RUNNER_TEMP/gunluk-test.apk"
           NOTES=$(printf 'Son Android test build: %s (%s)\n\n**Kurulum:** Telefondan aşağıdaki gunluk-test.apk dosyasına dokun, indir ve aç. İlk kurulumda "bilinmeyen kaynaklar" iznini ver. Eski sürüm varsa üstüne kurulur.\n\nKod değişiklikleri uygulamayı açınca kendiliğinden gelir; bu sayfadan yeniden kurman yalnız yeni build çıkınca gerekir.\n\n[EAS build sayfası](%s)' "$NUM" "$(date -u +%Y-%m-%d)" "$BUILD_URL")
-          if gh release view android-test >/dev/null 2>&1; then
-            gh release edit android-test --title "Android test (build $NUM)" --notes "$NOTES" --prerelease
+          if gh release view android-test --json body --jq .body > "$RUNNER_TEMP/govde.md" 2>/dev/null; then
+            # PR önizleme bölümünü (pr-preview.yml yazar) koru.
+            PR_BOLUM=$(awk 'f{print} /<!-- pr-onizleme -->/{f=1; print}' "$RUNNER_TEMP/govde.md")
+            gh release edit android-test --title "Android test (build $NUM)" --notes "$NOTES"$'\n\n'"$PR_BOLUM" --prerelease
           else
             gh release create android-test --target testflight --title "Android test (build $NUM)" --notes "$NOTES" --prerelease
           fi

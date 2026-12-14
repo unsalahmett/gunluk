@@ -86,8 +86,20 @@ jobs:
             echo "$(date -u +%H:%M) dev çekildi, EAS Update başlatıldı."
           }
 
+          # Ekip reposunda açık PR'lar ya da testflight değişince PR önizlemelerini tazele.
+          PR_IZ=""
+          prlari_kontrol() {
+            local IZ
+            IZ=$(gh api "repos/Divizyon/gunluk/pulls?state=open&per_page=50" --jq '[.[] | "\(.number):\(.head.sha)"] | join(",")' || return 0)
+            IZ="$IZ|$(git rev-parse HEAD)"
+            if [ "$IZ" != "$PR_IZ" ]; then
+              gh workflow run pr-preview.yml --ref testflight && PR_IZ="$IZ"
+            fi
+          }
+
           while :; do
             senkronla || exit 1
+            prlari_kontrol
             [ "$(( $(date +%s) + ARALIK_SN ))" -ge "$BITIS" ] && break
             sleep "$ARALIK_SN"
           done

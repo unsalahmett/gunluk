@@ -1,0 +1,145 @@
+# Yalnız Ahmet'in fork'unda: ekip reposundaki (Divizyon/gunluk) her açık PR'ı test uygulamasında denenebilir yapar.
+# PR, fork'un testflight dalının üstüne merge edilir ve JS'i "pr-<numara>" EAS Update kanalına gönderilir.
+# QA her şeyi fork'un android-test release sayfasından takip eder: altta her açık PR için QR ve durum yazar
+# (hazır / yeni build gerekir / çakışma). QR uygulamada gunluk://pr-preview?pr=N'i açar, uygulama o PR'a geçer.
+# Ekip reposuna hiçbir şey yazmaz; yalnız açık PR'ları okur.
+# Neyin işlendiği "pr-onizleme-durum" dalındaki durum.txt'de tutulur; değişmeyen PR yeniden işlenmez.
+# Sync döngüsü PR'larda ya da testflight'ta değişiklik görünce bunu başlatır.
+name: PR önizleme
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pr-preview
+  cancel-in-progress: false
+
+env:
+  TEAM_REPO: Divizyon/gunluk
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: testflight
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: PR'ları işle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BASE_SHA=$(git rev-parse HEAD)
+
+          # Önceki durum: "<pr> <pr_sha> <testflight_sha> <sonuc>"
+          DURUM="$RUNNER_TEMP/durum.txt"
+          if git fetch -q origin pr-onizleme-durum 2>/dev/null; then
+            git show FETCH_HEAD:durum.txt > "$DURUM" 2>/dev/null || : > "$DURUM"
+          else
+            : > "$DURUM"
+          fi
+          YENI="$RUNNER_TEMP/yeni.txt"; : > "$YENI"
+
+          runtime() {
+            local RT
+            RT=$(cd apps/mobile && npx expo-updates runtimeversion:resolve --platform "$1" | jq -r '.runtimeVersion // empty')
+            [ -n "$RT" ] || { echo "::error::$1 runtime hesaplanamadı" >&2; exit 1; }
+            echo "$RT"
+          }
+
+          # Mevcut build'lerin runtime'ı (testflight'ın native hâli).
+          npm ci --no-audit --no-fund
+          BASE_RT="$(runtime android) $(runtime ios)"
+          BASE_LOCK=$(git hash-object package-lock.json)
+          echo "testflight runtime: $BASE_RT"
+
+          gh api "repos/$TEAM_REPO/pulls?state=open&per_page=50" > "$RUNNER_TEMP/prlar.json"
+          jq -r '.[] | "\(.number) \(.head.sha)"' "$RUNNER_TEMP/prlar.json" > "$RUNNER_TEMP/prlar.txt"
+          while read -r PR SHA; do
+            ESKI=$(awk -v p="$PR" '$1==p' "$DURUM")
+            if [ "$(echo "$ESKI" | awk '{print $2" "$3}')" = "$SHA $BASE_SHA" ]; then
+              echo "$ESKI" >> "$YENI"; echo "#$PR değişmemiş."; continue
+            fi
+            echo "::group::PR #$PR ($SHA)"
+            git reset -q --hard "$BASE_SHA"
+            git fetch -q --no-tags "https://github.com/$TEAM_REPO.git" "pull/$PR/head"
+            if ! git merge -q --no-edit FETCH_HEAD; then
+              git merge --abort || true
+              SONUC=cakisma
+            else
+              [ "$(git hash-object package-lock.json)" = "$BASE_LOCK" ] || npm ci --no-audit --no-fund
+              PR_RT="$(runtime android) $(runtime ios)"
+              if [ "$PR_RT" != "$BASE_RT" ]; then
+                SONUC=native
+              else
+                (cd apps/mobile && eas update --branch "pr-$PR" --environment production --platform all \
+                  --message "PR #$PR @ ${SHA:0:7}" --non-interactive)
+                (cd apps/mobile && eas channel:create "pr-$PR" --non-interactive >/dev/null 2>&1) || true
+                SONUC=hazir
+              fi
+            fi
+            echo "$PR $SHA $BASE_SHA $SONUC" >> "$YENI"
+            echo "#$PR: $SONUC"
+            echo "::endgroup::"
+          done < "$RUNNER_TEMP/prlar.txt"
+
+          # android-test release sayfasının alt kısmını (işaretten sonrası) PR listesiyle yenile.
+          # Üst kısmı (son APK) android.yml yazar ve bu bölümü korur.
+          BOLUM="$RUNNER_TEMP/bolum.md"
+          {
+            echo '<!-- pr-onizleme -->'
+            echo "## Açık PR'ları dene"
+            echo ''
+            echo "Telefon kamerasıyla PR'ın QR'ını okut, uygulama o PR'a geçer. Geri dönmek için uygulamada \`gunluk://pr-preview\` açılır, **Ana sürüme dön**e basılır. Liste her birkaç dakikada güncellenir."
+            echo ''
+            if [ ! -s "$YENI" ]; then echo '_Şu an açık PR yok._'; fi
+            while read -r PR SHA _ SONUC; do
+              BASLIK=$(jq -r --argjson n "$PR" '.[] | select(.number==$n) | "\(.title) (\(.user.login))"' "$RUNNER_TEMP/prlar.json")
+              echo "### #$PR · $BASLIK"
+              case "$SONUC" in
+                hazir)
+                  U=$(jq -rn --arg u "gunluk://pr-preview?pr=$PR" '$u|@uri')
+                  echo "<img src=\"https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=$U\" width=\"160\" alt=\"PR $PR QR\">"
+                  echo ''
+                  echo "Hazır (\`${SHA:0:7}\`) · [PR'ı aç](https://github.com/$TEAM_REPO/pull/$PR)" ;;
+                native)
+                  echo "Native tarafı değiştiriyor, mevcut uygulamada denenemez: **yeni build gerekir** (PR dev'e girince kendiliğinden alınır). [PR'ı aç](https://github.com/$TEAM_REPO/pull/$PR)" ;;
+                *)
+                  echo "Test dalıyla çakışıyor, önizleme hazırlanamadı. [PR'ı aç](https://github.com/$TEAM_REPO/pull/$PR)" ;;
+              esac
+              echo ''
+            done < "$YENI"
+          } > "$BOLUM"
+          if gh release view android-test --json body --jq .body > "$RUNNER_TEMP/govde.md" 2>/dev/null; then
+            awk '/<!-- pr-onizleme -->/{exit} {print}' "$RUNNER_TEMP/govde.md" > "$RUNNER_TEMP/ust.md"
+            cat "$RUNNER_TEMP/ust.md" "$BOLUM" > "$RUNNER_TEMP/yeni-govde.md"
+            gh release edit android-test --notes-file "$RUNNER_TEMP/yeni-govde.md"
+          else
+            { echo 'İlk Android build henüz hazır değil.'; echo ''; cat "$BOLUM"; } > "$RUNNER_TEMP/yeni-govde.md"
+            gh release create android-test --target testflight --title "Android test" --prerelease --notes-file "$RUNNER_TEMP/yeni-govde.md"
+          fi
+
+          # Durumu kaydet (yalnız açık PR'lar kalır).
+          git reset -q --hard "$BASE_SHA"
+          git checkout -q --orphan durum-tmp
+          git rm -rq --cached . && git clean -fdq -e node_modules
+          cp "$YENI" durum.txt && git add durum.txt
+          git commit -qm "PR önizleme durumu" && git push -qf origin HEAD:pr-onizleme-durum
+          cat durum.txt
