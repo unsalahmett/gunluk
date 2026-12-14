@@ -1,5 +1,6 @@
 # Yalnız Ahmet'in fork'unda: ekip reposundaki (Divizyon/gunluk) her açık PR'ı test uygulamasında denenebilir yapar.
 # PR, fork'un testflight dalının üstüne merge edilir ve JS'i "pr-<numara>" EAS Update kanalına gönderilir.
+# Yalnız mobile (apps/mobile, packages/) dokunan PR'lar işlenir.
 # QA her şeyi fork'un android-test release sayfasından takip eder: altta her açık PR için QR ve durum yazar
 # (hazır / yeni build gerekir / çakışma). QR uygulamada gunluk://pr-preview?pr=N'i açar, uygulama o PR'a geçer.
 # PR_COMMENT_TOKEN secret'ı varsa (Ahmet'in kişisel token'ı) Divizyon/gunluk PR'larına da tek bir yorum yazar ve
@@ -89,6 +90,11 @@ jobs:
           gh api "repos/$TEAM_REPO/pulls?state=open&per_page=50" > "$RUNNER_TEMP/prlar.json"
           jq -r '.[] | "\(.number) \(.head.sha)"' "$RUNNER_TEMP/prlar.json" > "$RUNNER_TEMP/prlar.txt"
           while read -r PR SHA; do
+            # Yalnız mobili etkileyen PR'lar (apps/mobile, ortak paketler, kök paket dosyaları).
+            if ! gh api "repos/$TEAM_REPO/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename' \
+                 | grep -qE '^(apps/mobile/|packages/|package(-lock)?\.json$)'; then
+              echo "#$PR mobile dokunmuyor, atlanıyor."; continue
+            fi
             ESKI=$(awk -v p="$PR" '$1==p' "$DURUM")
             # Değişmediyse atla; token sonradan eklendiyse yorumu yazılmamış PR'ı yeniden işle.
             if [ "$(echo "$ESKI" | awk '{print $2" "$3}')" = "$SHA $BASE_SHA" ] \
