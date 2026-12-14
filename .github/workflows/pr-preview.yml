@@ -2,7 +2,8 @@
 # PR, fork'un testflight dalının üstüne merge edilir ve JS'i "pr-<numara>" EAS Update kanalına gönderilir.
 # QA her şeyi fork'un android-test release sayfasından takip eder: altta her açık PR için QR ve durum yazar
 # (hazır / yeni build gerekir / çakışma). QR uygulamada gunluk://pr-preview?pr=N'i açar, uygulama o PR'a geçer.
-# Ekip reposuna hiçbir şey yazmaz; yalnız açık PR'ları okur.
+# PR_COMMENT_TOKEN secret'ı varsa (Ahmet'in kişisel token'ı) Divizyon/gunluk PR'larına da tek bir yorum yazar ve
+# PR değiştikçe aynı yorumu günceller. Token yoksa yalnız release sayfası. Ekip reposunun koduna dokunmaz.
 # Neyin işlendiği "pr-onizleme-durum" dalındaki durum.txt'de tutulur; değişmeyen PR yeniden işlenmez.
 # Sync döngüsü PR'larda ya da testflight'ta değişiklik görünce bunu başlatır.
 name: PR önizleme
@@ -43,12 +44,13 @@ jobs:
       - name: PR'ları işle
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMENT_TOKEN: ${{ secrets.PR_COMMENT_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           BASE_SHA=$(git rev-parse HEAD)
 
-          # Önceki durum: "<pr> <pr_sha> <testflight_sha> <sonuc>"
+          # Önceki durum: "<pr> <pr_sha> <testflight_sha> <sonuc> <yorum_yazildi y/n>"
           DURUM="$RUNNER_TEMP/durum.txt"
           if git fetch -q origin pr-onizleme-durum 2>/dev/null; then
             git show FETCH_HEAD:durum.txt > "$DURUM" 2>/dev/null || : > "$DURUM"
@@ -70,11 +72,27 @@ jobs:
           BASE_LOCK=$(git hash-object package-lock.json)
           echo "testflight runtime: $BASE_RT"
 
+          # PR'a tek yorum: varsa düzenle, yoksa yaz. Yalnız TEAM_REPO'ya.
+          yorum() {  # $1 pr, $2 metin
+            [ -n "$COMMENT_TOKEN" ] || return 0
+            local BODY ID
+            BODY=$(printf '<!-- gunluk-onizleme -->\n%s' "$2")
+            ID=$(GH_TOKEN="$COMMENT_TOKEN" gh api "repos/$TEAM_REPO/issues/$1/comments" --paginate \
+                  --jq '.[] | select(.body | startswith("<!-- gunluk-onizleme -->")) | .id' | head -n1) || return 0
+            if [ -n "$ID" ]; then
+              GH_TOKEN="$COMMENT_TOKEN" gh api -X PATCH "repos/$TEAM_REPO/issues/comments/$ID" -f body="$BODY" >/dev/null || echo "::warning::#$1 yorumu güncellenemedi"
+            else
+              GH_TOKEN="$COMMENT_TOKEN" gh api "repos/$TEAM_REPO/issues/$1/comments" -f body="$BODY" >/dev/null || echo "::warning::#$1 yorumu yazılamadı"
+            fi
+          }
+
           gh api "repos/$TEAM_REPO/pulls?state=open&per_page=50" > "$RUNNER_TEMP/prlar.json"
           jq -r '.[] | "\(.number) \(.head.sha)"' "$RUNNER_TEMP/prlar.json" > "$RUNNER_TEMP/prlar.txt"
           while read -r PR SHA; do
             ESKI=$(awk -v p="$PR" '$1==p' "$DURUM")
-            if [ "$(echo "$ESKI" | awk '{print $2" "$3}')" = "$SHA $BASE_SHA" ]; then
+            # Değişmediyse atla; token sonradan eklendiyse yorumu yazılmamış PR'ı yeniden işle.
+            if [ "$(echo "$ESKI" | awk '{print $2" "$3}')" = "$SHA $BASE_SHA" ] \
+               && { [ -z "$COMMENT_TOKEN" ] || [ "$(echo "$ESKI" | awk '{print $5}')" = y ]; }; then
               echo "$ESKI" >> "$YENI"; echo "#$PR değişmemiş."; continue
             fi
             echo "::group::PR #$PR ($SHA)"
@@ -95,7 +113,21 @@ jobs:
                 SONUC=hazir
               fi
             fi
-            echo "$PR $SHA $BASE_SHA $SONUC" >> "$YENI"
+            SAYFA="https://github.com/${{ github.repository }}/releases/tag/android-test"
+            case "$SONUC" in
+              hazir)
+                U=$(jq -rn --arg u "gunluk://pr-preview?pr=$PR" '$u|@uri')
+                yorum "$PR" "📱 **Bu PR test uygulamasında hazır** (\`${SHA:0:7}\`). Telefonda QR'ı okut, uygulama bu PR'a geçer.
+
+          <img src=\"https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=$U\" width=\"160\" alt=\"QR\">
+
+          Uygulama yoksa ya da tüm PR'lar için: [test sayfası]($SAYFA)" ;;
+              native)
+                yorum "$PR" "📱 Bu PR (\`${SHA:0:7}\`) native tarafı değiştiriyor, test uygulamasına güncelleme olarak gönderilemez: **denemek için yeni build gerekir**. [Test sayfası]($SAYFA)" ;;
+              *)
+                yorum "$PR" "📱 Bu PR (\`${SHA:0:7}\`) test dalıyla çakışıyor, önizleme hazırlanamadı. dev'i PR'a merge edince tekrar denenir." ;;
+            esac
+            echo "$PR $SHA $BASE_SHA $SONUC $([ -n "$COMMENT_TOKEN" ] && echo y || echo n)" >> "$YENI"
             echo "#$PR: $SONUC"
             echo "::endgroup::"
           done < "$RUNNER_TEMP/prlar.txt"
@@ -110,7 +142,7 @@ jobs:
             echo "Telefon kamerasıyla PR'ın QR'ını okut, uygulama o PR'a geçer. Geri dönmek için uygulamada \`gunluk://pr-preview\` açılır, **Ana sürüme dön**e basılır. Liste her birkaç dakikada güncellenir."
             echo ''
             if [ ! -s "$YENI" ]; then echo '_Şu an açık PR yok._'; fi
-            while read -r PR SHA _ SONUC; do
+            while read -r PR SHA _ SONUC _; do
               BASLIK=$(jq -r --argjson n "$PR" '.[] | select(.number==$n) | "\(.title) (\(.user.login))"' "$RUNNER_TEMP/prlar.json")
               echo "### #$PR · $BASLIK"
               case "$SONUC" in
