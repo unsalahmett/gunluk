@@ -10,6 +10,8 @@ import { useReloadOnFocus } from '../lib/use-reload-on-focus';
 import { useOturum } from '../oturum/OturumSaglayici';
 import { FONT } from '../theme/fonts';
 import Avatar from '../ui/Avatar';
+import AvatarEditor from '../avatar/AvatarEditor';
+import { useMembership } from '../oturum/membership';
 import { BOTTOM_BAR_SPACE } from '../ui/glass/layout';
 import Icon from '../ui/Icon';
 import { CARD_SHADOW } from '../ui/card-shadow';
@@ -24,6 +26,7 @@ import Text from '../ui/AppText';
 export default function ProfileScreen() {
   const { kullanici, cikisYap } = useOturum();
   const [signOutOpen, setSignOutOpen] = useState(false);
+  const membership = useMembership();
 
   const { data: info, reload: reloadProfile } = useAsyncData(fetchProfile);
   useReloadOnFocus(reloadProfile);
@@ -40,7 +43,19 @@ export default function ProfileScreen() {
       <SafeAreaView style={styles.screen} edges={['top']}>
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.identity}>
-            <Avatar initials={info ? initialsOf(info.name, info.surname) : '?'} size={64} own />
+            {info ? (
+              <AvatarEditor
+                initials={initialsOf(info.name, info.surname)}
+                uri={info.avatarUri}
+                path={info.avatarPath}
+                userId={info.userId}
+                size={64}
+                readOnly={membership !== 'active'}
+                onChanged={reloadProfile}
+              />
+            ) : (
+              <Avatar initials="?" size={64} own />
+            )}
             <View style={styles.identityText}>
               <Text testID="profile-name" style={styles.name} numberOfLines={2}>
                 {displayName}

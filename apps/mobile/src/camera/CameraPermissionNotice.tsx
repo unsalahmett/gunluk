@@ -11,10 +11,19 @@ import StackScene from '../ui/StackScene';
 
 type Props = {
   onDismiss: () => void;
+  /** Varsayılanlar kayıt formundaki görsel eklemeye göredir; başka akışlar kendi metnini verir. */
+  title?: string;
+  body?: string;
+  dismissLabel?: string;
 };
 
 /** Kamera izni yokken gösterilir; kullanıcı ayarlara gidebilir ya da görselsiz devam eder. */
-export default function CameraPermissionNotice({ onDismiss }: Props) {
+export default function CameraPermissionNotice({
+  onDismiss,
+  title = 'Kamera izni gerekiyor',
+  body = 'Görsel eklemek için Günlük’ün kameraya erişmesine izin vermen gerekiyor. İzni telefonun ayarlarından açabilirsin. Dilersen görsel eklemeden de kaydı tamamlayabilirsin.',
+  dismissLabel = 'Görselsiz devam et',
+}: Props) {
   const [error, setError] = useState<string | null>(null);
 
   async function openSettings() {
@@ -35,12 +44,9 @@ export default function CameraPermissionNotice({ onDismiss }: Props) {
           <Icon name="image" color={RENK.turuncuKoyu} size={28} />
         </GlassView>
         <Text style={styles.title} accessibilityRole="header">
-          Kamera izni gerekiyor
+          {title}
         </Text>
-        <Text style={styles.body}>
-          Görsel eklemek için Günlük’ün kameraya erişmesine izin vermen gerekiyor. İzni telefonun
-          ayarlarından açabilirsin. Dilersen görsel eklemeden de kaydı tamamlayabilirsin.
-        </Text>
+        <Text style={styles.body}>{body}</Text>
         {error ? (
           <Text accessibilityRole="alert" style={styles.error}>
             {error}
@@ -50,9 +56,9 @@ export default function CameraPermissionNotice({ onDismiss }: Props) {
       <GlassButton label="Ayarları aç" onPress={() => void openSettings()} accessibilityLabel="Ayarları aç" style={styles.action} />
       <GlassButton
         variant="clear"
-        label="Görselsiz devam et"
+        label={dismissLabel}
         onPress={onDismiss}
-        accessibilityLabel="Görselsiz devam et"
+        accessibilityLabel={dismissLabel}
         style={styles.action}
       />
       </View>

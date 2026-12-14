@@ -6,6 +6,7 @@ import { useOturum } from '../../oturum/OturumSaglayici';
 import { formatEditedAt } from '../../records/record-labels';
 import { FONT } from '../../theme/fonts';
 import Text from '../../ui/AppText';
+import Avatar from '../../ui/Avatar';
 import GlassButton from '../../ui/glass/GlassButton';
 import GlassField from '../../ui/glass/GlassField';
 import AttachmentList from '../attachments/AttachmentList';
@@ -226,10 +227,13 @@ function MessageItem({
   return (
     <View style={[styles.message, own ? styles.messageOwn : styles.messageOther, showEditor && styles.messageEditing]}>
       {own ? null : (
-        <Text style={styles.sender} numberOfLines={1}>
-          <Text style={styles.senderName}>{message.senderName}</Text>
-          {` · ${message.roleLabel}`}
-        </Text>
+        <View style={styles.senderRow}>
+          <Avatar initials={message.senderInitials} size={24} uri={message.senderAvatarUri} />
+          <Text style={styles.sender} numberOfLines={1}>
+            <Text style={styles.senderName}>{message.senderName}</Text>
+            {` · ${message.roleLabel}`}
+          </Text>
+        </View>
       )}
       <View style={[styles.bubble, own ? styles.bubbleOwn : styles.bubbleOther]}>
         {showEditor ? (
@@ -298,7 +302,8 @@ const styles = StyleSheet.create({
   messageEditing: { width: '100%', maxWidth: '100%', alignItems: 'stretch' },
   messageOwn: { alignSelf: 'flex-end', alignItems: 'flex-end' },
   messageOther: { alignSelf: 'flex-start', alignItems: 'flex-start' },
-  sender: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil, paddingHorizontal: 4 },
+  senderRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
+  sender: { flexShrink: 1, fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil, paddingHorizontal: 4 },
   senderName: { fontFamily: FONT.bold, color: RENK.metin },
   bubble: { gap: 8, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20 },
   bubbleOwn: { backgroundColor: RENK.vurgu, borderBottomRightRadius: 6 },

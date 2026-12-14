@@ -29,7 +29,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Günlük kaydına görsel eklemek için kameraya erişim izni gerekiyor.",
+          "cameraPermission": "Günlük kaydına görsel eklemek ya da profil resmi çekmek için kameraya erişim izni gerekiyor.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": false
@@ -38,8 +38,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Talebe galeriden ek eklemek için fotoğraflara erişim izni gerekiyor.",
-          "cameraPermission": "Günlük kaydına görsel eklemek için kameraya erişim izni gerekiyor.",
+          "photosPermission": "Talebe ya da günlük kaydına galeriden görsel eklemek ve profil resmi seçmek için fotoğraflara erişim izni gerekiyor.",
+          "cameraPermission": "Günlük kaydına görsel eklemek ya da profil resmi çekmek için kameraya erişim izni gerekiyor.",
           "microphonePermission": false
         }
       ],

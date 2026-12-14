@@ -1,11 +1,18 @@
 // Profil ekranı verisi (tasarım: "Profil"): ad, Günlük rolü, squad ve mentor. Hepsi oturum açan herkese okunur
 // (ortak.users, ortak.squads, ortak.squad_members; rolü kişinin kendi satırı).
 
+import { fetchAvatarUrls } from '../avatar/avatar-urls';
 import { fullNameOf, shortNameOf } from '../lib/person-name';
 import { istanbulDateOf } from '../lib/istanbul-time';
 import { supabase } from '../lib/supabase';
 
 export type ProfileInfo = {
+  /** Kendi kullanıcı kimliği (profil resmi yolu ve yüklemesi için). */
+  userId: string;
+  /** Profil resminin Storage yolu (ortak.users.avatar_url); resim yoksa null. */
+  avatarPath: string | null;
+  /** Profil resminin imzalı adresi; resim yoksa ya da imzalanamadıysa null (baş harfler görünür). */
+  avatarUri: string | null;
   name: string;
   surname: string;
   /** "Sueda Kurnaz"; ortak.users'ta bulunamazsa null. */
@@ -87,7 +94,7 @@ async function countRecordedDays(userId: string): Promise<number> {
   return new Set(data.map((row) => row.program_day_id)).size;
 }
 
-type UserRow = { name: string; surname: string };
+type UserRow = { name: string; surname: string; avatar_url: string | null };
 type RoleRow = { roles: { app_id: string; name: string } | null };
 type SquadRow = { squad_id: number; member_role: 'uye' | 'mentor'; squads: { name: string } | null };
 type MentorRow = { users: { name: string; surname: string } | null };
@@ -110,7 +117,7 @@ export async function fetchProfile(): Promise<ProfileInfo> {
       return null;
     }),
     Promise.all([
-    ortak().from('users').select('name, surname').eq('id', me).maybeSingle<UserRow>(),
+    ortak().from('users').select('name, surname, avatar_url').eq('id', me).maybeSingle<UserRow>(),
     ortak()
       .from('user_roles')
       .select('roles(app_id, name)')
@@ -149,7 +156,13 @@ export async function fetchProfile(): Promise<ProfileInfo> {
     mentorName = mentor ? shortNameOf(mentor.name, mentor.surname) : null;
   }
 
+  const avatarPath = user?.avatar_url ?? null;
+  const avatarUri = avatarPath ? ((await fetchAvatarUrls([avatarPath])).get(avatarPath) ?? null) : null;
+
   return {
+    userId: me,
+    avatarPath,
+    avatarUri,
     name: user?.name ?? '',
     surname: user?.surname ?? '',
     fullName: user ? fullNameOf(user.name, user.surname) : null,

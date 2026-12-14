@@ -5,6 +5,8 @@
 // göremeyen kişiye mesaj da ek de gelmez. Gönderen, rol ve zaman tetikleyicide yazılır; istemci değiştiremez.
 // Üretilen DB tipleri henüz yok; satır tipleri elle yazıldı, tipler gelince onlarla değiştirilir.
 
+import { fetchAvatarUrls } from '../../avatar/avatar-urls';
+import { initialsOf } from '../../lib/person-name';
 import { supabase } from '../../lib/supabase';
 import { isImageMimeType } from '../attachments/attachment-format';
 import {
@@ -24,7 +26,7 @@ export type RequestMessageRow = {
   edited_at: string | null;
 };
 
-type SenderRow = { id: string; name: string; surname: string };
+type SenderRow = { id: string; name: string; surname: string; avatar_url: string | null };
 
 export type RequestMessage = {
   id: string;
@@ -33,6 +35,9 @@ export type RequestMessage = {
   senderRole: string;
   // Ekranda görünen ad ve rol; okunamazsa "—".
   senderName: string;
+  // Gönderenin baş harfleri ve profil resminin imzalı adresi (resim yoksa null).
+  senderInitials: string;
+  senderAvatarUri: string | null;
   roleLabel: string;
   // ISO 8601 tarih metni (sunucunun yazdığı created_at)
   createdAt: string;
@@ -75,7 +80,7 @@ export async function fetchRequestMessages(requestId: string): Promise<RequestMe
   const { data: senders, error: sendersError } = await supabase
     .schema('ortak')
     .from('users')
-    .select('id, name, surname')
+    .select('id, name, surname, avatar_url')
     .in('id', senderIds)
     .overrideTypes<SenderRow[], { merge: false }>();
 
@@ -83,6 +88,7 @@ export async function fetchRequestMessages(requestId: string): Promise<RequestMe
     throw sendersError;
   }
 
+  const avatarUrls = await fetchAvatarUrls(senders.map((s) => s.avatar_url));
   const attachments = await fetchMessageAttachments(
     requestId,
     rows.map((row) => row.id),
@@ -108,6 +114,8 @@ export async function fetchRequestMessages(requestId: string): Promise<RequestMe
       senderId: row.sender_id,
       senderRole: row.sender_role,
       senderName: sender ? `${sender.name} ${sender.surname}`.trim() : UNKNOWN_CLAIMER,
+      senderInitials: sender ? initialsOf(sender.name, sender.surname) : '?',
+      senderAvatarUri: sender?.avatar_url ? (avatarUrls.get(sender.avatar_url) ?? null) : null,
       roleLabel: senderRoleLabel(row.sender_role),
       createdAt: row.created_at,
       editedAt: row.edited_at,

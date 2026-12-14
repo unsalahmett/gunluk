@@ -35,6 +35,7 @@ export default function FeedCard({ entry, today }: FeedCardProps) {
           initials={initialsOf(entry.authorInitials.name, entry.authorInitials.surname)}
           size={40}
           own={entry.isMine}
+          uri={entry.authorAvatarUri}
         />
         <View style={styles.headerText}>
           <Text style={styles.name} numberOfLines={1}>
