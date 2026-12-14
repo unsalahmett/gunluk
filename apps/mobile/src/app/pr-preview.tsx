@@ -64,7 +64,7 @@ export default function PrPreview() {
 
   // QR'dan doğrudan bir PR'la açıldıysa hemen o PR'a geç.
   useEffect(() => {
-    if (pr && /^\d+$/.test(pr) && aktifKanal !== `pr-${pr}`) void gec(`pr-${pr}`);
+    if (pr && /^\d+$/.test(pr) && aktifKanal !== `pr-${pr}`) void Promise.resolve().then(() => gec(`pr-${pr}`));
   }, [pr, aktifKanal, gec]);
 
   return (
