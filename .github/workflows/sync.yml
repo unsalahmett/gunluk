@@ -37,6 +37,7 @@ jobs:
       - name: Döngü (2 dakikada bir dev'i çek)
         env:
           GH_TOKEN: ${{ github.token }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           SURE_SN: "18000"   # ~5 saat sonra döngüden çık, yeniden başlat
           ARALIK_SN: "120"
         run: |
@@ -58,11 +59,16 @@ jobs:
               echo "Çakışan dosyalar: $CONFLICTS"
               # Yalnız paket dosyaları çakıştıysa (ekip yeni paket ekledi): ekibinkini al,
               # fork'a özel expo-updates'i yeniden ekle. Başka dosya çakışırsa dur.
-              OTHER=$(echo "$CONFLICTS" | grep -vxE 'package-lock\.json|apps/mobile/package\.json' || true)
+              # Fork'un geçici yamaları (ekip düzeltince ekibinki geçerli): çakışırsa ekibinkini al.
+              YAMALAR='apps/mobile/src/ui/glass/GlassTarget\.tsx'
+              OTHER=$(echo "$CONFLICTS" | grep -vxE "package-lock\.json|apps/mobile/package\.json|$YAMALAR" || true)
               if [ -z "$OTHER" ]; then
                 git checkout --theirs -- $CONFLICTS
-                npm install expo-updates@~58.0.23 --workspace @gunluk/mobile --package-lock-only --no-audit --no-fund
-                git add package-lock.json apps/mobile/package.json
+                if echo "$CONFLICTS" | grep -qE 'package-lock\.json|apps/mobile/package\.json'; then
+                  npm install expo-updates@~58.0.23 --workspace @gunluk/mobile --package-lock-only --no-audit --no-fund
+                  git add package-lock.json apps/mobile/package.json
+                fi
+                git add $CONFLICTS
                 git commit --no-edit
               else
                 git merge --abort
@@ -77,6 +83,11 @@ jobs:
               return 1
             fi
             gh workflow run update.yml --ref testflight
+            # Ekip, fork'ta yamaladığımız cam bulanıklık dosyasına dokunduysa haber ver (Android crash düzeltmesi).
+            if git diff --name-only "$BEFORE" HEAD | grep -q '^apps/mobile/src/ui/glass/GlassTarget\.tsx$' && [ -n "$SLACK_WEBHOOK_URL" ]; then
+              jq -n --arg text ":information_source: Ekip dev'i GlassTarget.tsx'i değiştirdi (Android cam crash düzeltmesi gelmiş olabilir). Fork yaması gerekirse ekibinkine bırakıldı; Android'de Günlük ve Taleplerim'i bir kez açıp kontrol et." '{text: $text}' \
+                | curl -sS -X POST -H 'Content-type: application/json' --data @- "$SLACK_WEBHOOK_URL" >/dev/null || true
+            fi
             # Native dosya değiştiyse build gerekir (testflight.yml'deki paths ile aynı liste).
             if git diff --name-only "$BEFORE" HEAD | grep -qE '^(package-lock\.json|apps/mobile/(package\.json|app\.json|app\.config\.ts|eas\.json|assets/)|packages/[^/]+/package\.json)'; then
               gh workflow run testflight.yml --ref testflight
