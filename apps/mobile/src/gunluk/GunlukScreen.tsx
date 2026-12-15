@@ -39,6 +39,7 @@ import {
   programStartInMonth,
   type CalendarDay,
 } from './entry-calendar-query';
+import { ATTENDANCE_LABEL, fetchEventAttendance, type AttendanceStatus } from './event-attendance-query';
 import { fetchMonthRecords } from './month-records-query';
 import Text from '../ui/AppText';
 
@@ -64,15 +65,20 @@ export default function GunlukScreen() {
     async () => {
       // Günlerin program durumu okunamazsa takvim yine açılır: program öncesi kısıtı, "Gün N" ve "Bu gün kayıt
       // bırakmadın" gösterilmez, hata kaydedilir.
-      const [events, records, calendar] = await Promise.all([
+      // Katılım okunamazsa etkinlik kartları etiketsiz açılır (GNL-4.6-T1).
+      const [events, records, calendar, attendance] = await Promise.all([
         fetchEvents(month),
         fetchMonthRecords(month),
         fetchEntryCalendar(month).catch((error: unknown) => {
           console.error('Günlük: takvim durumu okunamadı', error);
           return null;
         }),
+        fetchEventAttendance(month).catch((error: unknown) => {
+          console.error('Günlük: etkinlik katılımı okunamadı', error);
+          return null;
+        }),
       ]);
-      return { monthKey, events, records, calendar };
+      return { monthKey, events, records, calendar, attendance };
     },
     [month, monthKey],
   );
@@ -218,7 +224,11 @@ export default function GunlukScreen() {
           ) : (
             <View style={styles.list}>
               {selectedEvents.map((event) => (
-                <EventCard key={`event-${event.id}`} event={event} />
+                <EventCard
+                  key={`event-${event.id}`}
+                  event={event}
+                  attendance={current.attendance?.get(event.id) ?? null}
+                />
               ))}
               {selectedDay?.status === 'missed' && selectedRecords.length === 0 ? (
                 <Text testID="calendar-missed" style={styles.emptyDay}>
@@ -354,13 +364,27 @@ function Legend() {
   );
 }
 
-function EventCard({ event }: { event: CalendarEvent }) {
+/**
+ * Etkinlik kartı. 09 · GNL-4.6-T1: durumu belliyse altında katılım etiketi (Katıldı, Online, Mazeretli, Katılmadı).
+ * Renk tek başına anlam taşımaz: etiket yazıyla okunur.
+ */
+function EventCard({ event, attendance }: { event: CalendarEvent; attendance: AttendanceStatus | null }) {
   return (
     <View style={styles.eventCard}>
       <View style={styles.eventIcon}>
         <Icon name="calendar" color={RENK.baglanti} size={18} />
       </View>
-      <Text style={styles.eventText}>{`${event.timeRange} · ${event.title}`}</Text>
+      <View style={styles.eventBody}>
+        <Text style={styles.eventText}>{`${event.timeRange} · ${event.title}`}</Text>
+        {attendance ? (
+          <Text
+            testID={`event-attendance-${event.id}`}
+            style={[styles.attendanceTag, attendance === 'absent' ? styles.attendanceAbsent : styles.attendancePresent]}
+          >
+            {ATTENDANCE_LABEL[attendance]}
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -446,5 +470,19 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   eventIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: RENK.yumusak },
-  eventText: { flex: 1, minWidth: 0, fontFamily: FONT.semibold, fontSize: 16, lineHeight: 22, color: RENK.metin },
+  eventBody: { flex: 1, minWidth: 0, gap: 6 },
+  eventText: { fontFamily: FONT.semibold, fontSize: 16, lineHeight: 22, color: RENK.metin },
+  // Kayıt kartındaki "Program dışı gün" etiketiyle aynı ölçüler (records/OffProgramTag.tsx).
+  attendanceTag: {
+    alignSelf: 'flex-start',
+    overflow: 'hidden',
+    borderRadius: 999,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    fontSize: 12,
+    lineHeight: 16,
+    fontFamily: FONT.bold,
+  },
+  attendancePresent: { backgroundColor: RENK.yumusak, color: RENK.baglanti },
+  attendanceAbsent: { backgroundColor: RENK.bgMuted, color: RENK.pasifIkon },
 });

@@ -37,6 +37,8 @@ export default function ProfileScreen() {
     info?.mentorName ? `Mentor: ${info.mentorName}` : '',
     info?.programName ?? '',
   ].filter((line) => line !== '');
+  // Hiç katılım alınan etkinliği olmayan kişide (toplam 0) etkinlik etiketleri gizlenir.
+  const attendance = info?.attendance && info.attendance.totalEvents > 0 ? info.attendance : null;
 
   return (
     <TabScene>
@@ -87,6 +89,21 @@ export default function ProfileScreen() {
               label="Program günü"
             />
             <CountTag value={info?.requestCount ?? null} label="Talep" />
+            {/* 09 · GNL-4.6-T1: etkinliklere katılım (Katıldı + Online), programın başından beri ve bu sprint.
+                Toplam 0 ise (squad üyesi olmayan mentor, pasif katılımcı) iki etiket de gösterilmez (Tech Lead, #150).
+                Bugün hiçbir sprintte değilse sprint etiketi gösterilmez. */}
+            <CountTag
+              value={attendance ? `${attendance.totalAttended} / ${attendance.totalEvents}` : null}
+              label="Etkinlik"
+            />
+            <CountTag
+              value={
+                attendance?.sprintAttended != null && attendance.sprintEvents != null
+                  ? `${attendance.sprintAttended} / ${attendance.sprintEvents}`
+                  : null
+              }
+              label="Bu sprint etkinlik"
+            />
           </View>
         </ScrollView>
 

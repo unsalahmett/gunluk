@@ -2,6 +2,7 @@
 // (ortak.users, ortak.squads, ortak.squad_members; rolü kişinin kendi satırı).
 
 import { fetchAvatarUrls } from '../avatar/avatar-urls';
+import { fetchAttendanceSummary, type AttendanceSummary } from '../gunluk/event-attendance-query';
 import { fullNameOf, shortNameOf } from '../lib/person-name';
 import { istanbulDateOf } from '../lib/istanbul-time';
 import { supabase } from '../lib/supabase';
@@ -32,6 +33,8 @@ export type ProfileInfo = {
   recordedDayCount: number | null;
   /** Kendi taleplerinin sayısı; okunamazsa null. */
   requestCount: number | null;
+  /** 09 · GNL-4.6-T1: "Etkinliklerin X / Y'sine katıldın", bu sprint ve programın başından beri; okunamazsa null. */
+  attendance: AttendanceSummary | null;
 };
 
 /** Sayı okunamazsa profil yine açılır: o etiket gizlenir, hata kaydedilir. */
@@ -107,11 +110,15 @@ export async function fetchProfile(): Promise<ProfileInfo> {
 
   const ortak = () => supabase.schema('ortak');
 
-  const [entryCount, programDayCount, recordedDayCount, requestCount, programName, [userResult, rolesResult, squadResult]] = await Promise.all([
+  const [entryCount, programDayCount, recordedDayCount, requestCount, attendance, programName, [userResult, rolesResult, squadResult]] = await Promise.all([
     countOrNull('kayıt sayısı', () => countRows('entries', me)),
     countOrNull('program günü sayısı', countProgramDays),
     countOrNull('kayıt bırakılan gün sayısı', () => countRecordedDays(me)),
     countOrNull('talep sayısı', () => countRows('requests', me)),
+    fetchAttendanceSummary().catch((error: unknown) => {
+      console.error('Profil: etkinlik katılımı okunamadı', error);
+      return null;
+    }),
     fetchProgramName().catch((error: unknown) => {
       console.error('Profil: program adı okunamadı', error);
       return null;
@@ -174,5 +181,6 @@ export async function fetchProfile(): Promise<ProfileInfo> {
     programDayCount,
     recordedDayCount,
     requestCount,
+    attendance,
   };
 }
