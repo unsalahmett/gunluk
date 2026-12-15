@@ -95,10 +95,24 @@ async function fetchSquadmateIds(me: string): Promise<string[]> {
   return [...new Set(data.map((row) => row.user_id))];
 }
 
-export async function fetchFeed(scope: FeedScope, cursor: FeedCursor | null = null): Promise<FeedPage> {
+/** Arama en az bu kadar karakterle başlar (08 · GNL-4.3-T2, AC2). */
+export const MIN_SEARCH_LENGTH = 2;
+
+export async function fetchFeed(scope: FeedScope, cursor: FeedCursor | null = null, search = ''): Promise<FeedPage> {
   const me = await currentUserId();
 
-  let query = supabase.schema('gunluk').from('entries').select('id, user_id, created_at, kind, body');
+  // 08 · GNL-4.3-T2: arama varsa satırlar gunluk.search_entries'ten gelir (divizyon-veri #240): kişinin görebildiği
+  // kayıtlarda, büyük/küçük harf ve Türkçe I/İ duyarsız, kısmi eşleşme. Kapsam, imleç ve sıralama üstüne aynen eklenir.
+  const term = search.trim();
+  const fromTable = () => supabase.schema('gunluk').from('entries').select('id, user_id, created_at, kind, body');
+  // search_entries gunluk.entries satırı döndürür (setof); tip, tablodan okumayla aynı sayılır.
+  let query =
+    term.length >= MIN_SEARCH_LENGTH
+      ? (supabase
+          .schema('gunluk')
+          .rpc('search_entries', { p_query: term })
+          .select('id, user_id, created_at, kind, body') as unknown as ReturnType<typeof fromTable>)
+      : fromTable();
   if (scope === 'mine') {
     query = query.eq('user_id', me);
   } else if (scope === 'squad') {

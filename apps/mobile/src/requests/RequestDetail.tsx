@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
@@ -7,6 +7,7 @@ import { useReducedMotion } from '../lib/use-reduced-motion';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
 import GlassButton from '../ui/glass/GlassButton';
+import GlassMenu, { type GlassMenuOption } from '../ui/glass/GlassMenu';
 import GlassSheet from '../ui/glass/GlassSheet';
 import Icon from '../ui/Icon';
 import ScreenTopBar from '../ui/ScreenTopBar';
@@ -20,21 +21,32 @@ import ProjectProposalDetails from './ProjectProposalDetails';
 import RequestAssignment from './RequestAssignment';
 import { requestStatusName } from './request-badge-colors';
 import { RequestStatusBadge } from './RequestBadges';
-import RequestResolutions from './RequestResolutions';
+import RequestStatusBox from './RequestStatusBox';
+import { useRequestAssignment } from './use-request-assignment';
 
 type Props = {
   // null: talep yok ya da görme yetkisi yok. Asıl korumayı veritabanı (RLS, can_see_request) yapar;
   // yetkisi olmayana talep hiç gelmez, ekran yalnızca bunu kullanıcıya söyler.
   request: RequestDetails | null;
   onBack: () => void;
-  // Verilmezse sağ üstteki "Düzenle" düğmesi görünmez (19 · GNL-2.4-T2). Kimin görebileceğine çağıran karar verir (request.canEdit).
+  // Düzenle ve İptal et sağ üstteki ⋯ menüsünde (35 · GNL-2.R3). Hangi seçeneğin görüneceğine çağıran karar verir;
+  // menü yalnız talep sahibine ve en az bir seçenek varken görünür. Kapat ve Yeniden aç durum kutusunda.
+  // Verilmezse menüde "Düzenle" olmaz (19 · GNL-2.4-T2; çağıran request.canEdit'e bakar).
   onEdit?: () => void;
-  // Verilmezse "İptal et" düğmesi görünmez. Kimin görebileceğine çağıran karar verir (request.canEdit).
+  // Verilmezse menüde "İptal et" olmaz (GNL-2.4-T3; çağıran request.canEdit'e bakar). Onay penceresi önce açılır.
   onCancel?: () => void;
-  // İptal isteği sürerken düğme pasif olur; iki kez basılamaz.
+  // İptal isteği sürerken menü seçenekleri pasif olur; iki kez basılamaz.
   cancelling?: boolean;
-  // 28 · GNL-2.9-T2: "Çözüldü, kapat" ve "Yeniden aç" (RequestOutcomeActions). Verilmezse bölüm çizilmez.
-  outcomeActions?: ReactNode;
+  // 28 · GNL-2.9-T2: "Evet, çözüldü" ve "Yeniden aç" durum kutusunda (request-outcome.ts → outcomeActions).
+  canClose?: boolean;
+  canReopen?: boolean;
+  // Kapatma ya da yeniden açma isteği sürerken kutudaki düğmeler ve ⋯ düğmesi pasif olur.
+  deciding?: boolean;
+  // "Evet, çözüldü": onay penceresi olmadan çağrılır.
+  onClose?: () => void;
+  // Kutudaki "Ne eksik kaldı?" alanından, geçerli gerekçeyle çağrılır. hasClaimer: talepte üstlenen var mı
+  // (adı okunamayan "—" de sayılır); atama verisi yüklenmediyse false. Başarı bildiriminin metnini seçer.
+  onReopen?: (reason: string, hasClaimer: boolean) => void;
   // Mesaj gönderilirken sunucu talebin kapandığını söylerse çağrılır: ekran talebi yeniden okur (AC5).
   onRequestChanged?: () => void;
 };
@@ -46,21 +58,28 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'chat', label: 'Sohbet' },
 ];
 
+type Action = 'edit' | 'cancel';
+
 export default function RequestDetail({
   request,
   onBack,
   onEdit,
   onCancel,
   cancelling = false,
-  outcomeActions,
+  canClose = false,
+  canReopen = false,
+  deciding = false,
+  onClose,
+  onReopen,
   onRequestChanged,
 }: Props) {
   const insets = useSafeAreaInsets();
   // Her artışta mesaj bölümü yeniden kurulur ve mesajları yeniden okur (gönderimden sonra).
   const [messagesVersion, setMessagesVersion] = useState(0);
   const [tab, setTab] = useState<Tab>('detail');
-  const [messageCount, setMessageCount] = useState<number | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
+  // Atama bir kez okunur: bilgi kutusundaki hücreler ve durum kutusundaki üstlenen adı aynı veriyi kullanır.
+  const assignment = useRequestAssignment(request?.id ?? null);
 
   if (request === null) {
     return (
@@ -76,6 +95,33 @@ export default function RequestDetail({
   }
 
   const audience = AUDIENCE_OPTIONS.find((o) => o.value === request.audience);
+  const claimerNames =
+    assignment.state.status === 'ready' && assignment.state.assignment !== null
+      ? assignment.state.assignment.claimedBy
+      : [];
+  const hasClaimer = claimerNames.length > 0;
+
+  // ⋯ menüsü: seçenekler bugünkü kurallarla (çağıranın verdikleri). İstek sürerken hepsi pasif.
+  const busy = cancelling || deciding;
+  const actions: GlassMenuOption<Action>[] = [];
+  if (onEdit) {
+    actions.push({ value: 'edit', label: 'Düzenle', icon: <Icon name="pencil" color={RENK.metin} size={18} />, disabled: busy });
+  }
+  if (onCancel) {
+    actions.push({
+      value: 'cancel',
+      label: 'İptal et',
+      icon: <Icon name="close" color={RENK.hata} size={18} />,
+      destructive: true,
+      disabled: busy,
+    });
+  }
+  const showActions = request.isOwner && actions.length > 0;
+
+  function runAction(action: Action) {
+    if (action === 'edit') onEdit?.();
+    else setCancelOpen(true);
+  }
 
   return (
     <View style={styles.screen}>
@@ -106,25 +152,42 @@ export default function RequestDetail({
           )}
         </View>
         <View style={styles.headerRight}>
-          {onEdit ? (
-            <GlassButton
-              testID="request-edit"
-              label="Düzenle"
-              accessibilityLabel="Talebi düzenle"
-              height={44}
-              disabled={cancelling}
-              onPress={onEdit}
-              icon={<Icon name="pencil" color={RENK.turuncuUstu} size={18} />}
+          {showActions ? (
+            <GlassMenu
+              variant="round"
+              testID="request-actions"
+              menuTestID="request-actions-menu"
+              // Düğmenin etiketi içindeki göstergenin etiketini örter; istek sürerken o da "İşlem sürüyor" der.
+              accessibilityLabel={busy ? 'İşlem sürüyor' : 'Talep işlemleri'}
+              options={actions}
+              value={null}
+              // Seçim onay penceresi açar; pencere menü kapandıktan sonra açılsın (iOS).
+              changeAfterClose
+              onChange={runAction}
+              // İstek sürerken düğme pasif ve ⋯ yerine dönen gösterge: kullanıcı bir şeyin olduğunu görür.
+              disabled={busy}
+              icon={
+                busy ? (
+                  <ActivityIndicator size="small" color={RENK.metin} accessibilityLabel="İşlem sürüyor" />
+                ) : (
+                  <Icon name="dots" color={RENK.metin} size={22} />
+                )
+              }
             />
           ) : null}
         </View>
       </View>
-      <DetailTabs tab={tab} onChange={setTab} messageCount={messageCount} />
+      <DetailTabs tab={tab} onChange={setTab} />
 
-      {/* Detay ve Sohbet sekmelerinin altı #EDEFF4 (tasarım §2). İkisi de bağlı kalır: mesaj sayısı rozete baştan gelir. */}
+      {/* Detay ve Sohbet sekmelerinin altı #EDEFF4 (tasarım §2). İkisi de bağlı kalır: sekme değişince içerik yeniden okunmaz. */}
       <View style={styles.content}>
         <View style={[styles.pane, tab !== 'detail' && styles.hidden]}>
-          <ScrollView contentContainerStyle={[styles.detailContent, { paddingBottom: insets.bottom + 32 }]}>
+          {/* Durum kutusundaki gerekçe alanı klavyenin altında kalmasın (iOS); Android'de pencere zaten küçülür. */}
+          <ScrollView
+            contentContainerStyle={[styles.detailContent, { paddingBottom: insets.bottom + 32 }]}
+            automaticallyAdjustKeyboardInsets
+            keyboardShouldPersistTaps="handled"
+          >
             <View style={styles.card}>
               <View style={styles.cardHead}>
                 <Icon name="requests" color={RENK.ikincil} size={18} />
@@ -138,9 +201,8 @@ export default function RequestDetail({
               </Text>
               <Text style={styles.description}>{request.description}</Text>
             </View>
-            {/* 22 · GNL-2.3-T3: yalnız proje önerisinde dört alan; diğer türlerde bileşen hiçbir şey çizmez. */}
-            <ProjectProposalDetails requestTypeCode={request.typeCode} proposal={request.projectProposal} />
 
+            {/* 2. bölüm: talep sahibi, açılma, kim görebilir ve atama/üstlenen bilgisi aynı kartta. */}
             <View style={[styles.card, styles.infoGrid]}>
               {/* Talep sahibinin adı veride yok; yalnız kendi talebinde "Sen" yazılır. */}
               {request.isOwner ? <InfoCell label="Talep sahibi" value="Sen" /> : null}
@@ -148,29 +210,25 @@ export default function RequestDetail({
               <InfoCell label="Kim görebilir" value={audience?.label ?? request.audience} />
               {/* Alt türü olmayan talepte hücre hiç görünmez. */}
               {request.subtypeName !== null ? <InfoCell label="Alt tür" value={request.subtypeName} /> : null}
+              {/* 24 · GNL-2.5-T2: atanan grup/kişi ve üstlenenler; kendi verisini okur, ekran açıkken güncellenir. */}
+              <RequestAssignment loadState={assignment.state} onRetry={assignment.retry} />
             </View>
 
-            {/* 24 · GNL-2.5-T2: atanan grup/kişi ve üstlenenler; kendi verisini okur, ekran açıkken güncellenir. */}
-            <RequestAssignment requestId={request.id} />
-
-            {/* Ekler (GNL-2.2-T4, AC5): talebi görebilen herkese görünür; yetkiyi veritabanı korur. Eki yoksa bölüm çizilmez. */}
+            {/* 3. bölüm. Ekler (GNL-2.2-T4, AC5): talebi görebilen herkese görünür; yetkiyi veritabanı korur. Eki yoksa bölüm çizilmez. */}
             <RequestAttachments requestId={request.id} />
-            {/* 27 · GNL-2.8-T1: kesik çizgili çözüm kutusu; hiç çözüm yoksa bölüm çizilmez. */}
-            <RequestResolutions requestId={request.id} />
+            {/* 22 · GNL-2.3-T3: yalnız proje önerisinde dört alan; diğer türlerde bileşen hiçbir şey çizmez. */}
+            <ProjectProposalDetails requestTypeCode={request.typeCode} proposal={request.projectProposal} />
 
-            {outcomeActions}
-            {onCancel ? (
-              <Pressable
-                testID="request-cancel"
-                style={({ pressed }) => [styles.cancel, (cancelling || pressed) && styles.cancelDim]}
-                onPress={() => setCancelOpen(true)}
-                disabled={cancelling}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: cancelling, busy: cancelling }}
-              >
-                <Text style={styles.cancelText}>{cancelling ? 'İptal ediliyor…' : 'Talebi iptal et'}</Text>
-              </Pressable>
-            ) : null}
+            {/* 4. bölüm: kesik çizgili durum kutusu (35 · GNL-2.R3); çözüm (27 · GNL-2.8-T1), kapat ve yeniden aç burada. */}
+            <RequestStatusBox
+              request={request}
+              claimerNames={claimerNames}
+              canClose={canClose}
+              canReopen={canReopen}
+              busy={deciding}
+              onClose={onClose}
+              onReopen={onReopen ? (reason) => onReopen(reason, hasClaimer) : undefined}
+            />
           </ScrollView>
         </View>
 
@@ -180,7 +238,7 @@ export default function RequestDetail({
         >
           <ScrollView contentContainerStyle={styles.chatContent} keyboardShouldPersistTaps="handled">
             {/* Yazışma (25 · GNL-2.10-T3): kendi yükleme ve hata durumu var; okunamazsa detay açık kalır. */}
-            <RequestMessages key={messagesVersion} requestId={request.id} onCountChange={setMessageCount} />
+            <RequestMessages key={messagesVersion} requestId={request.id} />
           </ScrollView>
           {/* Mesaj yazma (CU-z8r3fe9h4v): kapalı ve iptal edilmiş talepte pasif, nedeni yazar. */}
           <View style={[styles.composer, { paddingBottom: insets.bottom + 12 }]}>
@@ -197,8 +255,8 @@ export default function RequestDetail({
       {onCancel ? (
         <GlassSheet
           visible={cancelOpen}
-          title="Talebi iptal et"
-          description="Bu talebi iptal etmek istiyor musun? İptal edilen talep sorumluların listesinden kalkar ve bu işlem geri alınamaz."
+          title="Talep iptal edilsin mi?"
+          description="Sorumlular bu talebe artık bakmaz. Bu işlem geri alınamaz."
           confirmLabel="İptal et"
           onCancel={() => setCancelOpen(false)}
           onConfirm={() => {
@@ -212,16 +270,8 @@ export default function RequestDetail({
 }
 
 // Detay / Sohbet sekmeleri: seçili sekmenin altındaki turuncu çizgi yaylanarak kayar (tasarım §6, 550 ms);
-// "Hareketi azalt" açıksa anında. Sohbet'te mesaj sayısı koyu rozetle görünür.
-function DetailTabs({
-  tab,
-  onChange,
-  messageCount,
-}: {
-  tab: Tab;
-  onChange: (tab: Tab) => void;
-  messageCount: number | null;
-}) {
+// "Hareketi azalt" açıksa anında.
+function DetailTabs({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void }) {
   const reduced = useReducedMotion();
   const [position] = useState(() => new Animated.Value(0));
   const [width, setWidth] = useState(0);
@@ -257,11 +307,6 @@ function DetailTabs({
             style={styles.tab}
           >
             <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{item.label}</Text>
-            {item.key === 'chat' && messageCount !== null && messageCount > 0 ? (
-              <View style={styles.badge} accessibilityLabel={`${messageCount} mesaj`}>
-                <Text style={styles.badgeText}>{messageCount}</Text>
-              </View>
-            ) : null}
           </Pressable>
         );
       })}
@@ -300,16 +345,6 @@ const styles = StyleSheet.create({
   tabText: { fontFamily: FONT.semibold, fontSize: 16, lineHeight: 22, color: RENK.ikincil },
   tabTextSelected: { fontFamily: FONT.bold, color: RENK.metin },
   underline: { position: 'absolute', left: 16, bottom: 0, height: 3, borderRadius: 2, backgroundColor: RENK.turuncuKoyu },
-  badge: {
-    minWidth: 22,
-    height: 22,
-    paddingHorizontal: 6,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: RENK.metin,
-  },
-  badgeText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: RENK.yuzey },
   content: { flex: 1, backgroundColor: RENK.bgMuted },
   pane: { flex: 1 },
   hidden: { display: 'none' },
@@ -324,15 +359,6 @@ const styles = StyleSheet.create({
   infoLabel: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: RENK.ikincil },
   infoValue: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 22, color: RENK.metin },
   infoValueMuted: { fontFamily: FONT.regular, color: RENK.ikincil },
-  cancel: {
-    minHeight: 52,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: RENK.yuzey,
-  },
-  cancelDim: { opacity: 0.6 },
-  cancelText: { fontFamily: FONT.bold, fontSize: 15, color: RENK.hata },
   chatContent: { padding: 16, flexGrow: 1 },
   composer: { paddingHorizontal: 12, paddingTop: 10, backgroundColor: RENK.yuzey, borderTopWidth: 1, borderTopColor: RENK.cizgi },
   notFound: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },

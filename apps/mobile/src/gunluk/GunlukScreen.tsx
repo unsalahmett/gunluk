@@ -22,6 +22,7 @@ import { useMembership } from '../oturum/membership';
 import { useOturum } from '../oturum/OturumSaglayici';
 import PassiveNotice from '../records/PassiveNotice';
 import RecordCard from '../records/RecordCard';
+import { useRecordImages } from '../records/use-record-images';
 import type { RecordSummary } from '../records/record-types';
 import { useToday } from '../records/use-today';
 import { FONT } from '../theme/fonts';
@@ -99,6 +100,8 @@ export default function GunlukScreen() {
   const selectedEvents = eventsByDay.get(shownSelected) ?? [];
   const selectedRecords = recordsByDay.get(shownSelected) ?? [];
   const selectedDay = calendar?.days.get(shownSelected) ?? null;
+  // Kart görselleri yalnız gösterilen günün kayıtları için okunur (03 · GNL-4.1-T2 AC3).
+  const selectedImages = useRecordImages(selectedRecords.map((record) => record.id));
   // Ay verisi gelmeden önceki aya geçilmez: program başlangıcı o veriden okunur.
   const previousEnabled = current !== null && canGoToPreviousMonth(month, calendar);
 
@@ -202,14 +205,14 @@ export default function GunlukScreen() {
             />
           ) : selectedEvents.length === 0 && selectedRecords.length === 0 ? (
             // Kayıtsız program günü: mesaj, "Kayıt oluştur" yok (kayıt formu tarihi bugüne sabit, GNL-4.5 AC2).
-            // Program dışı ya da gelecek gün: liste açılmaz (GNL-4.5 AC3). Durum okunamadıysa eski genel mesaj.
+            // Program dışı ya da gelecek gün: liste açılmaz (GNL-4.5 AC3). Durum okunamadıysa "Henüz kaydın yok."
             selectedDay?.status === 'missed' ? (
               <Text testID="calendar-missed" style={styles.emptyDay}>
                 {MISSED_DAY_MESSAGE}
               </Text>
             ) : selectedDay === null ? (
               <Text testID="calendar-empty" style={styles.emptyDay}>
-                Bu günde etkinlik ya da kaydın yok.
+                Henüz kaydın yok.
               </Text>
             ) : null
           ) : (
@@ -226,6 +229,7 @@ export default function GunlukScreen() {
                 <RecordCard
                   key={record.id}
                   record={record}
+                  images={selectedImages.get(record.id)}
                   onPress={(item: RecordSummary) => router.push({ pathname: '/my-records/[id]', params: { id: item.id } })}
                 />
               ))}

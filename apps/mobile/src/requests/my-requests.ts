@@ -41,4 +41,7 @@ export type RequestDetails = RequestSummary & {
   isOwner: boolean;
   // ISO 8601; yalnız Kapandı talepte dolu (30 günlük yeniden açma süresi buna bakar).
   closedAt: string | null;
+  // ISO 8601; son durum değişikliği. Yanıtlandı talep bundan 5 gün sonra kendiliğinden kapanır
+  // (veritabanında gunluk.close_stale_answered, saatlik); detay kalan süreyi buna göre yazar.
+  statusChangedAt: string;
 };

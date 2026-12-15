@@ -17,8 +17,6 @@ import { updateMessageBody, type UpdateMessageResult } from './update-message';
 
 type Props = {
   requestId: string;
-  // Mesajlar okununca mesaj sayısını bildirir (Sohbet sekmesindeki rozet).
-  onCountChange?: (count: number) => void;
 };
 
 type LoadState =
@@ -58,7 +56,7 @@ function timeLabel(iso: string): string {
  * kendi mesajların sağda amber, diğerleri solda beyaz ("ad · rol"). Bölüm kendi hatasını gösterir;
  * mesajlar okunamazsa detayın geri kalanı açık kalır.
  */
-export default function RequestMessages({ requestId, onCountChange }: Props) {
+export default function RequestMessages({ requestId }: Props) {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
   // Her artışta mesajlar yeniden istenir ("Tekrar dene").
   const [attempt, setAttempt] = useState(0);
@@ -84,7 +82,6 @@ export default function RequestMessages({ requestId, onCountChange }: Props) {
       ({ messages, imageUrls }) => {
         if (stale) return;
         setLoadState({ status: 'ready', messages, imageUrls });
-        onCountChange?.(messages.length);
       },
       (error: unknown) => {
         // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
@@ -95,8 +92,6 @@ export default function RequestMessages({ requestId, onCountChange }: Props) {
     return () => {
       stale = true;
     };
-    // onCountChange yalnız bildirim içindir; değişmesi yeniden okutmamalı.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestId, attempt]);
 
   function retry() {

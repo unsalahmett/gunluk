@@ -20,6 +20,10 @@ export type GlassMenuOption<T extends string | number> = {
   icon?: ReactNode;
   /** Kutunun zemini (örn. tür rengi). */
   iconBackground?: string;
+  /** Seçenek pasif: görünür ama seçilemez (örn. istek sürerken). */
+  disabled?: boolean;
+  /** Geri alınamayan işlem (örn. "İptal et"): yazı kırmızı. */
+  destructive?: boolean;
 };
 
 type GlassMenuProps<T extends string | number> = {
@@ -43,6 +47,11 @@ type GlassMenuProps<T extends string | number> = {
   disabled?: boolean;
   /** Menü başlığı (isteğe bağlı küçük etiket). */
   menuTitle?: string;
+  /**
+   * true: onChange menü kapandıktan sonra çağrılır. Seçim başka bir pencere (Modal) açıyorsa kullanılır;
+   * kapanmakta olan menünün üstüne açılan pencere iOS'ta görünmeyebilir.
+   */
+  changeAfterClose?: boolean;
 };
 
 type Anchor = { x: number; y: number; width: number; height: number };
@@ -61,6 +70,7 @@ export default function GlassMenu<T extends string | number>({
   active = false,
   disabled = false,
   menuTitle,
+  changeAfterClose = false,
 }: GlassMenuProps<T>) {
   const triggerRef = useRef<ComponentRef<typeof View>>(null);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -80,17 +90,30 @@ export default function GlassMenu<T extends string | number>({
     });
   };
 
-  const hide = () => {
+  // afterClose: menü kapandıktan sonra çalışır ("Hareketi azalt" açıkken de kapalıyken de).
+  const hide = (afterClose?: () => void) => {
     if (reduced) {
       setOpen(false);
+      afterClose?.();
       return;
     }
-    Animated.timing(progress, { toValue: 0, duration: 160, useNativeDriver: true }).start(() => setOpen(false));
+    Animated.timing(progress, { toValue: 0, duration: 160, useNativeDriver: true }).start(() => {
+      setOpen(false);
+      afterClose?.();
+    });
   };
 
   const pick = (next: T) => {
+    if (next === value) {
+      hide();
+      return;
+    }
+    if (changeAfterClose) {
+      hide(() => onChange(next));
+      return;
+    }
     hide();
-    if (next !== value) onChange(next);
+    onChange(next);
   };
 
   const menuStyle = anchor
@@ -132,8 +155,8 @@ export default function GlassMenu<T extends string | number>({
         </Pressable>
       </View>
 
-      <Modal visible={open} transparent animationType="none" onRequestClose={hide} statusBarTranslucent>
-        <Pressable style={StyleSheet.absoluteFill} onPress={hide} accessibilityLabel="Menüyü kapat" />
+      <Modal visible={open} transparent animationType="none" onRequestClose={() => hide()} statusBarTranslucent>
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => hide()} accessibilityLabel="Menüyü kapat" />
         {menuStyle ? (
           <Animated.View
             testID={menuTestID}
@@ -159,16 +182,25 @@ export default function GlassMenu<T extends string | number>({
                     key={String(option.value)}
                     testID={menuTestID ? `${menuTestID}-${option.value}` : undefined}
                     onPress={() => pick(option.value)}
+                    disabled={option.disabled}
                     accessibilityRole="menuitem"
-                    accessibilityState={{ selected: isSelected }}
-                    style={({ pressed }) => [styles.option, isSelected && styles.optionSelected, pressed && styles.pressed]}
+                    accessibilityState={{ selected: isSelected, disabled: option.disabled === true }}
+                    style={({ pressed }) => [
+                      styles.option,
+                      isSelected && styles.optionSelected,
+                      pressed && styles.pressed,
+                      option.disabled && styles.disabled,
+                    ]}
                   >
                     {option.icon ? (
                       <View style={[styles.iconBox, option.iconBackground ? { backgroundColor: option.iconBackground } : null]}>
                         {option.icon}
                       </View>
                     ) : null}
-                    <Text style={[styles.optionText, isSelected && styles.optionTextSelected]} numberOfLines={1}>
+                    <Text
+                      style={[styles.optionText, isSelected && styles.optionTextSelected, option.destructive && styles.optionTextDestructive]}
+                      numberOfLines={1}
+                    >
                       {option.label}
                     </Text>
                     {isSelected ? <Icon name="check" color={RENK.turuncuKoyu} size={20} bold /> : null}
@@ -213,4 +245,5 @@ const styles = StyleSheet.create({
   iconBox: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: RENK.bgMuted },
   optionText: { flex: 1, fontFamily: FONT.medium, fontSize: 16, lineHeight: 22, color: RENK.metin },
   optionTextSelected: { fontFamily: FONT.bold },
+  optionTextDestructive: { color: RENK.hata },
 });

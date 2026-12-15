@@ -19,7 +19,7 @@ import { fetchProjectProposal, isProjectProposal, type ProjectProposal } from '.
  * divizyon-veri 20261208190000); bağlantı adıyla yazılmazsa PostgREST PGRST201 verir.
  */
 export const REQUEST_DETAIL_COLUMNS =
-  'id, tracking_no, title, status, updated_at, created_at, description, audience, user_id, closed_at, ' +
+  'id, tracking_no, title, status, updated_at, created_at, description, audience, user_id, closed_at, status_changed_at, ' +
   'type:request_types(name, code), status_info:request_statuses(name, description), ' +
   'subtype:request_subtypes!requests_subtype_id_fkey(name), assigned_user_id';
 
@@ -32,6 +32,8 @@ export type RequestDetailRow = Omit<RequestRow, 'type'> & {
   subtype: { name: string } | null;
   user_id: string;
   closed_at: string | null;
+  // Son durum değişikliği; Yanıtlandı talebin 5 günlük otomatik kapanışı buna bakar (close_stale_answered).
+  status_changed_at: string;
   // Elle atanan kişi (GNL-3.9-T1); atanmamışsa null.
   assigned_user_id: string | null;
 };
@@ -86,6 +88,7 @@ export function toDetails(
     projectProposal,
     isOwner: currentUserId !== null && row.user_id === currentUserId,
     closedAt: row.closed_at,
+    statusChangedAt: row.status_changed_at,
   };
 }
 
