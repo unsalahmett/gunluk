@@ -8,36 +8,41 @@ import GlassButton from '../ui/glass/GlassButton';
 import { BOTTOM_BAR_SPACE } from '../ui/glass/layout';
 import Icon from '../ui/Icon';
 import { formatDate } from '../utils/format-date';
-import type { RequestSummary } from './my-requests';
+import type { RequestListItem } from './my-requests';
 import { RequestStatusBadge, RequestTypeIcon } from './RequestBadges';
 
 type Props = {
-  requests: RequestSummary[];
+  requests: RequestListItem[];
   // "Talep oluştur" düğmesi: formu açma işini ekranı kullanan yer yapar.
   onCreateRequest: () => void;
   // Satıra dokununca: talep detayı (GNL-2.6-T3) bu fonksiyonla açılır.
-  onSelectRequest?: (request: RequestSummary) => void;
+  onSelectRequest?: (request: RequestListItem) => void;
   // Aşağı çekip yenileme ve listenin sonuna gelince sonraki sayfa (09 · sayfalama).
   refreshing?: boolean;
   onRefresh?: () => void;
   onEndReached?: () => void;
   // Listenin altında: sonraki sayfa yükleniyor / yüklenemedi.
   footer?: ReactElement | null;
-  // 31 · GNL-2.7-T1: bir filtre seçiliyse boş liste "Bu filtreye uyan talep yok" der (AC3), "Henüz talebin yok" demez.
+  // 34 · GNL-2.R2: boş liste, arama varsa "Aramana uyan talep yok", filtre varsa "Bu filtreye uyan talep yok" der.
+  // Arama veritabanında yapılır (my-requests-query.ts); liste gelen talepleri olduğu gibi gösterir.
   filtered?: boolean;
-  // Arama kutusundaki metin: talep başlığı ya da takip numarasında geçenler kalır (istemci tarafında, yazdıkça).
-  query?: string;
+  searching?: boolean;
 };
 
-/** Aramaya uyan talepler; boş arama hepsini döner. Büyük/küçük harf ve Türkçe i/ı farkı gözetilmez. */
-export function filterRequestsByQuery(requests: RequestSummary[], query: string): RequestSummary[] {
-  const needle = query.trim().toLocaleLowerCase('tr-TR');
-  if (needle === '') return requests;
-  return requests.filter(
-    (request) =>
-      request.title.toLocaleLowerCase('tr-TR').includes(needle) ||
-      request.trackingNo.toLocaleLowerCase('tr-TR').includes(needle),
-  );
+/** Kartta açılma zamanı: "14.12.2026 09:47" (cihazın saat dilimine göre). */
+export function formatOpenedAt(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '-';
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${formatDate(iso)} ${hours}:${minutes}`;
+}
+
+/** Karttaki üstlenen: ilk üstlenen, birden çoksa "+N"; kimse üstlenmediyse "Sorumlu bekleniyor". */
+export function claimedByText(claimedBy: string[]): string {
+  const [first, ...rest] = claimedBy;
+  if (first === undefined) return 'Sorumlu bekleniyor';
+  return rest.length > 0 ? `${first} +${rest.length}` : first;
 }
 
 export default function MyRequestsList({
@@ -49,17 +54,14 @@ export default function MyRequestsList({
   onEndReached,
   footer = null,
   filtered = false,
-  query = '',
+  searching = false,
 }: Props) {
-  // Sıra (en yeniden en eskiye, AC2) sorgudan gelir; sayfalar eklendikçe bozulmasın diye burada
-  // yeniden sıralanmaz.
-  const visible = filterRequestsByQuery(requests, query);
-  const isEmpty = visible.length === 0;
-  const searching = query.trim() !== '';
+  // Sıra (en yeniden en eskiye) sorgudan gelir; sayfalar eklendikçe bozulmasın diye burada yeniden sıralanmaz.
+  const isEmpty = requests.length === 0;
 
   return (
     <FlatList
-      data={visible}
+      data={requests}
       keyExtractor={(request) => request.id}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
@@ -72,12 +74,12 @@ export default function MyRequestsList({
               {searching ? 'Aramana uyan talep yok' : 'Bu filtreye uyan talep yok'}
             </Text>
             <Text style={styles.emptyDescription}>
-              {searching ? 'Başka bir sözcükle aramayı dene.' : 'Filtreyi kaldırıp tüm taleplerine dönebilirsin.'}
+              {searching ? 'Başka bir sözcükle aramayı dene.' : 'Filtreyi kaldırıp bütün taleplere dönebilirsin.'}
             </Text>
           </View>
         ) : (
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>Henüz talebin yok</Text>
+            <Text style={styles.emptyTitle}>Henüz talep yok</Text>
             <Text style={styles.emptyDescription}>
               Bir önerin ya da destek ihtiyacın olduğunda buradan talep oluşturabilirsin.
             </Text>
@@ -106,7 +108,9 @@ export default function MyRequestsList({
   );
 }
 
-function RequestRow({ request, onPress }: { request: RequestSummary; onPress?: () => void }) {
+// Kart (34): tür ikonu, tür ve talep numarası, durum, başlık, talep sahibi ("Senin talebin" işareti), açılma zamanı,
+// üstlenen (yoksa "Sorumlu bekleniyor"). Mesaj sayısı yok.
+function RequestRow({ request, onPress }: { request: RequestListItem; onPress?: () => void }) {
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
@@ -124,8 +128,18 @@ function RequestRow({ request, onPress }: { request: RequestSummary; onPress?: (
       <Text style={styles.rowTitle} numberOfLines={2}>
         {request.title}
       </Text>
+      <View style={styles.ownerRow}>
+        <Text style={styles.ownerText} numberOfLines={1}>
+          {request.ownerName}
+        </Text>
+        {request.isMine ? (
+          <View style={styles.mineTag} testID="request-mine-tag">
+            <Text style={styles.mineText}>Senin talebin</Text>
+          </View>
+        ) : null}
+      </View>
       <Text style={styles.metaText} numberOfLines={1}>
-        {formatDate(request.updatedAt)} · {request.statusDescription}
+        {formatOpenedAt(request.createdAt)} · {claimedByText(request.claimedBy)}
       </Text>
     </Pressable>
   );
@@ -151,6 +165,17 @@ const styles = StyleSheet.create({
   typeText: { flex: 1, minWidth: 0, fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
   rowTitle: { fontFamily: FONT.bold, fontSize: 17, lineHeight: 23, color: RENK.metin },
   metaText: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  ownerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  ownerText: { flexShrink: 1, fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: RENK.metin },
+  mineTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+    backgroundColor: RENK.yumusak,
+    borderWidth: 1,
+    borderColor: RENK.turuncuKoyu,
+  },
+  mineText: { fontFamily: FONT.semibold, fontSize: 12, lineHeight: 16, color: RENK.metin },
   emptyContainer: { flexGrow: 1 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 },
   emptyTitle: { fontFamily: FONT.bold, fontSize: 18, lineHeight: 24, color: RENK.metin, textAlign: 'center' },

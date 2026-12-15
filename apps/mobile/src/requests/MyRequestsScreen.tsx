@@ -11,8 +11,9 @@ import TabScene from '../ui/TabScene';
 import MyRequestsPanel from './MyRequestsPanel';
 
 /**
- * TALEPLERİM (alt bar sekmesi, docs/tasarim/design-rules.md §8): başlık solda, ana eylem "Talep oluştur" sağ üstte
- * turuncu cam düğme. Arama, filtre düğmeleri ve liste MyRequestsPanel'dedir.
+ * TALEPLER (alt bar sekmesi, docs/tasarim/design-rules.md §8; 34 · GNL-2.R2, önceden "Taleplerim"): başlık solda,
+ * altında "X talep · Y açık", ana eylem "Talep oluştur" sağ üstte turuncu cam düğme. Arama, filtre düğmeleri ve
+ * liste MyRequestsPanel'dedir. Dosya ve rota adları (my-requests) değişmedi.
  */
 export default function MyRequestsScreen() {
   const [summary, setSummary] = useState<string | null>(null);
@@ -21,7 +22,7 @@ export default function MyRequestsScreen() {
       <SafeAreaView style={styles.screen} edges={['top']}>
         <View style={styles.titleRow}>
           <ScreenHeader
-            title="Taleplerim"
+            title="Talepler"
             subtitle={summary ?? undefined}
             right={
               <GlassButton

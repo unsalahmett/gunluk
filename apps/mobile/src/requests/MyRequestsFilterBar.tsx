@@ -6,11 +6,11 @@ import Text from '../ui/AppText';
 import GlassMenu, { type GlassMenuOption } from '../ui/glass/GlassMenu';
 import GlassSearchBar from '../ui/glass/GlassSearchBar';
 import Icon, { type IconName } from '../ui/Icon';
-import type { MyRequestsFilterOptions, MyRequestsFilters } from './my-requests-filters';
-import { requestStatusColors, requestStatusName, requestTypeColors } from './request-badge-colors';
+import type { MyRequestsFilterOptions, MyRequestsFilters, OwnerFilter } from './my-requests-filters';
+import { requestStatusColors, requestTypeColors } from './request-badge-colors';
 
-// Durum menüsündeki ikonlar (tasarım: Açık boş daire, Üstlenildi kişi, Çözüldü onay).
-const STATUS_ICONS: Record<string, IconName> = { open: 'clock', closed: 'check', cancelled: 'close', answered: 'chat' };
+// Durum menüsündeki ikonlar (tasarım: Açık saat, Üstlenildi kişi, Yanıtlandı konuşma, Kapandı onay).
+const STATUS_ICONS: Record<string, IconName> = { open: 'clock', closed: 'check', answered: 'chat' };
 
 type Props = {
   /** Tablodan okunan seçenekler; okunamadıysa null: yalnız arama çubuğu görünür. */
@@ -24,9 +24,10 @@ type Props = {
 // "Tümü" seçeneğinin değeri; tür kimlikleri (uuid) ve durum kodlarıyla çakışmaz.
 const ALL = 'all';
 
-// Taleplerim üst çubuğu (docs/tasarim/design-rules.md §7): solda arama çubuğu, sağda iki 48 px yuvarlak cam
-// filtre düğmesi (tür: çizgi ikon, durum: üç nokta). Seçili filtre düğmede nokta, altta kaldırılabilir etiket olarak görünür.
-// Seçenekler tablodan gelir (my-requests-filters.ts); "Kapandı" durumu tasarımdaki adıyla "Çözüldü" yazar.
+// Talepler üst çubuğu (docs/tasarim/design-rules.md §7; 34 · GNL-2.R2): solda arama çubuğu, sağda üç 48 px yuvarlak
+// cam filtre düğmesi (Tür: çizgi ikon, Kimin: kişiler, Durum: üç nokta); her biri düğmenin altında açılan menüdür.
+// Seçili filtre düğmede nokta, altta kaldırılabilir etiket olarak görünür; etiketteki çarpı o filtreyi Tümü'ye döndürür.
+// Tür ve durum seçenekleri tablodan gelir (my-requests-filters.ts); durum adları tablodaki gibidir (Kapandı).
 export default function MyRequestsFilterBar({ options, value, onChange, query, onQueryChange }: Props) {
   const typeOptions: GlassMenuOption<string>[] = [
     { value: ALL, label: 'Tümü', icon: <Icon name="filter" color={RENK.pasifIkon} size={16} bold />, iconBackground: RENK.bgMuted },
@@ -46,11 +47,16 @@ export default function MyRequestsFilterBar({ options, value, onChange, query, o
       const colors = requestStatusColors(status.value);
       return {
         value: status.value,
-        label: requestStatusName(status.value, status.label),
+        label: status.label,
         icon: <Icon name={STATUS_ICONS[status.value] ?? 'people'} color={colors.color} size={16} bold />,
         iconBackground: colors.background,
       };
     }),
+  ];
+
+  const ownerOptions: GlassMenuOption<OwnerFilter>[] = [
+    { value: 'all', label: 'Tümü', icon: <Icon name="people" color={RENK.pasifIkon} size={16} bold />, iconBackground: RENK.bgMuted },
+    { value: 'mine', label: 'Benim', icon: <Icon name="profile" color={RENK.turuncuKoyu} size={16} bold />, iconBackground: RENK.yumusak },
   ];
 
   const typeLabel = typeOptions.find((option) => option.value === value.typeId)?.label ?? null;
@@ -63,7 +69,7 @@ export default function MyRequestsFilterBar({ options, value, onChange, query, o
           testID="requests-search"
           value={query}
           onChangeText={onQueryChange}
-          placeholder="Talep ara"
+          placeholder="Talepler arasında ara"
         />
         {options ? (
           <>
@@ -78,6 +84,18 @@ export default function MyRequestsFilterBar({ options, value, onChange, query, o
               onChange={(next) => onChange({ ...value, typeId: next === ALL ? null : next })}
               active={value.typeId !== null}
               icon={<Icon name="filter" color={RENK.metin} size={22} />}
+            />
+            <GlassMenu
+              variant="round"
+              testID="requests-filter-owner"
+              menuTestID="requests-filter-owner-menu"
+              accessibilityLabel="Kimin filtresi"
+              menuTitle="Kimin"
+              options={ownerOptions}
+              value={value.owner}
+              onChange={(next) => onChange({ ...value, owner: next })}
+              active={value.owner !== 'all'}
+              icon={<Icon name="people" color={RENK.metin} size={22} />}
             />
             <GlassMenu
               variant="round"
@@ -96,6 +114,9 @@ export default function MyRequestsFilterBar({ options, value, onChange, query, o
       </View>
       {typeLabel !== null && value.typeId !== null ? (
         <FilterTag label={`Tür: ${typeLabel}`} onRemove={() => onChange({ ...value, typeId: null })} />
+      ) : null}
+      {value.owner === 'mine' ? (
+        <FilterTag label="Kimin: Benim" onRemove={() => onChange({ ...value, owner: 'all' })} />
       ) : null}
       {statusLabel !== null && value.status !== null ? (
         <FilterTag label={`Durum: ${statusLabel}`} onRemove={() => onChange({ ...value, status: null })} />

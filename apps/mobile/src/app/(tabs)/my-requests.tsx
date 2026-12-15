@@ -1,4 +1,4 @@
 import MyRequestsScreen from '../../requests/MyRequestsScreen';
 
-// Taleplerim: kendi taleplerin. Ekranın kendisi src/requests/MyRequestsScreen.tsx'te.
+// Talepler (34 · GNL-2.R2): görebildiğin bütün talepler. Ekranın kendisi src/requests/MyRequestsScreen.tsx'te.
 export default MyRequestsScreen;

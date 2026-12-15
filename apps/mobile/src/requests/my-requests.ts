@@ -18,6 +18,18 @@ export type RequestSummary = {
   updatedAt: string;
 };
 
+// 34 · GNL-2.R2 · Talepler listesindeki kart: özetin üstüne talep sahibi, açılma zamanı ve üstlenenler.
+export type RequestListItem = RequestSummary & {
+  // ISO 8601 tarih metni (veritabanındaki created_at); kartta "açılma zamanı", liste bu sırayla.
+  createdAt: string;
+  // Talep oturumdaki kişinin mi ("Senin talebin" işareti).
+  isMine: boolean;
+  // Talep sahibinin adı soyadı; okunamazsa "—".
+  ownerName: string;
+  // Üstlenenlerin adları, üstlenme sırasıyla; boşsa kart "Sorumlu bekleniyor" der.
+  claimedBy: string[];
+};
+
 // Talep detayı (GNL-2.6-T3): listedeki özetin üstüne detayda görünen alanlar.
 export type RequestDetails = RequestSummary & {
   description: string;

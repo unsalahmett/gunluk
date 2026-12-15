@@ -148,7 +148,7 @@ export default function RequestDetailScreen() {
   if (loadState.status === 'loading') {
     return (
       <StackScene>
-        <ScreenTopBar title="Talep detayı" onBack={goBack} backLabel="Taleplerim" />
+        <ScreenTopBar title="Talep detayı" onBack={goBack} backLabel="Talepler" />
         <View style={styles.centered}>
           <ActivityIndicator color={RENK.metin} accessibilityLabel="Talep yükleniyor" />
         </View>
@@ -159,12 +159,12 @@ export default function RequestDetailScreen() {
   if (loadState.status === 'error') {
     return (
       <StackScene>
-        <ScreenTopBar title="Talep detayı" onBack={goBack} backLabel="Taleplerim" />
+        <ScreenTopBar title="Talep detayı" onBack={goBack} backLabel="Talepler" />
         <View style={[styles.centered, styles.error]}>
           <Text style={styles.errorTitle}>Talep yüklenemedi</Text>
           <Text style={styles.errorText}>Bağlantını kontrol edip tekrar dene.</Text>
           <GlassButton label="Tekrar dene" height={48} onPress={retry} />
-          <GlassButton label="Taleplerime dön" variant="clear" height={48} onPress={goBack} />
+          <GlassButton label="Taleplere dön" variant="clear" height={48} onPress={goBack} />
         </View>
       </StackScene>
     );

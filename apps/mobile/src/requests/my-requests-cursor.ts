@@ -1,13 +1,13 @@
-// Taleplerim listesinin imleç tabanlı sayfalaması (09 · GNL-2.6-T1).
-// Sıralama: updated_at ↓, id ↓ (satırda görünen tarih "son güncelleme"; GNL-2.6 AC2).
+// Talepler listesinin imleç tabanlı sayfalaması (09 · GNL-2.6-T1; 34 · GNL-2.R2).
+// Sıralama: created_at ↓, id ↓ (kartta görünen tarih "açılma zamanı"; 34: en yeniden eskiye).
 // İmleç, bir sayfanın son talebinin bu iki değeridir; sonraki sayfa bu talepten "daha eski" olanlardır.
-// id, aynı anda güncellenen iki talebin sırasını sabitler; sayfa sınırında talep atlanmaz ya da tekrar etmez.
-// Not: updated_at değişebilen bir alan. Kullanıcı sayfalar arasında gezinirken bir talep güncellenirse
-// listenin başına taşınır; yenileyince (ilk sayfadan yükleyince) doğru sıra gelir.
+// id, aynı anda açılan iki talebin sırasını sabitler; sayfa sınırında talep atlanmaz ya da tekrar etmez.
+// created_at değişmez: kişi sayfalar arasında gezinirken bir talep güncellense de yeri değişmez, sonraki
+// sayfada yeniden gelmez (34: aynı talep iki kez gelmez). Önceden updated_at'e göreydi.
 
 export type CursorValues = {
-  /** PostgREST'in döndürdüğü timestamptz metni, olduğu gibi. */
-  updatedAt: string;
+  /** PostgREST'in döndürdüğü created_at (timestamptz) metni, olduğu gibi. */
+  createdAt: string;
   id: string;
 };
 
@@ -15,17 +15,17 @@ const SEPARATOR = '|';
 
 /** Sayfanın son talebinden ekrana verilecek opak imleci üretir. */
 export function createCursor(values: CursorValues): string {
-  return [values.updatedAt, values.id].join(SEPARATOR);
+  return [values.createdAt, values.id].join(SEPARATOR);
 }
 
 /** Ekrandan gelen imleci çözer. Biçim bozuksa hata fırlatır; sessizce ilk sayfaya dönülmez. */
 export function parseCursor(cursor: string): CursorValues {
   const parts = cursor.split(SEPARATOR);
-  const [updatedAt, id] = parts;
-  if (parts.length !== 2 || !updatedAt || !id || Number.isNaN(Date.parse(updatedAt))) {
-    throw new Error('Taleplerim imleci geçersiz.');
+  const [createdAt, id] = parts;
+  if (parts.length !== 2 || !createdAt || !id || Number.isNaN(Date.parse(createdAt))) {
+    throw new Error('Talepler imleci geçersiz.');
   }
-  return { updatedAt, id };
+  return { createdAt, id };
 }
 
 /** PostgREST değerini tırnaklar; zaman damgasındaki ":", "+" ve "." filtre sözdizimini bozmasın. */
@@ -35,10 +35,10 @@ function quote(value: string): string {
 
 /**
  * İmleçten sonraki (daha eski) talepler için supabase-js `.or()` filtresi:
- *   updated_at < U  VEYA  (updated_at = U VE id < I)
+ *   created_at < C  VEYA  (created_at = C VE id < I)
  */
 export function cursorFilter(cursor: string): string {
-  const { updatedAt, id } = parseCursor(cursor);
-  const u = quote(updatedAt);
-  return [`updated_at.lt.${u}`, `and(updated_at.eq.${u},id.lt.${quote(id)})`].join(',');
+  const { createdAt, id } = parseCursor(cursor);
+  const c = quote(createdAt);
+  return [`created_at.lt.${c}`, `and(created_at.eq.${c},id.lt.${quote(id)})`].join(',');
 }

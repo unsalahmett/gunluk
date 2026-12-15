@@ -84,7 +84,7 @@ export default function RequestDetail({
   if (request === null) {
     return (
       <View style={styles.screen}>
-        <ScreenTopBar title="Talep detayı" onBack={onBack} backLabel="Taleplerim" />
+        <ScreenTopBar title="Talep detayı" onBack={onBack} backLabel="Talepler" />
         <View style={styles.notFound}>
           {/* Yetkisiz ve olmayan talep için aynı mesaj: talebin var olup olmadığı belli edilmez. */}
           <Text style={styles.notFoundTitle}>Talep açılamadı</Text>
@@ -130,7 +130,7 @@ export default function RequestDetail({
           testID="top-bar-back"
           variant="clear"
           height={44}
-          accessibilityLabel="Taleplerim"
+          accessibilityLabel="Talepler"
           onPress={onBack}
           icon={<Icon name="chevron-left" color={RENK.metin} size={20} />}
           style={styles.back}

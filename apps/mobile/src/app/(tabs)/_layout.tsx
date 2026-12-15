@@ -14,7 +14,7 @@ export default function SekmeDuzeni() {
       >
         <Tabs.Screen name="index" options={{ title: 'Günlük' }} />
         <Tabs.Screen name="feed" options={{ title: 'Akış' }} />
-        <Tabs.Screen name="my-requests" options={{ title: 'Taleplerim' }} />
+        <Tabs.Screen name="my-requests" options={{ title: 'Talepler' }} />
         <Tabs.Screen name="profile" options={{ title: 'Profil' }} />
       </Tabs>
     </GlassProvider>
