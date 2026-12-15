@@ -26,7 +26,6 @@ import StatusMessage from '../ui/StatusMessage';
 import TabScene from '../ui/TabScene';
 import FeedCard from './FeedCard';
 import {
-  FEED_PAGE_SIZE,
   fetchFeed,
   MIN_SEARCH_LENGTH,
   type FeedCursor,
@@ -41,6 +40,11 @@ const NO_PAGE: FeedPage = { entries: [], nextCursor: null };
 
 /** Yazma bittikten sonra aramanın gönderilmesi için beklenen süre (08 · GNL-4.3-T2, AC2). */
 const SEARCH_DELAY_MS = 400;
+
+/** Menüdeki "Tümü" sorguda süzgeç yok demektir. */
+function kindParam(kind: KindFilter): RecordKind | null {
+  return kind === 'all' ? null : kind;
+}
 
 // "Kimin kayıtları" menüsü (tasarım: "Akış"). Herkes = programdaki herkes, Ekibim = squad'ım, Benim = yalnız ben.
 const SCOPE_OPTIONS: readonly GlassMenuOption<FeedScope>[] = [
@@ -67,8 +71,8 @@ const EMPTY_MESSAGES: Record<FeedScope, { title: string; body: string }> = {
 };
 
 /**
- * AKIŞ: programdaki kayıtlar yeniden eskiye listelenir. "Kimin kayıtları" menüsü ve arama sorguyu daraltır;
- * tür süzgeci istemci tarafında, eldeki liste üzerinde çalışır.
+ * AKIŞ: programdaki kayıtlar yeniden eskiye listelenir. "Kimin kayıtları", tür süzgeci ve arama sorguyu sunucuda
+ * daraltır; üçü birlikte çalışır (34 · GNL-1.11-T1, 35 · GNL-1.11-T2, 08 · GNL-4.3-T2).
  * Tasarımdaki "Gün N", görsel küçük resimleri ve yorum sayısı için bu ekranda veri yok; eklenmedi.
  */
 export default function FeedScreen() {
@@ -94,10 +98,11 @@ export default function FeedScreen() {
     async () => ({
       scope,
       search,
-      page: membership === 'active' ? await fetchFeed(scope, null, search) : NO_PAGE,
+      kind,
+      page: membership === 'active' ? await fetchFeed(scope, null, search, kindParam(kind)) : NO_PAGE,
       at: new Date().toISOString(),
     }),
-    [scope, search, membership],
+    [scope, search, kind, membership],
   );
   const { data, failed, loading, refreshing, reload, refresh } = useAsyncData(load);
   useReloadOnFocus(reload);
@@ -116,11 +121,11 @@ export default function FeedScreen() {
   const loadingMore = extra?.loading ?? false;
 
   const loadMore = useCallback(() => {
-    if (!data || data.scope !== scope || data.search !== search || !nextCursor || loadingMore) return;
+    if (!data || data.scope !== scope || data.search !== search || data.kind !== kind || !nextCursor || loadingMore) return;
     const base = data;
     const known = extra?.entries ?? [];
     setMore({ base, entries: known, cursor: nextCursor, loading: true, failed: false });
-    fetchFeed(scope, nextCursor, search).then(
+    fetchFeed(scope, nextCursor, search, kindParam(kind)).then(
       (page) =>
         setMore((current) => {
           if (current?.base !== base) return current;
@@ -134,25 +139,12 @@ export default function FeedScreen() {
         setMore((current) => (current?.base === base ? { ...current, loading: false, failed: true } : current));
       },
     );
-  }, [data, scope, search, nextCursor, loadingMore, extra]);
+  }, [data, scope, search, kind, nextCursor, loadingMore, extra]);
 
   const visible = useMemo(() => {
-    if (!data || data.scope !== scope || data.search !== search) return null;
-    const entries = [...data.page.entries, ...(extra?.entries ?? [])];
-    return entries.filter((entry) => kind === 'all' || entry.kind === kind);
-  }, [data, scope, search, extra, kind]);
-
-  // Tür süzgeci yüklenmiş sayfaların içinde çalışır. Süzgeç açıkken en az bir sayfa (20) sonuç bulunana ya da
-  // sayfalar bitene kadar sonraki sayfa kendiliğinden yüklenir; daha eski kayıtlar da bulunur.
-  const visibleCount = visible?.length ?? 0;
-  const needMore = kind !== 'all' && visible !== null && visibleCount < FEED_PAGE_SIZE && nextCursor !== null;
-  const moreFailed = extra?.failed ?? false;
-  useEffect(() => {
-    // Başarısız olunca kendiliğinden yeniden denenmez (döngü olmasın); kişi "Tekrar dene"ye basar.
-    if (!needMore || loadingMore || moreFailed) return;
-    const timer = setTimeout(loadMore, 0);
-    return () => clearTimeout(timer);
-  }, [needMore, loadingMore, moreFailed, loadMore]);
+    if (!data || data.scope !== scope || data.search !== search || data.kind !== kind) return null;
+    return [...data.page.entries, ...(extra?.entries ?? [])];
+  }, [data, scope, search, kind, extra]);
 
   const refreshControl = (
     <RefreshControl
@@ -270,7 +262,8 @@ export default function FeedScreen() {
                 // AC5 (GNL-4.3)
                 <StatusMessage testID="feed-empty" title="Sonuç bulunamadı" body="Başka bir kelimeyle ya da süzgeçle tekrar dene." />
               ) : kind !== 'all' ? (
-                <StatusMessage testID="feed-empty" title="Eşleşen kayıt yok" body="Süzgeci değiştirip tekrar dene." />
+                // AC3 (GNL-1.11)
+                <StatusMessage testID="feed-empty" title="Bu türde kayıt yok" body="Başka bir tür seçip tekrar dene." />
               ) : (
                 <StatusMessage testID="feed-empty" title={EMPTY_MESSAGES[scope].title} body={EMPTY_MESSAGES[scope].body} />
               )
