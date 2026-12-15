@@ -104,8 +104,20 @@ jobs:
             echo "::group::PR #$PR ($SHA)"
             git reset -q --hard "$BASE_SHA"
             git fetch -q --no-tags "https://github.com/$TEAM_REPO.git" "pull/$PR/head"
+            # Fork'un geçici yamalarıyla çakışırsa PR'ın hâlini al: PR kendi düzeltmesiyle test edilsin.
+            YAMALAR='apps/mobile/src/ui/glass/GlassTarget\.tsx'
+            BIRLESTI=true
             if ! git merge -q --no-edit FETCH_HEAD; then
-              git merge --abort || true
+              CAKISAN=$(git diff --name-only --diff-filter=U)
+              if [ -z "$(echo "$CAKISAN" | grep -vxE "$YAMALAR")" ]; then
+                git checkout --theirs -- $CAKISAN && git add $CAKISAN && git commit -q --no-edit
+                echo "Fork yaması yerine PR'ın hâli alındı: $CAKISAN"
+              else
+                git merge --abort || true
+                BIRLESTI=false
+              fi
+            fi
+            if [ "$BIRLESTI" != true ]; then
               SONUC=cakisma
             else
               [ "$(git hash-object package-lock.json)" = "$BASE_LOCK" ] || npm ci --no-audit --no-fund
