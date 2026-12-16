@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import IzinYokEkrani from '../giris/IzinYokEkrani';
 import { RENK } from '../giris/tema';
 import { izinVarMi } from '../oturum/izin';
+import { cancelTodayReminder } from '../notifications/daily-reminder';
 import { useNotificationPrompt } from '../notifications/NotificationPromptProvider';
 import { fetchIsActive } from '../oturum/membership';
 import { useOturum } from '../oturum/OturumSaglayici';
@@ -53,6 +54,7 @@ export default function CreateRecordScreen() {
       if (result.ok) {
         showToast('Kaydedildi');
         router.dismissTo('/');
+        void cancelTodayReminder();
         requestNotificationPrompt();
       }
       return result;

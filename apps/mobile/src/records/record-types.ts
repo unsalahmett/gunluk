@@ -38,6 +38,8 @@ export type RecordSummary = {
   body: string;
   /** Son düzenlenme anı (ISO 8601); hiç düzenlenmediyse null (32 · GNL-1.12-T3). */
   editedAt: string | null;
+  /** Kaydın etiketleri, ada göre (tr) sıralı; etiketsiz kayıtta boş (42 · GNL-1.14-T3). */
+  tags: string[];
 };
 
 /** Kayda ait bir görsel. Gerçekte özel bucket'tan imzalı URL ({ uri }) ile gelir. */

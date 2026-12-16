@@ -9,6 +9,7 @@
 //   deleted_at (GNL-1.13): gelince .is('deleted_at', null) eklenir.
 
 import { supabase } from '../lib/supabase';
+import { ENTRY_TAGS_SELECT, tagNames, type EntryTagsEmbed } from './entry-tags';
 import { RECORD_KINDS, type RecordKind, type RecordPage, type RecordSummary } from './record-types';
 import { createCursor, cursorFilter } from './my-records-cursor';
 
@@ -34,6 +35,8 @@ export type RecordRow = {
   program_day_id?: number | null;
   sprint_id?: number | null;
   is_off_program?: boolean | null;
+  /** Gömülü etiketler (42 · GNL-1.14-T3); sorgu select'inde ENTRY_TAGS_SELECT varsa gelir. */
+  entry_tags?: EntryTagsEmbed;
 };
 
 /**
@@ -43,7 +46,7 @@ export type RecordRow = {
  * #31 uygulanınca açık listeye dönülür: 'id, created_at, kind, body, edited_at, entry_date, program_day_id,
  * sprint_id, is_off_program'.
  */
-export const RECORD_COLUMNS: string = '*';
+export const RECORD_COLUMNS: string = `*, ${ENTRY_TAGS_SELECT}`;
 
 /** Türkiye 2016'dan beri yaz saati uygulamıyor: İstanbul her zaman UTC+3. */
 const ISTANBUL_OFFSET_MS = 3 * 60 * 60 * 1000;
@@ -76,6 +79,7 @@ export function toSummary(row: RecordRow): RecordSummary {
     kind: row.kind,
     body: row.body,
     editedAt: row.edited_at,
+    tags: tagNames(row.entry_tags),
   };
 }
 

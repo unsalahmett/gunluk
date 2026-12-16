@@ -45,7 +45,7 @@ export type ClaimRow = { request_id: string; user_id: string };
 
 export type MyRequestsPage = {
   requests: RequestListItem[];
-  /** Sonraki sayfa için fetchMyRequests'e verilecek değer; son sayfadaysa null. */
+  /** Sonraki sayfa için fetchRequests'e verilecek değer; son sayfadaysa null. */
   nextCursor: string | null;
 };
 

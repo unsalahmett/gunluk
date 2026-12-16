@@ -9,6 +9,7 @@ import { fullNameOf } from '../lib/person-name';
 import { supabase } from '../lib/supabase';
 import { EMPTY_REACTIONS, type ReactionState } from '../reactions/reaction-state';
 import { fetchReactions } from '../reactions/reactions-api';
+import { ENTRY_TAGS_SELECT, tagNames, type EntryTagsEmbed } from '../records/entry-tags';
 import { RECORD_KINDS, type RecordKind } from '../records/record-types';
 import { fetchFeedImages, NO_IMAGES, type FeedImages } from './feed-images';
 
@@ -46,6 +47,8 @@ export type FeedEntry = {
   reactions: ReactionState;
   /** İlk görsellerin küçük hali ve görsel sayısı; görselsiz kayıtta sayı 0. */
   images: FeedImages;
+  /** Kaydın etiketleri, ada göre sıralı (42 · GNL-1.14-T3); kayıtla birlikte gömülü gelir, kart başına sorgu yok. */
+  tags: string[];
 };
 
 /** Akışın bir sayfasındaki kayıt sayısı (05 · GNL-5.1-T1: 20'şerli, imleçli yükleme). */
@@ -60,7 +63,16 @@ export type FeedPage = {
   nextCursor: FeedCursor | null;
 };
 
-type EntryRow = { id: string; user_id: string; created_at: string; kind: string; body: string };
+type EntryRow = {
+  id: string;
+  user_id: string;
+  created_at: string;
+  kind: string;
+  body: string;
+  entry_tags: EntryTagsEmbed;
+};
+
+const FEED_COLUMNS = `id, user_id, created_at, kind, body, ${ENTRY_TAGS_SELECT}`;
 type UserRow = { id: string; name: string; surname: string; avatar_url: string | null };
 type MembershipRow = {
   user_id: string;
@@ -136,14 +148,14 @@ export async function fetchFeed(
   // 08 · GNL-4.3-T2: arama varsa satırlar gunluk.search_entries'ten gelir (divizyon-veri #240): kişinin görebildiği
   // kayıtlarda, büyük/küçük harf ve Türkçe I/İ duyarsız, kısmi eşleşme. Kapsam, imleç ve sıralama üstüne aynen eklenir.
   const term = search.trim();
-  const fromTable = () => supabase.schema('gunluk').from('entries').select('id, user_id, created_at, kind, body');
+  const fromTable = () => supabase.schema('gunluk').from('entries').select(FEED_COLUMNS);
   // search_entries gunluk.entries satırı döndürür (setof); tip, tablodan okumayla aynı sayılır.
   let query =
     term.length >= MIN_SEARCH_LENGTH
       ? (supabase
           .schema('gunluk')
           .rpc('search_entries', { p_query: term })
-          .select('id, user_id, created_at, kind, body') as unknown as ReturnType<typeof fromTable>)
+          .select(FEED_COLUMNS) as unknown as ReturnType<typeof fromTable>)
       : fromTable();
   // 34 · GNL-1.11-T1: tür süzgeci sunucuda; sayfalama ve sıralama süzgeçle birlikte aynen çalışır.
   if (kind !== null) {
@@ -225,6 +237,7 @@ export async function fetchFeed(
       viewerId: me,
       reactions: reactions.get(row.id) ?? EMPTY_REACTIONS,
       images: images.get(row.id) ?? NO_IMAGES,
+      tags: tagNames(row.entry_tags),
     });
   }
   return { entries, nextCursor };

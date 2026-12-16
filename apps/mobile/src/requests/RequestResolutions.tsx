@@ -1,11 +1,12 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
 import { FONT } from '../theme/fonts';
 import Icon from '../ui/Icon';
 import { fetchResolutions, formatDateTime, type Resolution } from './resolutions-query';
+import { useRequestChanges } from './use-request-changes';
 import Text from '../ui/AppText';
 
 type Props = {
@@ -23,8 +24,7 @@ type LoadState =
  * - AC2: Çözümler "Çözüm" başlığıyla; her birinde yazanın adı, rolü ve tarih-saati. Birden fazlaysa hepsi.
  *   Çözümü kim yazdıysa onun adı görünür.
  * - Hiç çözüm yoksa hiçbir şey çizilmez (durum mesajını kutu yazar); yüklenirken de yer kaplamaz.
- * - request_messages Realtime yayınında (divizyon-veri 20261211037000), ama bu bileşen abone olmuyor:
- *   çözümler ekran her öne geldiğinde okunur.
+ * - Ekran her öne geldiğinde çözümler yeniden okunur; ekran açıkken yeni çözüm anlık güncellemeyle gelir.
  */
 export default function RequestResolutions({ requestId }: Props) {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
@@ -49,6 +49,26 @@ export default function RequestResolutions({ requestId }: Props) {
 
   // Ekran her öne geldiğinde (ilk açılış dahil) yeniden okunur.
   useFocusEffect(load);
+
+  // Anlık güncelleme (GNL-2.6-T4, GNL-2.10 AC7): bir mesaj çözüm olarak işaretlenince ya da işaret kalkınca
+  // bölüm sessizce yeniden okunur. Başarısızsa son okunan çözümler ekranda kalır (hata kaydedilir).
+  // Üst üste gelen olaylarda geç dönen eski cevap yenisinin üstüne yazmasın diye sıra numarası tutulur.
+  const liveSeq = useRef(0);
+  useRequestChanges(
+    `request_id=eq.${requestId}`,
+    () => {
+      const seq = ++liveSeq.current;
+      fetchResolutions(requestId).then(
+        (resolutions) => {
+          if (seq === liveSeq.current) setLoadState({ status: 'ready', resolutions });
+        },
+        (error: unknown) => {
+          console.error('Talebin çözümleri anlık güncellemede okunamadı', error);
+        },
+      );
+    },
+    'request_messages',
+  );
 
   function retry() {
     setLoadState({ status: 'loading' });

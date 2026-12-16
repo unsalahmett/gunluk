@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react';
 
 import { useOturum } from '../oturum/OturumSaglayici';
+import { syncDailyReminders } from './daily-reminder';
 import NotificationPermissionSheet from './NotificationPermissionSheet';
 import { isPromptSnoozed, snoozePromptForSevenDays } from './prompt-snooze';
 import {
@@ -14,6 +15,7 @@ import {
   registerDeviceIfGranted,
   requestPermissionAndRegister,
 } from './push-registration';
+import { useDailyReminderSync } from './use-daily-reminder-sync';
 
 // Kayıt sonrası ekran geçişi bitsin diye pencere kısa bir gecikmeyle açılır.
 const SHOW_DELAY_MS = 500;
@@ -29,6 +31,7 @@ type PromptValue = {
 const PromptContext = createContext<PromptValue | null>(null);
 
 export function NotificationPromptProvider({ children }: { children: ReactNode }) {
+  useDailyReminderSync();
   const { kullanici } = useOturum();
   const userId = kullanici?.id ?? null;
   const [visible, setVisible] = useState(false);
@@ -91,11 +94,15 @@ export function NotificationPromptProvider({ children }: { children: ReactNode }
 
   const accept = useCallback(() => {
     setBusy(true);
-    void requestPermissionAndRegister().finally(() => {
-      setBusy(false);
-      setVisible(false);
-    });
-  }, []);
+    void requestPermissionAndRegister()
+      .then((granted) => {
+        if (granted && userId !== null) void syncDailyReminders(userId);
+      })
+      .finally(() => {
+        setBusy(false);
+        setVisible(false);
+      });
+  }, [userId]);
 
   // "Şimdi değil", perdeye dokunma ve Android geri tuşu aynıdır: sistem izni istenmez, 7 gün beklenir.
   const decline = useCallback(() => {

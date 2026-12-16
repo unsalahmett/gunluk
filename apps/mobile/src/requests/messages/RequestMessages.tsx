@@ -10,6 +10,7 @@ import Avatar from '../../ui/Avatar';
 import GlassButton from '../../ui/glass/GlassButton';
 import GlassField from '../../ui/glass/GlassField';
 import AttachmentList from '../attachments/AttachmentList';
+import { useRequestChanges } from '../use-request-changes';
 import { fetchRequestMessages, type RequestMessage } from './request-messages-query';
 import { canEditMessage, canSaveEdit, editTimeLeftMs } from './message-edit';
 import { fetchServerOffsetMs } from './server-clock';
@@ -75,6 +76,14 @@ export default function RequestMessages({ requestId }: Props) {
     };
   }, [requestId]);
 
+  // Anlık güncelleme (GNL-2.6-T4, GNL-2.10 AC7): yeni mesaj gelince ya da bir mesaj çözüm olarak
+  // işaretlenince bölüm yeniden okunur. Mesajlar ekranda kalır; yükleniyor göstergesi çıkmaz.
+  useRequestChanges(
+    `request_id=eq.${requestId}`,
+    () => setAttempt((n) => n + 1),
+    'request_messages',
+  );
+
   useEffect(() => {
     // Ekran kapandıysa ya da yeni istek başladıysa eski cevap yok sayılır.
     let stale = false;
@@ -86,7 +95,8 @@ export default function RequestMessages({ requestId }: Props) {
       (error: unknown) => {
         // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
         console.error('Talep mesajları okunamadı', error);
-        if (!stale) setLoadState({ status: 'error' });
+        // Sessiz yenileme başarısızsa son okunan mesajlar ekranda kalır; hata ekranı yalnız ilk okumada çıkar.
+        if (!stale) setLoadState((prev) => (prev.status === 'ready' ? prev : { status: 'error' }));
       },
     );
     return () => {

@@ -79,7 +79,8 @@ export default function RequestDetail({
   const [tab, setTab] = useState<Tab>('detail');
   const [cancelOpen, setCancelOpen] = useState(false);
   // Atama bir kez okunur: bilgi kutusundaki hücreler ve durum kutusundaki üstlenen adı aynı veriyi kullanır.
-  const assignment = useRequestAssignment(request?.id ?? null);
+  // request her yeniden okumada yeni nesnedir; talep yenilenince atama da yeniden okunur.
+  const assignment = useRequestAssignment(request?.id ?? null, request);
 
   if (request === null) {
     return (

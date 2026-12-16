@@ -8,6 +8,7 @@ import { cancelRequest } from '../../requests/request-cancel';
 import { fetchRequestDetail } from '../../requests/request-detail-query';
 import { closeRequest, outcomeActions, reopenRequest } from '../../requests/request-outcome';
 import RequestDetail from '../../requests/RequestDetail';
+import { useRequestChanges } from '../../requests/use-request-changes';
 import { FONT } from '../../theme/fonts';
 import Text from '../../ui/AppText';
 import GlassButton from '../../ui/glass/GlassButton';
@@ -42,6 +43,10 @@ export default function RequestDetailScreen() {
   // Her artışta talep yeniden istenir ("Tekrar dene").
   const [attempt, setAttempt] = useState(0);
 
+  // Anlık güncelleme (GNL-2.6-T4): talep başka cihazda ya da panelde değişince yeniden okunur.
+  // Ekran son hâliyle kalır; yükleniyor göstergesi çıkmaz.
+  useRequestChanges(id ? `id=eq.${id}` : null, () => setAttempt((n) => n + 1));
+
   useEffect(() => {
     // Ekran kapandıysa ya da yeni istek başladıysa eski cevap yok sayılır.
     let stale = false;
@@ -59,7 +64,9 @@ export default function RequestDetailScreen() {
         // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
         console.error('Talep detayı okunamadı', error);
         if (stale) return;
-        setLoadState({ status: 'error' });
+        // Sessiz yenileme (anlık güncelleme, süreli kontrol) başarısızsa son okunan talep ekranda kalır.
+        // "Tekrar dene" önce loading'e geçtiği için hata ekranı yalnız ilk okuma ve yeniden denemede çıkar.
+        setLoadState((prev) => (prev.status === 'ready' ? prev : { status: 'error' }));
         setCancelling(false);
         setDeciding(false);
         decidingRef.current = false;

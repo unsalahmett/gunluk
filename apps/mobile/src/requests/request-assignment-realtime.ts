@@ -15,9 +15,12 @@ import { supabase } from '../lib/supabase';
 
 /**
  * Talebin satırı ya da üstlenenleri değişince `onChange` çağrılır. Olay içeriği kullanılmaz; çağıran
- * veriyi yeniden okur (adlar ve grup adı olayda gelmez). Dönen fonksiyon aboneliği kapatır.
+ * veriyi yeniden okur (adlar ve grup adı olayda gelmez). Bağlantı kopukken kaçan olaylar sonradan gelmez;
+ * bu yüzden kanal yeniden bağlanınca da `onChange` bir kez çağrılır. Dönen fonksiyon aboneliği kapatır.
  */
 export function subscribeToRequestAssignment(requestId: string, onChange: () => void): () => void {
+  // İlk bağlanmada çağrılmaz (veriyi ekran zaten okur); yalnız sonraki bağlanmalarda.
+  let subscribedOnce = false;
   const channel = supabase
     .channel(`request-assignment:${requestId}`)
     .on(
@@ -31,6 +34,10 @@ export function subscribeToRequestAssignment(requestId: string, onChange: () => 
       onChange,
     )
     .subscribe((status, error) => {
+      if (status === REALTIME_SUBSCRIBE_STATES.SUBSCRIBED) {
+        if (subscribedOnce) onChange();
+        subscribedOnce = true;
+      }
       // Abonelik kurulamazsa ekran bozulmaz, yalnız kendiliğinden güncellenmez. Durum kaydedilir.
       if (
         status === REALTIME_SUBSCRIBE_STATES.CHANNEL_ERROR ||

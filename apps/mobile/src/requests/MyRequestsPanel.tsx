@@ -21,6 +21,8 @@ import { appendPage } from './my-requests-pages';
 import { fetchRequestCounts, fetchRequests, PAGE_SIZE, SearchUnavailableError } from './my-requests-query';
 import MyRequestsFilterBar from './MyRequestsFilterBar';
 import MyRequestsList from './MyRequestsList';
+import { useRequestChanges } from './use-request-changes';
+import { useOturum } from '../oturum/OturumSaglayici';
 import Text from '../ui/AppText';
 
 type ListState =
@@ -60,10 +62,48 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
   // "İptal edildi" görünür. Bu sırada eski liste ekranda kalır.
   const focused = useIsFocused();
 
+  // Anlık güncelleme (GNL-2.6-T4): ekran odaktayken görülebilen bir talep değişince liste, ekranda kaç talep
+  // varsa o kadarıyla sessizce yeniden okunur. Liste created_at sıralı olduğu için değişen eski talep ilk sayfaya
+  // çıkmaz; bu yüzden yalnız ilk sayfa okunmaz. Filtre seçenekleri yeniden okunmaz; okuma başarısızsa liste kalır.
+  const userId = useOturum().kullanici?.id ?? null;
+  // Üst üste gelen olaylarda geç dönen eski cevap yenisinin üstüne yazmasın diye sıra numarası.
+  const liveSeq = useRef(0);
+  // Her artışta başlıktaki talep sayıları yeniden okunur.
+  const [liveChange, setLiveChange] = useState(0);
+  function refreshLive() {
+    const seq = ++liveSeq.current;
+    const requestedFilters = filtersRef.current;
+    const limit = Math.max(PAGE_SIZE, loadedCountRef.current);
+    fetchRequests({ filters: requestedFilters, limit }).then(
+      (page) => {
+        if (seq !== liveSeq.current || !sameFilters(requestedFilters, filtersRef.current)) return;
+        // Bu arada sonraki sayfa yüklendiyse liste kısalmasın; yeni uzunluğuyla yeniden okunur.
+        if (loadedCountRef.current > limit) {
+          refreshLive();
+          return;
+        }
+        setState((prev) =>
+          prev.status === 'ready' ? { status: 'ready', requests: page.requests, nextCursor: page.nextCursor } : prev,
+        );
+      },
+      (error: unknown) => {
+        console.error('Talepler anlık güncellemede okunamadı', error);
+      },
+    );
+  }
+  // "Kimin: Benim" seçiliyken yalnız kişinin talepleri, yoksa görebildiği bütün talepler dinlenir (RLS süzer).
+  const liveFilter = filters.owner === 'mine' ? `user_id=eq.${userId}` : undefined;
+  useRequestChanges(focused && userId ? liveFilter : null, () => {
+    refreshLive();
+    setLiveChange((n) => n + 1);
+  });
+
   useEffect(() => {
     if (!focused) return;
     // Ekrandan çıkıldıysa ya da yeni istek başladıysa eski cevap yok sayılır.
     let stale = false;
+    // Süren anlık okuma bu istekten eski; cevabı yok sayılır.
+    liveSeq.current += 1;
     fetchRequests({ filters, limit: Math.max(PAGE_SIZE, loadedCountRef.current) }).then(
       (page) => {
         if (stale) return;
@@ -105,7 +145,7 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
     return () => {
       stale = true;
     };
-  }, [focused, attempt, onSummary]);
+  }, [focused, attempt, liveChange, onSummary]);
 
   // Seçenekler de ekrana her dönüşte ve yenilemede okunur: tabloya eklenen tür kendiliğinden çıkar.
   useEffect(() => {

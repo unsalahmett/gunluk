@@ -4,6 +4,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { RENK } from '../giris/tema';
 import { FONT } from '../theme/fonts';
 import EntryKindBadge from '../records/EntryKindBadge';
+import TagList from '../records/TagList';
 import Avatar from '../ui/Avatar';
 import { CARD_SHADOW } from '../ui/card-shadow';
 import { initialsOf } from '../lib/person-name';
@@ -23,7 +24,7 @@ type FeedCardProps = {
  * Akıştaki kayıt kartı (tasarım: "Akış"): avatar, ad, "Squad · gün · saat", tür etiketi ve kayıt metni (en çok 4 satır).
  * Karta dokununca kayıt detayı açılır; tepki yalnız detaydadır, kartta tepki görünmez (PO/kullanıcı isteği).
  * Okuma izni RLS'tedir: programdaki herkesin kaydının detayı açılır, "Düzenle" yalnız sahibine görünür.
- * Yorum, etiket ve görsel alanları ilgili task'lar onaylanınca eklenecek.
+ * Kartta tür etiketi, metin, etiketler (42 · GNL-1.14-T3) ve görseller var; yorum alanı ilgili task onaylanınca eklenecek.
  */
 export default function FeedCard({ entry, today }: FeedCardProps) {
   const tap = useTapGuard();
@@ -50,6 +51,7 @@ export default function FeedCard({ entry, today }: FeedCardProps) {
       <Text style={styles.body} numberOfLines={4}>
         {entry.body}
       </Text>
+      <TagList tags={entry.tags} />
       {entry.images.previewUris.length > 0 ? (
         <View style={styles.images} accessibilityLabel={`${entry.images.count} görsel`}>
           {entry.images.previewUris.map((uri, index) => {

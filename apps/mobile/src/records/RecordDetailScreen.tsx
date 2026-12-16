@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } fro
 
 import EntryKindBadge from './EntryKindBadge';
 import OffProgramTag from './OffProgramTag';
+import TagList from './TagList';
 import type { RecordDetail } from './record-types';
 import { formatCreatedAt, formatEditedAt, formatProgramDay } from './record-labels';
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
@@ -126,6 +127,8 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
       <Text style={styles.body} selectable>
         {record.body}
       </Text>
+
+      <TagList tags={record.tags} />
 
       {record.images.length > 0 ? (
         <View style={styles.images}>
