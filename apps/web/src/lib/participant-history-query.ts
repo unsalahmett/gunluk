@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
  */
 export const HISTORY_LIMIT = 200;
 
-const COLUMNS = "id, kind, created_at, body_excerpt, body_truncated, user_name, user_surname";
+const COLUMNS = "id, kind, created_at, body_excerpt, body_truncated, user_name, user_surname, removed_at";
 
 export type ParticipantHistory = {
   /** Eskiden yeniye. */

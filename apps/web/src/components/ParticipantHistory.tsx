@@ -64,6 +64,7 @@ export default function ParticipantHistory({ name, range, history, closeHref, se
                       <div className={styles.meta}>
                         <span className={styles.kind}>{kindLabel(entry.kind)}</span>
                         <time dateTime={entry.created_at}>{formatTime(entry.created_at)}</time>
+                        {entry.removed_at ? <span className={styles.removed}>Kaldırıldı</span> : null}
                       </div>
                       <p className={styles.body}>{bodyPreview(entry)}</p>
                     </Link>

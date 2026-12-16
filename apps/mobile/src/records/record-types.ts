@@ -38,6 +38,11 @@ export type RecordSummary = {
   body: string;
   /** Son düzenlenme anı (ISO 8601); hiç düzenlenmediyse null (32 · GNL-1.12-T3). */
   editedAt: string | null;
+  /**
+   * Program ekibi kaydı yayından kaldırdıysa gerekçesi (04 · GNL-8.2-T2); yayındaysa null. Kaldırılan kaydı başkaları
+   * görmez, yalnız sahibi görür.
+   */
+  removalReason: string | null;
   /** Kaydın etiketleri, ada göre (tr) sıralı; etiketsiz kayıtta boş (42 · GNL-1.14-T3). */
   tags: string[];
 };

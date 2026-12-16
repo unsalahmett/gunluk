@@ -35,6 +35,12 @@ export type RecordRow = {
   program_day_id?: number | null;
   sprint_id?: number | null;
   is_off_program?: boolean | null;
+  /**
+   * Yayından kaldırılma (divizyon-veri #233, GNL-8.2-T1); o migration dev'e uygulanana kadar satırda yok.
+   * Kolonları yalnız program ekibi işlemle yazar.
+   */
+  removed_at?: string | null;
+  removal_reason?: string | null;
   /** Gömülü etiketler (42 · GNL-1.14-T3); sorgu select'inde ENTRY_TAGS_SELECT varsa gelir. */
   entry_tags?: EntryTagsEmbed;
 };
@@ -79,6 +85,8 @@ export function toSummary(row: RecordRow): RecordSummary {
     kind: row.kind,
     body: row.body,
     editedAt: row.edited_at,
+    // Gerekçe kaldırmada zorunlu (DB kısıtı); yine de boş gelirse kayıt "kaldırıldı" görünür, gerekçe satırı çıkmaz.
+    removalReason: row.removed_at ? (row.removal_reason ?? '') : null,
     tags: tagNames(row.entry_tags),
   };
 }

@@ -102,3 +102,13 @@
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
+
+/* 04 · GNL-8.2-T2: yayından kaldırılan kayıt etiketi. */
+.removed {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #a11b1b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}

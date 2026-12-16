@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { type AttendanceGrid, formatDayLabel } from "@/lib/attendance-grid";
+import { type AttendanceCell, type AttendanceGrid, formatDayLabel } from "@/lib/attendance-grid";
 import styles from "./AttendanceTable.module.css";
 
 // Katılım tablosu (GNL-3.4 AC2, AC3): satırlarda katılımcı ve ekip, sütunlarda program günleri.
 // Kayıt var: dolu işaret; kayıt yok: boş işaret; o gün ekipte değil: işaretsiz.
+// 04 · GNL-8.2-T2: girdi ama kaydı yayından kaldırıldı: çapraz çizgili işaret (girdi sayılır, ayrı görünür).
 // Katılımcı adına tıklanınca kayıt geçmişi paneli açılır (GNL-3.4 AC5); seçili katılımcının satırları işaretlenir.
 type Props = {
   grid: AttendanceGrid;
@@ -56,9 +57,19 @@ export default function AttendanceTable({ grid, selectedUserId, participantHref 
   );
 }
 
-function Mark({ value, day }: { value: boolean | null; day: string }) {
+function Mark({ value, day }: { value: AttendanceCell; day: string }) {
   if (value === null) {
     return <span className={styles.none} aria-label={`${formatDayLabel(day)}: ekipte değil`} />;
+  }
+  if (value === "removed") {
+    return (
+      <span
+        className={styles.removed}
+        role="img"
+        aria-label={`${formatDayLabel(day)}: kayıt var, yayından kaldırıldı`}
+        title="Girdi, kaldırıldı"
+      />
+    );
   }
   return (
     <span

@@ -9,6 +9,7 @@ import RecordsFilterForm from "@/components/RecordsFilterForm";
 import RecordsTable from "@/components/RecordsTable";
 import SignOutButton from "@/components/SignOutButton";
 import { fetchEntryDetail } from "@/lib/entry-detail-query";
+import { canModerateEntries } from "@/lib/entry-moderation";
 import { fetchSprintOptions, fetchSquadOptions } from "@/lib/filter-options";
 import { checkRecordsAccess } from "@/lib/panel-access";
 import { isUserId as isUuid } from "@/lib/participant-history";
@@ -68,11 +69,12 @@ async function RecordsContent({ searchParams }: Pick<PageProps<"/records">, "sea
   const entryParam = firstValue(params.entry);
   const requestedEntryId = isUuid(entryParam) ? entryParam : null;
   // Mentorun ekip seçenekleri yalnız kendi ekipleridir (GNL-3.3-T1)
-  const [result, squads, sprints, loadedEntry] = await Promise.all([
+  const [result, squads, sprints, loadedEntry, canModerate] = await Promise.all([
     fetchRecordsPage(page, filters, mentorSquads?.map((s) => s.id)),
     mentorSquads ?? fetchSquadOptions(),
     fetchSprintOptions(),
     requestedEntryId ? fetchEntryDetail(requestedEntryId) : null,
+    requestedEntryId ? canModerateEntries() : false,
   ]);
   const pageHref = (target: number) => recordsHref(filters, target);
   // Mentor yalnız listesindeki (kendi ekibindeki) kaydın detayını açar; liste gibi panel de ekibiyle sınırlı.
@@ -120,7 +122,7 @@ async function RecordsContent({ searchParams }: Pick<PageProps<"/records">, "sea
         </>
       )}
       {entryId ? (
-        <EntryDetailPanel entry={entry} closeHref={recordsHref(filters, result.page)} />
+        <EntryDetailPanel entry={entry} closeHref={recordsHref(filters, result.page)} canModerate={canModerate} />
       ) : null}
     </main>
   );

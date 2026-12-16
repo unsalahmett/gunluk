@@ -11,13 +11,18 @@ export type AttendanceRow = {
   /** YYYY-MM-DD (İstanbul günü). */
   program_day: string;
   has_entry: boolean;
+  /**
+   * 04 · GNL-8.2-T2: o günün bütün kayıtları yayından kaldırılmış ("girdi, kaldırıldı"); has_entry yine true.
+   * divizyon-veri #233 dev'e uygulanana kadar satırda yok.
+   */
+  entry_removed?: boolean;
 };
 
 /**
- * Hücre değeri: true = kayıt var, false = kayıt yok, null = kişi o gün bu ekipte değildi
- * (sonradan katıldı ya da ayrıldı). null hücre boş bırakılır, "kayıt yok" sayılmaz.
+ * Hücre değeri: true = kayıt var, false = kayıt yok, "removed" = kayıt girdi ama yayından kaldırıldı (GNL-8.2-T2),
+ * null = kişi o gün bu ekipte değildi (sonradan katıldı ya da ayrıldı). null hücre boş bırakılır, "kayıt yok" sayılmaz.
  */
-export type AttendanceCell = boolean | null;
+export type AttendanceCell = boolean | "removed" | null;
 
 export type AttendanceGridRow = {
   key: string;
@@ -52,7 +57,7 @@ export function buildAttendanceGrid(source: AttendanceRow[]): AttendanceGrid {
       };
       rows.set(key, row);
     }
-    row.cells[dayIndex.get(r.program_day)!] = r.has_entry;
+    row.cells[dayIndex.get(r.program_day)!] = r.has_entry && r.entry_removed === true ? "removed" : r.has_entry;
   }
 
   // Sorgu ekip ve soyada göre sıralı döner; Map ekleme sırasını korur.

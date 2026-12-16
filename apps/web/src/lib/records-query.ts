@@ -28,9 +28,11 @@ export type PanelEntryRow = {
   /** Metnin ilk 140 karakteri. */
   body_excerpt: string;
   body_truncated: boolean;
+  /** 04 · GNL-8.2-T2: yayından kaldırılma zamanı; yayındaysa null. Kaldırılan kaydı RLS yalnız program ekibine açar. */
+  removed_at: string | null;
 };
 
-const COLUMNS = "id, user_name, user_surname, squad_name, kind, created_at, body_excerpt, body_truncated";
+const COLUMNS = "id, user_name, user_surname, squad_name, kind, created_at, body_excerpt, body_truncated, removed_at";
 
 export type RecordsPage = {
   rows: PanelEntryRow[];

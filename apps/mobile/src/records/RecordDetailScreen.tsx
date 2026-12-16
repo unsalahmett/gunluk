@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } fro
 
 import EntryKindBadge from './EntryKindBadge';
 import OffProgramTag from './OffProgramTag';
+import RemovedNotice from './RemovedNotice';
 import TagList from './TagList';
 import type { RecordDetail } from './record-types';
 import { formatCreatedAt, formatEditedAt, formatProgramDay } from './record-labels';
@@ -112,6 +113,9 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      {/* 04 · GNL-8.2-T2: yayından kaldırılan kayıtta sahibi bilgiyi ve gerekçeyi görür. */}
+      {record.removalReason !== null ? <RemovedNotice reason={record.removalReason} /> : null}
+
       <Text
         style={styles.secondary}
         accessibilityLabel={metaLabel}

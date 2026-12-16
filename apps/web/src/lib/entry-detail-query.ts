@@ -30,6 +30,11 @@ export type EntryDetail = {
   body: string;
   /** Sıralı (position). İmzalanamayan dosya atlanır, panel yine açılır. */
   images: EntryImage[];
+  /**
+   * 04 · GNL-8.2-T2: yayından kaldırıldıysa zamanı ve gerekçesi; yayındaysa null. Kaldırılan kaydı RLS yalnız
+   * program ekibine (ve sahibine) açar; başkası için kayıt hiç gelmez.
+   */
+  removal: { at: string; reason: string } | null;
 };
 
 type MetaRow = {
@@ -39,6 +44,8 @@ type MetaRow = {
   squad_name: string | null;
   kind: RecordKind;
   created_at: string;
+  removed_at: string | null;
+  removal_reason: string | null;
 };
 
 type ImageRow = { id: string; storage_path: string; position: number };
@@ -52,7 +59,7 @@ export async function fetchEntryDetail(id: string): Promise<EntryDetail | null> 
     supabase
       .schema("gunluk")
       .from("panel_entries")
-      .select("id, user_name, user_surname, squad_name, kind, created_at")
+      .select("id, user_name, user_surname, squad_name, kind, created_at, removed_at, removal_reason")
       .eq("id", id)
       .maybeSingle()
       .overrideTypes<MetaRow | null, { merge: false }>(),
@@ -82,6 +89,7 @@ export async function fetchEntryDetail(id: string): Promise<EntryDetail | null> 
     createdAt: meta.data.created_at,
     body: body.data.body,
     images: await fetchImages(id),
+    removal: meta.data.removed_at ? { at: meta.data.removed_at, reason: meta.data.removal_reason ?? "" } : null,
   };
 }
 

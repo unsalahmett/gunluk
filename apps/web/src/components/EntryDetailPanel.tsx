@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { EntryDetail } from "@/lib/entry-detail-query";
 import { formatRecordDate, kindLabel } from "@/lib/record-format";
+import EntryModeration from "./EntryModeration";
 import styles from "./EntryDetailPanel.module.css";
 
 type Props = {
@@ -8,12 +9,14 @@ type Props = {
   entry: EntryDetail | null;
   /** Paneli kapatan adres: sayfadaki diğer seçimler korunur, yalnız ?entry kalkar. */
   closeHref: string;
+  /** 04 · GNL-8.2-T2: "Yayından kaldır" ve "Geri al" yalnız kaldırma izni olana (program ekibi) gösterilir. */
+  canModerate?: boolean;
 };
 
 // 06 · GNL-3.1-T4 · Kayıt detay paneli (AC5): tam metin ve kayda ait tüm görseller, sağdan açılan panelde.
 // Adresteki ?entry=<kayıt id> ile açılır; kayıt listesi (/records) ve katılım sayfasındaki kayıt geçmişi
 // (/attendance) aynı paneli kullanır.
-export default function EntryDetailPanel({ entry, closeHref }: Props) {
+export default function EntryDetailPanel({ entry, closeHref, canModerate = false }: Props) {
   const title = entry ? `${entry.userName} ${entry.userSurname}`.trim() : "Kayıt bulunamadı";
 
   return (
@@ -32,6 +35,16 @@ export default function EntryDetailPanel({ entry, closeHref }: Props) {
 
         {entry ? (
           <>
+            {entry.removal ? (
+              <div className={styles.removed}>
+                <p className={styles.removedTitle}>
+                  <span className={styles.removedBadge}>Kaldırıldı</span>{" "}
+                  <time dateTime={entry.removal.at}>{formatRecordDate(entry.removal.at)}</time>
+                </p>
+                {entry.removal.reason ? <p className={styles.removedReason}>Gerekçe: {entry.removal.reason}</p> : null}
+              </div>
+            ) : null}
+
             <dl className={styles.meta}>
               <div>
                 <dt>Ekip</dt>
@@ -66,6 +79,13 @@ export default function EntryDetailPanel({ entry, closeHref }: Props) {
                   </li>
                 ))}
               </ul>
+            ) : null}
+
+            {canModerate ? (
+              <div className={styles.moderation}>
+                {/* key: durum değişince form sıfırdan açılır (gerekçe kutusu kapanır). */}
+                <EntryModeration key={entry.removal ? "removed" : "live"} entryId={entry.id} removed={entry.removal !== null} />
+              </div>
             ) : null}
           </>
         ) : (

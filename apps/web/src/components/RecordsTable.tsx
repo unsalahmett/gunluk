@@ -13,6 +13,7 @@ type Props = {
 
 // Kayıt listesi tablosu (GNL-3.1-T3, AC3): katılımcı, ekip, tür, tarih, metnin ilk 140 karakteri.
 // Satıra tıklanınca kayıt detay paneli açılır (GNL-3.1 AC5): metin hücresindeki bağlantı bütün satırı kaplar.
+// 04 · GNL-8.2-T2: yayından kaldırılan kayıt (yalnız program ekibi görür) "Kaldırıldı" etiketiyle listelenir.
 export default function RecordsTable({ rows, selectedId, entryHref }: Props) {
   // Dar ekranda (ör. 390 px) tablo sayfayı taşırmaz, kendi kutusunda yatay kaydırılır.
   // Kutu klavyeyle de kaydırılabilsin diye odaklanabilir ve adlandırılmış.
@@ -44,6 +45,7 @@ export default function RecordsTable({ rows, selectedId, entryHref }: Props) {
                   className={styles.rowLink}
                   aria-current={row.id === selectedId ? "true" : undefined}
                 >
+                  {row.removed_at ? <span className={styles.removed}>Kaldırıldı</span> : null}
                   {bodyPreview(row)}
                 </Link>
               </td>

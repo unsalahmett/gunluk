@@ -8,6 +8,7 @@ import ParticipantHistory from "@/components/ParticipantHistory";
 import { buildAttendanceGrid, isIsoDate } from "@/lib/attendance-grid";
 import { type DateRange, fetchAttendance, fetchDefaultRange, fetchSquads } from "@/lib/attendance-query";
 import { fetchEntryDetail } from "@/lib/entry-detail-query";
+import { canModerateEntries } from "@/lib/entry-moderation";
 import { checkRecordsAccess } from "@/lib/panel-access";
 import { isUserId } from "@/lib/participant-history";
 import { fetchParticipantHistory } from "@/lib/participant-history-query";
@@ -72,11 +73,12 @@ async function AttendanceContent({ searchParams }: Pick<PageProps<"/attendance">
       ? { from: isIsoDate(fromParam) ? fromParam : null, to: isIsoDate(toParam) ? toParam : null }
       : await fetchDefaultRange();
 
-  const [squads, rows, loadedHistory, loadedEntry] = await Promise.all([
+  const [squads, rows, loadedHistory, loadedEntry, canModerate] = await Promise.all([
     mentorSquads ?? fetchSquads(),
     fetchAttendance(squadId, range),
     participantId ? fetchParticipantHistory(participantId, range) : null,
     entryId ? fetchEntryDetail(entryId) : null,
+    entryId ? canModerateEntries() : false,
   ]);
   const grid = buildAttendanceGrid(rows);
   // Mentor yalnız tablosundaki (kendi ekibindeki) katılımcının geçmişini açar. Kayıtlar programda herkese açık
@@ -139,7 +141,7 @@ async function AttendanceContent({ searchParams }: Pick<PageProps<"/attendance">
           />
         ) : null}
       </div>
-      {shownEntryId ? <EntryDetailPanel entry={entry} closeHref={attendanceHref(participantId)} /> : null}
+      {shownEntryId ? <EntryDetailPanel entry={entry} closeHref={attendanceHref(participantId)} canModerate={canModerate} /> : null}
     </main>
   );
 }

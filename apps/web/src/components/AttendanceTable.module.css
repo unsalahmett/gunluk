@@ -64,3 +64,14 @@
   display: inline-block;
   width: 14px;
 }
+
+/* 04 · GNL-8.2-T2: girdi ama yayından kaldırıldı. Kırmızı çerçeve ve çapraz çizgi: renk dışında biçimle de ayrılır. */
+.removed {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #a11b1b;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: linear-gradient(45deg, transparent 42%, #a11b1b 42%, #a11b1b 58%, transparent 58%);
+}

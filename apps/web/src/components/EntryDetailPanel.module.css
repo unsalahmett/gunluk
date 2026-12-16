@@ -86,3 +86,38 @@
   margin: 16px 0 0;
   color: #5c6370;
 }
+
+/* 04 · GNL-8.2-T2: yayından kaldırılan kayıt (yalnız program ekibi görür). */
+.removed {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #fdecec;
+  color: #5c1010;
+}
+
+.removedTitle {
+  margin: 0;
+}
+
+.removedBadge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #a11b1b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.removedReason {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.moderation {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #e3e6eb;
+}

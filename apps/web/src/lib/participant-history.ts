@@ -13,6 +13,8 @@ export type ParticipantEntry = {
   body_truncated: boolean;
   user_name: string;
   user_surname: string;
+  /** 04 · GNL-8.2-T2: yayından kaldırılma zamanı; yayındaysa null. */
+  removed_at: string | null;
 };
 
 export type EntryDay = {
