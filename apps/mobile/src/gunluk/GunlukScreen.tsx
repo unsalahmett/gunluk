@@ -40,7 +40,7 @@ import {
   type CalendarDay,
 } from './entry-calendar-query';
 import { ATTENDANCE_LABEL, fetchEventAttendance, type AttendanceStatus } from './event-attendance-query';
-import { fetchMonthRecords } from './month-records-query';
+import { fetchMonthRecords, hasAnyRecord } from './month-records-query';
 import Text from '../ui/AppText';
 
 const CELL_HEIGHT = 46;
@@ -66,7 +66,8 @@ export default function GunlukScreen() {
       // Günlerin program durumu okunamazsa takvim yine açılır: program öncesi kısıtı, "Gün N" ve "Bu gün kayıt
       // bırakmadın" gösterilmez, hata kaydedilir.
       // Katılım okunamazsa etkinlik kartları etiketsiz açılır (GNL-4.6-T1).
-      const [events, records, calendar, attendance] = await Promise.all([
+      // Hiç kayıt olup olmadığı okunamazsa program dışı gün eskisi gibi boş kalır.
+      const [events, records, calendar, attendance, anyRecord] = await Promise.all([
         fetchEvents(month),
         fetchMonthRecords(month),
         fetchEntryCalendar(month).catch((error: unknown) => {
@@ -77,8 +78,12 @@ export default function GunlukScreen() {
           console.error('Günlük: etkinlik katılımı okunamadı', error);
           return null;
         }),
+        hasAnyRecord().catch((error: unknown) => {
+          console.error('Günlük: kayıt varlığı okunamadı', error);
+          return null;
+        }),
       ]);
-      return { monthKey, events, records, calendar, attendance };
+      return { monthKey, events, records, calendar, attendance, anyRecord };
     },
     [month, monthKey],
   );
@@ -212,11 +217,12 @@ export default function GunlukScreen() {
           ) : selectedEvents.length === 0 && selectedRecords.length === 0 ? (
             // Kayıtsız program günü: mesaj, "Kayıt oluştur" yok (kayıt formu tarihi bugüne sabit, GNL-4.5 AC2).
             // Program dışı ya da gelecek gün: liste açılmaz (GNL-4.5 AC3). Durum okunamadıysa "Henüz kaydın yok."
+            // Hiç kaydı olmayan kişiye program dışı günde de "Henüz kaydın yok." (AC6, PO 16 Aralık).
             selectedDay?.status === 'missed' ? (
               <Text testID="calendar-missed" style={styles.emptyDay}>
                 {MISSED_DAY_MESSAGE}
               </Text>
-            ) : selectedDay === null ? (
+            ) : selectedDay === null || (selectedDay.status === 'off_program' && current.anyRecord === false) ? (
               <Text testID="calendar-empty" style={styles.emptyDay}>
                 Henüz kaydın yok.
               </Text>

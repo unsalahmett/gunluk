@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../../giris/tema';
+import { useNotificationPrompt } from '../../notifications/NotificationPromptProvider';
 import RequestForm from '../../requests/RequestForm';
 import type { RequestType } from '../../requests/request-types';
 import { fetchRequestTypes } from '../../requests/request-types-query';
@@ -26,6 +27,7 @@ type LoadState =
 // Taleplerim listesine gelinir (liste ekrana dönünce yeniden okunur, talep "Açık" görünür).
 export default function NewRequestScreen() {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
+  const { requestNotificationPrompt } = useNotificationPrompt();
   // Tek örnek: yüklenmiş ekler "Tekrar dene"de yeniden yüklenmesin.
   const [submitter] = useState(createDeviceRequestSubmitter);
 
@@ -98,6 +100,8 @@ export default function NewRequestScreen() {
           // Bildirim kökte tutulur; ekran değişse de detayda görünür.
           showToast(`Talebin gönderildi · ${trackingNo}`, 4000);
           router.replace({ pathname: '/requests/[id]', params: { id: requestId } });
+          // 01 · GNL-7.2-T1: başarıda bildirim izni penceresi tetiklenir.
+          requestNotificationPrompt();
         }}
       />
     </StackScene>

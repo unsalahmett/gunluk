@@ -31,3 +31,22 @@ export async function fetchMonthRecords(month: MonthRef): Promise<RecordSummary[
   if (error) throw error;
   return data.map(toSummary);
 }
+
+/**
+ * Kişinin hiç kaydı var mı? Günlük'te program dışı günde boş durum mesajı için (03 · GNL-4.1-T2 AC6, PO 16 Aralık):
+ * hiç kaydı olmayan kişiye program dışı günde de "Henüz kaydın yok." yazılır; kaydı olana o gün boş kalır.
+ */
+export async function hasAnyRecord(): Promise<boolean> {
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  const userId = sessionData.session?.user.id;
+  if (!userId) throw new Error('Günlük için oturum gerekli.');
+
+  const { count, error } = await supabase
+    .schema('gunluk')
+    .from('entries')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId);
+  if (error) throw error;
+  return (count ?? 0) > 0;
+}

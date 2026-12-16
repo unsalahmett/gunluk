@@ -1,6 +1,5 @@
 import { memo, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
-import { textPreview } from '@gunluk/shared';
 
 import type { FeedImages } from '../feed/feed-images';
 import { RENK } from '../giris/tema';
@@ -32,6 +31,7 @@ type Props = {
 const IMAGE_SIZE = 92;
 
 // Kayıt kartı (docs/tasarim/design-rules.md §7): beyaz, köşe 18, yumuşak gölge; üstte tür etiketi, metin (3 satır), altta saat.
+// Metin karakterle değil yalnız satırla kesilir (AC3: ilk 3 satır); 3. satır dolunca "…" çıkar.
 // 03 · GNL-4.1-T2 AC3 (12 Aralık revizesi): görsel varsa solda ilk görsel büyük; birden fazlaysa toplam sayısı yazar
 // (AC3: 3 görselli kayıtta "3"). Görselsiz kayıtta görsel alanı yer kaplamaz. Görsel okunamaz ya da açılamazsa
 // alan boş kalmaz, yerine yedek görsel ikonu çizilir.
@@ -44,7 +44,8 @@ function RecordCard({ record, onPress, images }: Props) {
   const date = formatRecordDate(record.recordDate);
   const time = formatTimeOfDay(record.createdAt);
   const imageCount = images?.count ?? 0;
-  const imageUri = images?.previewUris[0];
+  // Yalnız ilk görsel gösterilir; onun adresi alınamadıysa ikinci görsel yerine yedek ikon çizilir.
+  const imageUri = images?.coverUri ?? undefined;
   // Açılamayan adres hatırlanır; ekrana dönülünce yeni imzalı adres gelirse görsel yeniden denenir.
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const showImage = imageUri !== undefined && imageUri !== failedUri;
@@ -88,7 +89,7 @@ function RecordCard({ record, onPress, images }: Props) {
         </View>
 
         <Text style={styles.body} numberOfLines={3}>
-          {textPreview(record.body)}
+          {record.body.trim()}
         </Text>
 
         <View style={styles.meta}>

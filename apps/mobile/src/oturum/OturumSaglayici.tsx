@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react';
 
 import { supabase } from '../lib/supabase';
+import { unregisterStoredDevice } from '../notifications/push-registration';
 
 type OturumDegeri = {
   /** Supabase oturumu; giriş yoksa null. */
@@ -32,6 +33,8 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
   }, []);
 
   const cikisYap = useCallback(async () => {
+    // 01 · GNL-7.2-T1: oturum kapanmadan cihazın bildirim kaydı silinir (RPC oturumla çalışır). Hata çıkışı engellemez.
+    await unregisterStoredDevice();
     const { error } = await supabase.auth.signOut();
     if (error) {
       // Sunucuya ulaşılamasa da telefondaki oturum silinir; hata yalnızca kaydedilir.
