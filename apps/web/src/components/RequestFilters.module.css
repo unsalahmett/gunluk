@@ -2,7 +2,7 @@
 .filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: 12px 16px;
   margin-bottom: 16px;
 }
@@ -13,15 +13,6 @@
   gap: 4px;
   font-size: 13px;
   font-weight: 600;
-}
-
-.field select,
-.field input {
-  min-height: 36px;
-  padding: 4px 8px;
-  font: inherit;
-  font-weight: 400;
-  font-size: 14px;
 }
 
 /* GNL-8.3-T1: "Yalnız gecikenler" */
@@ -45,13 +36,13 @@
   font: inherit;
   font-size: 14px;
   background: none;
-  border: 1px solid #c5cad3;
+  border: 1px solid var(--line);
   border-radius: 4px;
   cursor: pointer;
 }
 
 .status {
   font-size: 13px;
-  color: #5b6270;
+  color: var(--muted);
   padding-bottom: 8px;
 }

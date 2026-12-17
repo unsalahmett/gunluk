@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { type ModerationResult, republishEntry, unpublishEntry } from "@/app/records/moderation-actions";
+import { type ModerationResult, republishEntry, unpublishEntry } from "@/app/(panel)/records/moderation-actions";
 import styles from "./EntryModeration.module.css";
 
 // 04 · GNL-8.2-T2 · Kayıt detay panelinde "Yayından kaldır" (gerekçe zorunlu) ve "Geri al".

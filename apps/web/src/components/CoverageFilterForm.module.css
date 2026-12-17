@@ -13,9 +13,11 @@
   align-items: flex-end;
   gap: 12px;
   margin: 0;
-  padding: 12px;
-  border: 1px solid #d4d4d4;
-  border-radius: 4px;
+  padding: 14px 18px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
 }
 
 .form legend {
@@ -27,14 +29,6 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.form input[type="date"],
-.form select,
-.form button {
-  min-height: 36px;
-  padding: 6px 8px;
-  font: inherit;
 }
 
 .squads {
@@ -51,6 +45,6 @@
 .hint {
   flex-basis: 100%;
   margin: 0;
-  color: #525252;
+  color: var(--muted);
   font-size: 13px;
 }

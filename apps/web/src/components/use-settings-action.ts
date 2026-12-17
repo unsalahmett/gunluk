@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { SettingsResult } from "@/app/request-settings/actions";
+import type { SettingsResult } from "@/app/(panel)/request-settings/actions";
 
 // GNL-8.1-T2 · Talep ayarları denetimlerinin ortak davranışı: bekleme durumu ve işlemin hata mesajı.
 const CONNECTION_ERROR = "Kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.";

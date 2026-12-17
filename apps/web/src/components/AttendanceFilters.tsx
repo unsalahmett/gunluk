@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import type { Squad } from "@/lib/attendance-query";
+import DateField from "./DateField";
+import GlassSelect from "./GlassSelect";
 import styles from "./AttendanceFilters.module.css";
 
 export type AttendanceFilterValues = {
@@ -43,38 +45,24 @@ export default function AttendanceFilters({ participantId, path, squads, allSqua
   return (
     <form className={styles.filters} aria-busy={pending} onSubmit={(e) => e.preventDefault()}>
       <label className={styles.field}>
-        <span>Ekip</span>
-        <select
-          value={values.squadId ?? ""}
-          onChange={(e) =>
-            apply({ ...values, squadId: e.target.value === "" ? null : Number(e.target.value) })
-          }
-        >
-          {allSquadsOption ? <option value="">Tüm ekipler</option> : null}
-          {squads.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={styles.field}>
-        <span>Başlangıç</span>
-        <input
-          type="date"
-          value={values.from}
-          max={values.to || undefined}
-          onChange={(e) => apply({ ...values, from: e.target.value })}
+        <span className="sr-only">Ekip</span>
+        <GlassSelect
+          label="Ekip"
+          value={values.squadId === null ? "" : String(values.squadId)}
+          options={[
+            ...(allSquadsOption ? [{ value: "", label: "Tüm ekipler" }] : []),
+            ...squads.map((s) => ({ value: String(s.id), label: s.name })),
+          ]}
+          onChange={(v) => apply({ ...values, squadId: v === "" ? null : Number(v) })}
         />
       </label>
       <label className={styles.field}>
-        <span>Bitiş</span>
-        <input
-          type="date"
-          value={values.to}
-          min={values.from || undefined}
-          onChange={(e) => apply({ ...values, to: e.target.value })}
-        />
+        <span className="sr-only">Başlangıç</span>
+        <DateField label="Başlangıç" value={values.from} onChange={(from) => apply({ ...values, from })} />
+      </label>
+      <label className={styles.field}>
+        <span className="sr-only">Bitiş</span>
+        <DateField label="Bitiş" value={values.to} onChange={(to) => apply({ ...values, to })} />
       </label>
       {pending ? <span className={styles.status}>Güncelleniyor…</span> : null}
     </form>

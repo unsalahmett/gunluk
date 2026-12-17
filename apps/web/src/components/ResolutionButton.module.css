@@ -5,10 +5,10 @@
 .button {
   padding: 4px 10px;
   font-size: 13px;
-  border: 1px solid #3a9a5b;
+  border: 1px solid var(--ok-text);
   border-radius: 6px;
   background: transparent;
-  color: #1f6b3a;
+  color: var(--ok-text);
   cursor: pointer;
 }
 
@@ -20,5 +20,5 @@
 .error {
   margin: 6px 0 0;
   font-size: 13px;
-  color: #b42318;
+  color: var(--danger-text);
 }

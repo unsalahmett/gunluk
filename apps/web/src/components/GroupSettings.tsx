@@ -7,7 +7,7 @@ import {
   removeGroupMember,
   renameGroup,
   setGroupActive,
-} from "@/app/request-settings/actions";
+} from "@/app/(panel)/request-settings/actions";
 import type { SettingsGroup, SettingsPerson } from "@/lib/request-settings-query";
 import AddItemForm from "./AddItemForm";
 import styles from "./GroupSettings.module.css";

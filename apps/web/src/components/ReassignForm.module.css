@@ -6,55 +6,20 @@
   font-size: 14px;
 }
 
-.kinds {
-  display: flex;
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.legend {
-  margin-bottom: 6px;
-  font-weight: 600;
-}
-
-.kinds label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-weight: 600;
-}
-
-.field select {
-  max-width: 420px;
-  min-height: 36px;
-  padding: 4px 8px;
-  font: inherit;
-  font-weight: 400;
-}
-
 .hint {
   margin: 0;
   font-size: 13px;
-  color: #5b6270;
+  color: var(--muted);
 }
 
 .error {
   margin: 0;
-  color: #b00020;
+  color: var(--danger-text);
 }
 
 .done {
   margin: 0;
-  color: #1b5e20;
+  color: var(--ok-text);
 }
 
 .button {
@@ -67,4 +32,9 @@
 .button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
+}
+
+.button {
+  width: 100%;
+  min-height: 44px;
 }

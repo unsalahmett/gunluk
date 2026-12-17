@@ -1,0 +1,26 @@
+.wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.wrap svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  color: var(--muted);
+  transform: translateY(-50%);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.field {
+  width: 150px;
+  min-height: 40px;
+  padding-left: 36px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.field[aria-invalid="true"] {
+  border-color: var(--danger-text);
+}

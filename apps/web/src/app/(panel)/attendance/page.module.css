@@ -1,0 +1,29 @@
+.page {
+  max-width: 1200px;
+}
+
+/* Kayıt geçmişi paneli açıkken (GNL-3.4-T3): geniş ekranda tablo solda, panel sağda; dar ekranda panel üstte. */
+.withPanel {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 24px;
+}
+
+.tableArea {
+  min-width: 0;
+}
+
+@media (min-width: 1000px) {
+  .withPanel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: start;
+  }
+
+  .withPanel > aside {
+    position: sticky;
+    top: 24px;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+  }
+}

@@ -1,9 +1,26 @@
 .form {
-  display: inline;
+  display: block;
 }
 
+/* Yuvarlak, yalnız simgeli ikincil düğme. */
 .button {
-  padding: 4px 12px;
-  font: inherit;
-  cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+  color: var(--danger-text);
+  box-shadow: none;
+}
+
+.button:not(:disabled):hover {
+  background: var(--danger-bg);
+}
+
+.labeled {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
 }

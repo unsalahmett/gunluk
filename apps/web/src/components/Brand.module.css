@@ -1,0 +1,17 @@
+.brand img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.dark {
+  display: none !important;
+}
+
+:global(:root[data-theme="dark"]) .light {
+  display: none !important;
+}
+
+:global(:root[data-theme="dark"]) .dark {
+  display: block !important;
+}

@@ -1,6 +1,8 @@
 import Form from "next/form";
 import type { CoverageFilters } from "@/lib/coverage-filters";
 import { type FilterOption, type SprintOption, sprintLabel } from "@/lib/filter-options";
+import DateField from "./DateField";
+import GlassSelect from "./GlassSelect";
 import styles from "./CoverageFilterForm.module.css";
 
 type CoverageFilterFormProps = {
@@ -23,22 +25,23 @@ export default function CoverageFilterForm({ action, filters, squads, sprints }:
         <legend>Dönem</legend>
         <label>
           <span>Sprint</span>
-          <select name="sprint" defaultValue={period.kind === "sprint" ? period.sprintId : ""}>
-            <option value="">Tarih aralığı</option>
-            {sprints.map((sprint) => (
-              <option key={sprint.id} value={sprint.id}>
-                {sprintLabel(sprint)}
-              </option>
-            ))}
-          </select>
+          <GlassSelect
+            name="sprint"
+            label="Sprint"
+            defaultValue={period.kind === "sprint" ? String(period.sprintId) : ""}
+            options={[
+              { value: "", label: "Tarih aralığı" },
+              ...sprints.map((s) => ({ value: String(s.id), label: sprintLabel(s) })),
+            ]}
+          />
         </label>
         <label>
           <span>Başlangıç</span>
-          <input type="date" name="from" defaultValue={period.kind === "range" ? (period.from ?? "") : ""} />
+          <DateField name="from" label="Başlangıç" defaultValue={period.kind === "range" ? (period.from ?? "") : ""} />
         </label>
         <label>
           <span>Bitiş</span>
-          <input type="date" name="to" defaultValue={period.kind === "range" ? (period.to ?? "") : ""} />
+          <DateField name="to" label="Bitiş" defaultValue={period.kind === "range" ? (period.to ?? "") : ""} />
         </label>
         <p className={styles.hint}>Sprint seçiliyse tarih alanları kullanılmaz.</p>
       </fieldset>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { type MarkResolutionResult, markMessageAsResolution } from "@/app/requests/resolution-actions";
+import { type MarkResolutionResult, markMessageAsResolution } from "@/app/(panel)/requests/resolution-actions";
 import styles from "./ResolutionButton.module.css";
 
 // 14 · GNL-3.8-T1 · Yazışmadaki bir mesajın yanında "Çözüm olarak işaretle" düğmesi.

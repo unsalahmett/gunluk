@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { type SendReplyResult, sendRequestReply } from "@/app/requests/actions";
+import { type SendReplyResult, sendRequestReply } from "@/app/(panel)/requests/actions";
 import styles from "./ReplyBox.module.css";
 
 // 13 · GNL-3.7-T3 · Panelden talebe yanıt yazma kutusu. Talep detay sayfasında (11 · GNL-3.7-T1) yazışmanın altında durur.

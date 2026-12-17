@@ -10,7 +10,7 @@ import {
   setSubtopicActive,
   setTopicActive,
   setTopicRouting,
-} from "@/app/request-settings/actions";
+} from "@/app/(panel)/request-settings/actions";
 import type { SettingsGroup, SettingsTopic } from "@/lib/request-settings-query";
 import AddItemForm from "./AddItemForm";
 import SettingsItemRow from "./SettingsItemRow";

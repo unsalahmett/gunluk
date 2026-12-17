@@ -1,9 +1,0 @@
-/* globals.css'teki main ortalaması ayar sayfası için geçersiz kılınır. */
-.page {
-  display: block;
-  min-height: auto;
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 24px;
-  text-align: left;
-}

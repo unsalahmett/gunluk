@@ -5,5 +5,5 @@
 }
 
 .size {
-  color: #666;
+  color: var(--muted);
 }

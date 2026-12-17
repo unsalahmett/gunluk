@@ -1,0 +1,38 @@
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.cards a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 18px;
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 420ms var(--spring), border-color 200ms;
+}
+
+.cards a:hover {
+  transform: translateY(-3px);
+}
+
+.cards strong {
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.cards span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.active {
+  border-color: var(--amber) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--amber) 45%, transparent), var(--glass-shadow) !important;
+}

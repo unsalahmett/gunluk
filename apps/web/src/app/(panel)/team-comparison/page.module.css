@@ -1,0 +1,14 @@
+.page {
+  max-width: 1200px;
+}
+
+.lead {
+  margin-top: -8px;
+  color: var(--muted);
+}
+
+/* Dönemde program günü yok (AC4) */
+.empty {
+  padding: 32px 0;
+  text-align: center;
+}

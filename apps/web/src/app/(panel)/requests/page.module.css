@@ -1,0 +1,15 @@
+.page {
+  max-width: 1200px;
+}
+
+.limitNote {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.empty {
+  margin: 0;
+  padding: 24px 18px;
+  color: var(--muted);
+}

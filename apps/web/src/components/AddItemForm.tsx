@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { SettingsResult } from "@/app/request-settings/actions";
+import type { SettingsResult } from "@/app/(panel)/request-settings/actions";
 import styles from "./AddItemForm.module.css";
 import { useSettingsAction } from "./use-settings-action";
 

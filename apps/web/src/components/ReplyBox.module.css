@@ -13,21 +13,22 @@
   width: 100%;
   padding: 8px 12px;
   font: inherit;
-  border: 1px solid #ccc;
-  border-radius: 4px;
+  border: 1px solid var(--field-border);
+  min-height: 88px;
+  border-radius: 14px;
   resize: vertical;
 }
 
 .error {
   margin: 0;
-  color: #b00020;
+  color: var(--danger-text);
 }
 
 .button {
   align-self: flex-end;
-  padding: 8px 16px;
-  font: inherit;
-  cursor: pointer;
+  min-width: 110px;
+  background: var(--amber);
+  color: #212121;
 }
 
 .button:disabled {
@@ -36,5 +37,5 @@
 }
 
 .textarea[readonly] {
-  background: #f5f5f5;
+  background: var(--hover);
 }

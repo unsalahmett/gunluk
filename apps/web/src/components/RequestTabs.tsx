@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { NO_FILTERS, type RequestFilters, writeRequestFilters } from "@/lib/request-filters";
 import type { InboxTab } from "@/lib/requests-query";
-import styles from "./RequestTabs.module.css";
+import LensNav from "./LensNav";
 
 // Talep kutusunun üç sekmesi (GNL-3.6-T2, AC1). Seçili sekme adreste durur (?tab=), sayfa yenilenince kaybolmaz.
 const TAB_LABELS: Record<InboxTab, string> = {
@@ -24,17 +24,16 @@ export function inboxHref(tab: InboxTab, filters: RequestFilters = NO_FILTERS): 
 
 export default function RequestTabs({ current, filters }: { current: InboxTab; filters: RequestFilters }) {
   return (
-    <nav className={styles.tabs} aria-label="Talep sekmeleri">
+    <LensNav label="Talep sekmeleri">
       {(Object.keys(TAB_LABELS) as InboxTab[]).map((tab) => (
         <Link
           key={tab}
           href={inboxHref(tab, filters)}
-          className={tab === current ? styles.active : styles.tab}
           aria-current={tab === current ? "page" : undefined}
         >
           {TAB_LABELS[tab]}
         </Link>
       ))}
-    </nav>
+    </LensNav>
   );
 }

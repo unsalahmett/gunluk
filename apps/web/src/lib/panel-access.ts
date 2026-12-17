@@ -20,15 +20,11 @@ export type RecordsAccess =
   | { status: "allowed"; userId: string; scope: RecordsScope }
   | { status: "denied" };
 
-// Kayıtlar ekranına kim girebilir? PO kararı (7 Aralık): ekran Program ekibine ve mentora açık;
+// Kayıtlar ekranına kim girebilir? Yalnız Program ekibi (mentor 17 Aralık kararıyla çıkarıldı);
 // Direktörlük kişi bazlı veri görmez, yalnızca toplu ekranları (GNL-3.5) görür.
 // 1. gunluk / panel_records / read izni olan (Program ekibi): tüm kayıtlar (GNL-3.1-T1, AC1).
 //    İzin divizyon-veri, 20261211017000_gunluk_panel_records_katalog_verisi.sql'de.
-// 2. İzni yoksa, ortak.squad_members'ta aktif mentor satırı olan: yalnız o squad'ların kayıtları
-//    (GNL-3.3-T1, AC2). Mentor izinle değil ekip üyeliğiyle tanınır: panel_records "tüm kayıtlar"
-//    demektir, mentora verilmez. Mentor-ekip eşleşmesi task gereği ortak veriden okunur;
-//    ortak.is_mentor_of ile aynı tanım (member_role = 'mentor', left_on null).
-// Hem izni olan hem mentor olan tüm kayıtları görür.
+// 2. İzni yoksa erişim yok. Mentor kapsamı (GNL-3.3) kaldırıldı: mentor panele giremez (karar, 17 Aralık).
 // entries_all_read kullanılmaz: o izin kaydı okuma izni ve programdaki her role verildi
 // (divizyon-veri, 20261209281410_gunluk_entry_read_permissions.sql).
 // Asıl koruma RLS'tedir; bu kontrol yalnızca doğru ekranı ve listeyi göstermek içindir.
@@ -61,32 +57,9 @@ export const checkRecordsAccess = cache(async (): Promise<RecordsAccess> => {
     throw new Error("Yetki kontrolü yapılamadı.");
   }
 
-  if (hasPermission === true) {
-    return { status: "allowed", userId: user.id, scope: { kind: "all" } };
-  }
-
-  const { data: memberships, error: mentorError } = await supabase
-    .schema("ortak")
-    .from("squad_members")
-    .select("squad_id, squads(name)")
-    .eq("user_id", user.id)
-    .eq("member_role", "mentor")
-    .is("left_on", null)
-    .order("squad_id")
-    .overrideTypes<{ squad_id: number; squads: { name: string } | null }[], { merge: false }>();
-
-  if (mentorError) {
-    console.error("Panel: mentor ekibi okunamadı", mentorError);
-    throw new Error("Yetki kontrolü yapılamadı.");
-  }
-
-  const squads: MentorSquad[] = (memberships ?? []).map((m) => ({
-    id: m.squad_id,
-    name: m.squads?.name ?? "—",
-  }));
-
-  return squads.length > 0
-    ? { status: "allowed", userId: user.id, scope: { kind: "squads", squads } }
+  // Mentor panele giremez (karar, 17 Aralık): ekip üyeliğine bakılmaz, izni olmayan erişim yok ekranı görür.
+  return hasPermission === true
+    ? { status: "allowed", userId: user.id, scope: { kind: "all" } }
     : { status: "denied" };
 });
 

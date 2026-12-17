@@ -1,8 +1,10 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { type ReassignResult, type ReassignTarget, reassignRequest } from "@/app/requests/reassign-action";
+import { type ReassignResult, type ReassignTarget, reassignRequest } from "@/app/(panel)/requests/reassign-action";
 import type { CurrentAssignment, ReassignOptions } from "@/lib/request-reassign";
+import GlassSelect from "./GlassSelect";
+import Segmented from "./Segmented";
 import styles from "./ReassignForm.module.css";
 
 // 16 · GNL-3.9-T1 · Talep detayında admin için "Yönlendir" bölümü. Yalnız yönlendirme izni olana gösterilir (AC1);
@@ -38,40 +40,30 @@ export default function ReassignForm({ requestId, options, current }: Props) {
 
   return (
     <form action={formAction} className={styles.form} aria-describedby={state.status === "error" ? errorId : undefined}>
-      <fieldset className={styles.kinds}>
-        <legend className={styles.legend}>Kime yönlendirilsin?</legend>
-        <label>
-          <input type="radio" name="kind" checked={kind === "group"} onChange={() => setKind("group")} /> Gruba
-        </label>
-        <label>
-          <input type="radio" name="kind" checked={kind === "user"} onChange={() => setKind("user")} /> Kişiye
-        </label>
-      </fieldset>
+      <Segmented
+        label="Kime yönlendirilsin?"
+        value={kind}
+        onChange={setKind}
+        options={[
+          { value: "group", label: "Gruba" },
+          { value: "user", label: "Kişiye" },
+        ]}
+      />
 
       {kind === "group" ? (
-        <label className={styles.field}>
-          <span>Grup</span>
-          <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-            <option value="">Grup seçin</option>
-            {options.groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <GlassSelect
+          label="Grup"
+          value={groupId}
+          onChange={setGroupId}
+          options={[{ value: "", label: "Grup seçin" }, ...options.groups.map((g) => ({ value: g.id, label: g.name }))]}
+        />
       ) : (
-        <label className={styles.field}>
-          <span>Kişi</span>
-          <select value={userId} onChange={(e) => setUserId(e.target.value)}>
-            <option value="">Kişi seçin</option>
-            {options.people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <GlassSelect
+          label="Kişi"
+          value={userId}
+          onChange={setUserId}
+          options={[{ value: "", label: "Kişi seçin" }, ...options.people.map((p) => ({ value: p.id, label: p.name }))]}
+        />
       )}
 
       <p className={styles.hint}>

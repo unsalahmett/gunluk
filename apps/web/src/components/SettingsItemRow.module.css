@@ -51,12 +51,12 @@
 .badge {
   align-self: center;
   padding: 2px 8px;
-  border: 1px solid #737373;
+  border: 1px solid var(--muted);
   border-radius: 4px;
   font-size: 13px;
 }
 
 .error {
   margin: 0;
-  color: #b00020;
+  color: var(--danger-text);
 }

@@ -1,0 +1,147 @@
+.bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+  height: 240px;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.col span {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.barTrack {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+}
+
+.bar,
+.barNow {
+  width: 100%;
+  min-height: 6px;
+  border-radius: 6px;
+  transform-origin: bottom;
+  animation: grow 700ms var(--spring) both;
+}
+
+.bar {
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+
+.barNow {
+  background: var(--amber);
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.donutWrap {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.donut {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+}
+
+.donut > div {
+  display: grid;
+  place-items: center;
+  width: 98px;
+  height: 98px;
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.donut strong {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.donut small {
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.legend {
+  flex: 1;
+  min-width: 150px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+}
+
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.legend span {
+  flex: 1;
+}
+
+.rates {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rates li > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.rail {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.rail > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--amber);
+  transform-origin: left;
+  animation: fill 800ms var(--flow) both;
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}

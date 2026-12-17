@@ -24,7 +24,7 @@ export default function RequestsTable({ rows }: { rows: InboxRow[] }) {
       <tbody>
         {rows.map((row) => (
           <tr key={row.id} className={row.unopened ? styles.unopened : undefined}>
-            <td>{row.trackingNo}</td>
+            <td className={styles.no}>{row.trackingNo}</td>
             <td>{row.typeName}</td>
             <td className={styles.title}>
               {/* Detay sayfası: 11 · GNL-3.7-T1 */}
@@ -35,7 +35,7 @@ export default function RequestsTable({ rows }: { rows: InboxRow[] }) {
               {row.groupName === null ? <span className={styles.unassigned}>Atama bekliyor</span> : row.groupName}
             </td>
             <td>
-              {row.statusName}
+              <span className={`${styles.status} ${styles[`status_${row.statusCode}`] ?? ""}`}>{row.statusName}</span>
               {row.overdue ? <span className={styles.overdue}>Gecikti</span> : null}
             </td>
             <td>

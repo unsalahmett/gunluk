@@ -1,0 +1,35 @@
+.page {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+}
+
+.page section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 480px;
+  padding: 36px 32px;
+  text-align: center;
+}
+
+.page h1 {
+  margin: 8px 0 0;
+  font-size: 22px;
+}
+
+.page p {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--selected);
+  color: var(--link);
+}

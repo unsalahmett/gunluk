@@ -99,7 +99,7 @@ export type InboxTab = (typeof INBOX_TABS)[number];
 export const INBOX_LIMIT = 100;
 
 /** Durum kodları iş kuralıdır (geçiş tablosu da bu kodlara bağlı); ekranda görünen ad tablodan gelir. */
-const AWAITING_REPLY_STATUSES = ["open", "claimed"];
+export const AWAITING_REPLY_STATUSES = ["open", "claimed"];
 
 /** ?tab= değerini okur; tanınmayan ya da boş değer ilk sekmeyi verir. */
 export function parseInboxTab(value: string | string[] | undefined): InboxTab {
@@ -117,6 +117,8 @@ export type InboxRow = {
   /** Atanan grubun adı; talep bir gruba atanmadıysa null ("Atama bekliyor", AC4). */
   groupName: string | null;
   statusName: string;
+  /** Durum kodu (open, claimed, answered, closed, cancelled); etiket rengi için. */
+  statusCode: string;
   createdAt: string;
   /** Panelde hiç açılmadıysa true; satır kalın yazılır (AC5). */
   unopened: boolean;
@@ -204,6 +206,7 @@ export async function fetchInbox(tab: InboxTab, userId: string, filters: Request
     ownerName: ownerNames.get(row.user_id) ?? "—",
     groupName: row.assigned_group_id === null ? null : (row.groups?.name ?? "—"),
     statusName: statusNames.get(row.status) ?? row.status,
+    statusCode: row.status,
     createdAt: row.created_at,
     unopened: isUnopened(row),
     overdue: row.is_overdue,

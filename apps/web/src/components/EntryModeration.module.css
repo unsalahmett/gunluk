@@ -19,12 +19,12 @@
 .hint {
   margin: 0;
   font-size: 13px;
-  color: #5b6270;
+  color: var(--muted);
 }
 
 .error {
   margin: 0;
-  color: #b00020;
+  color: var(--danger-text);
 }
 
 .actions {
@@ -42,9 +42,9 @@
 }
 
 .danger {
-  border: 1px solid #b00020;
+  border: 1px solid var(--danger-text);
   border-radius: 4px;
-  background: #b00020;
+  background: var(--danger-text);
   color: #fff;
 }
 

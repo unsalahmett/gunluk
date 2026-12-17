@@ -11,6 +11,7 @@
   position: absolute;
   inset: 0;
   background: rgb(28 31 36 / 0.25);
+  animation: fade 300ms var(--flow) both;
 }
 
 .panel {
@@ -19,10 +20,11 @@
   height: 100%;
   overflow-y: auto;
   padding: 24px;
-  background: #fff;
+  background: var(--card);
   box-shadow: -8px 0 24px rgb(28 31 36 / 0.12);
   font-size: 14px;
   text-align: left;
+  animation: slide-in 460ms var(--flow) both;
 }
 
 .header {
@@ -51,7 +53,7 @@
 }
 
 .meta dt {
-  color: #5c6370;
+  color: var(--muted);
 }
 
 .meta dd {
@@ -79,12 +81,12 @@
   width: 100%;
   height: auto;
   border-radius: 8px;
-  background: #f3f4f6;
+  background: var(--selected);
 }
 
 .empty {
   margin: 16px 0 0;
-  color: #5c6370;
+  color: var(--muted);
 }
 
 /* 04 · GNL-8.2-T2: yayından kaldırılan kayıt (yalnız program ekibi görür). */
@@ -92,8 +94,8 @@
   margin: 12px 0 0;
   padding: 10px 12px;
   border-radius: 6px;
-  background: #fdecec;
-  color: #5c1010;
+  background: var(--danger-bg);
+  color: var(--danger-text);
 }
 
 .removedTitle {
@@ -119,5 +121,18 @@
 .moderation {
   margin-top: 24px;
   padding-top: 16px;
-  border-top: 1px solid #e3e6eb;
+  border-top: 1px solid var(--line);
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
 }

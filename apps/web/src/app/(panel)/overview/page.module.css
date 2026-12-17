@@ -1,0 +1,172 @@
+.page {
+  max-width: 1200px;
+}
+
+.head p {
+  margin: -4px 0 20px;
+  color: var(--muted);
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.kpis section {
+  min-width: 0;
+  padding: 16px 16px;
+  transition: transform 420ms var(--spring);
+}
+
+.kpis section:hover {
+  transform: translateY(-3px);
+}
+
+.kpis h2,
+.grid2 h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.kpis h2 {
+  color: var(--muted);
+}
+
+.value {
+  margin: 8px 0;
+}
+
+.value strong {
+  font-size: 30px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.value span {
+  color: var(--muted);
+}
+
+.delta {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.delta svg {
+  margin-left: auto;
+}
+
+.up {
+  color: var(--ok-text);
+}
+
+/* Geçici örnek veriyle çizilen kartların etiketi (lib/overview-sample.ts). */
+.sample {
+  white-space: nowrap;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.grid2:last-child {
+  grid-template-columns: 1fr 1fr;
+}
+
+.grid2 section {
+  padding: 18px 20px 20px;
+}
+
+.grid2 header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.grid2 header small {
+  color: var(--muted);
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.attention {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attention a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 200ms;
+}
+
+.attention a:hover {
+  background: var(--hover);
+}
+
+.attention small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--selected);
+  color: var(--link);
+  font-weight: 800;
+}
+
+@media (max-width: 1100px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1000px) {
+  .grid2,
+  .grid2:last-child {
+    grid-template-columns: 1fr;
+  }
+}

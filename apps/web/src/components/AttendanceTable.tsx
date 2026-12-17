@@ -14,6 +14,15 @@ type Props = {
   participantHref: (userId: string) => string;
 };
 
+// Son 7 program gününde 4 ya da daha fazla gün kayıt bırakan katılımcının adı yanan çerçeveyle işaretlenir.
+// Yayından kaldırılan kayıt da girdi sayılır ("removed"); veri tablodaki sütunlardan hesaplanır, ek sorgu yok.
+const FIRE_WINDOW = 7;
+const FIRE_MIN_DAYS = 4;
+
+function onFire(cells: AttendanceCell[]): boolean {
+  return cells.slice(-FIRE_WINDOW).filter((c) => c === true || c === "removed").length >= FIRE_MIN_DAYS;
+}
+
 export default function AttendanceTable({ grid, selectedUserId, participantHref }: Props) {
   return (
     <div className={styles.scroll}>
@@ -40,7 +49,12 @@ export default function AttendanceTable({ grid, selectedUserId, participantHref 
                   scroll={false}
                   aria-current={row.userId === selectedUserId ? "true" : undefined}
                 >
-                  {row.name}
+                  <span
+                    className={onFire(row.cells) ? styles.fire : undefined}
+                    title={onFire(row.cells) ? `Son ${FIRE_WINDOW} program gününde ${FIRE_MIN_DAYS}+ gün kayıt` : undefined}
+                  >
+                    {row.name}
+                  </span>
                 </Link>
               </th>
               <td>{row.squadName}</td>

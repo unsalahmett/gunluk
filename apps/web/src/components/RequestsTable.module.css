@@ -7,8 +7,8 @@
 
 .table th,
 .table td {
-  padding: 8px 12px;
-  border-bottom: 1px solid #e5e5e5;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
 
@@ -28,6 +28,12 @@
 
 .title a {
   color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.title a:hover {
+  text-decoration: underline;
 }
 
 /* AC5: panelde henüz açılmamış talep */
@@ -42,8 +48,8 @@
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  background: #fff4d6;
-  color: #7a5200;
+  background: var(--warn-bg);
+  color: var(--warn-text);
 }
 
 /* GNL-8.3-T1: 2 iş günü içinde ilk yanıtı gelmeyen açık talep */
@@ -54,6 +60,54 @@
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  background: #fde2e1;
-  color: #9b1c1c;
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.no {
+  color: var(--muted);
+}
+
+/* Durum etiketi */
+.status {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--hover);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status_open {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.status_claimed {
+  background: #dcecf6;
+  color: #1f6a93;
+}
+
+.status_answered {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.status_closed,
+.status_cancelled {
+  background: var(--line);
+  color: var(--muted);
+}
+
+:global(:root[data-theme="dark"]) .status_claimed {
+  background: #1b3345;
+  color: #8cc8e8;
+}
+
+/* Atama bekliyor: kırmızı yazı (rozet değil) */
+.unassigned {
+  background: none;
+  padding: 0;
+  color: var(--danger-text);
+  font-size: inherit;
 }

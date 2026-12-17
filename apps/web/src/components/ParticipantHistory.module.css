@@ -1,10 +1,12 @@
 /* Katılım tablosunun yanında açılan katılımcı kayıt geçmişi paneli. */
 .panel {
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 16px;
   font-size: 14px;
   text-align: left;
+  background: var(--glass-bg);
+  animation: rise 460ms var(--flow) both;
 }
 
 .header {
@@ -27,19 +29,19 @@
 
 .summary {
   margin: 4px 0 16px;
-  color: #5c6370;
+  color: var(--muted);
 }
 
 .notice {
   margin: 0 0 16px;
   padding: 8px 12px;
   border-radius: 6px;
-  background: #fff4e0;
+  background: var(--warn-bg);
 }
 
 .empty {
   margin: 0;
-  color: #5c6370;
+  color: var(--muted);
 }
 
 .days,
@@ -60,7 +62,7 @@
 }
 
 .entry {
-  border-top: 1px solid #e5e5e5;
+  border-top: 1px solid var(--line);
 }
 
 /* Kaydın tamamı tıklanır; detay paneli ?entry ile açılır. */
@@ -74,27 +76,27 @@
 }
 
 .entryLink:hover {
-  background: #f3f4f6;
+  background: var(--selected);
 }
 
 .entryLink:focus-visible {
-  outline: 2px solid #1c1f24;
+  outline: 2px solid var(--text);
   outline-offset: -2px;
 }
 
 .selected {
-  background: #f3f4f6;
+  background: var(--selected);
 }
 
 .meta {
   display: flex;
   gap: 8px;
-  color: #5c6370;
+  color: var(--muted);
 }
 
 .kind {
   font-weight: 600;
-  color: #1c1f24;
+  color: var(--text);
 }
 
 .body {

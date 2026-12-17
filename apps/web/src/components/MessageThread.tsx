@@ -21,6 +21,10 @@ export default function MessageThread({
     <ol className={styles.thread}>
       {messages.map((message) => (
         <li key={message.id} className={message.isResolution ? styles.resolution : styles.message}>
+          <span className={styles.avatar} aria-hidden="true">
+            {message.senderName.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toLocaleUpperCase("tr-TR")}
+          </span>
+          <div className={styles.content}>
           <div className={styles.meta}>
             <strong>{message.senderName}</strong> <span className={styles.role}>{message.senderRole}</span> ·{" "}
             <time dateTime={message.createdAt}>{formatRecordDate(message.createdAt)}</time>
@@ -36,6 +40,7 @@ export default function MessageThread({
             </p>
           ) : null}
           {canMarkResolution && !message.isResolution ? <ResolutionButton messageId={message.id} /> : null}
+          </div>
         </li>
       ))}
     </ol>

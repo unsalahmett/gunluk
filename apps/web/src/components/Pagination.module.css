@@ -8,5 +8,5 @@
 }
 
 .pagination span[aria-hidden="true"] {
-  color: #a3a3a3;
+  color: var(--field-border);
 }

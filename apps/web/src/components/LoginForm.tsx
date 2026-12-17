@@ -3,6 +3,8 @@
 import { useActionState, useEffect, useState } from "react";
 import { type SendCodeState, type VerifyCodeState, sendLoginCode, verifyLoginCode } from "@/app/login/actions";
 import { CODE_LENGTH, RESEND_SECONDS, isCompleteCode, isValidEmail, normalizeCode } from "@/lib/login-errors";
+import Brand from "./Brand";
+import ThemeToggle from "./ThemeToggle";
 import styles from "./LoginForm.module.css";
 
 // 28 · GNL-3.1-T5 · Panel girişi: önce e-posta, sonra e-postaya gelen kod. Şifre yok, hesap açılmaz.
@@ -61,6 +63,12 @@ export default function LoginForm() {
   if (step === "email") {
     return (
       <main className={styles.page}>
+        <div className={styles.theme}>
+          <ThemeToggle />
+        </div>
+        <div className={styles.logo}>
+          <Brand variant="dikey" />
+        </div>
         <form action={sendAction} className={styles.card}>
           <h1 className={styles.title}>Panele giriş</h1>
           <p className={styles.text}>
@@ -88,8 +96,9 @@ export default function LoginForm() {
               {sendError}
             </p>
           )}
-          <button type="submit" disabled={sending || !isValidEmail(email)} className={styles.button}>
+          <button type="submit" disabled={sending || !isValidEmail(email)} className={styles.button} data-busy={sending}>
             {sending ? "Kod gönderiliyor…" : "Kod gönder"}
+            <span className={styles.arrow} aria-hidden="true">→</span>
           </button>
         </form>
       </main>
@@ -102,6 +111,12 @@ export default function LoginForm() {
 
   return (
     <main className={styles.page}>
+        <div className={styles.theme}>
+          <ThemeToggle />
+        </div>
+        <div className={styles.logo}>
+          <Brand variant="dikey" />
+        </div>
       <div className={styles.card}>
         <form action={verifyAction} className={styles.stack}>
           <h1 className={styles.title}>Kodu girin</h1>
@@ -133,8 +148,9 @@ export default function LoginForm() {
           ) : (
             <p className={styles.hint}>Kodu e-postanızdan kopyalayıp yapıştırabilirsiniz.</p>
           )}
-          <button type="submit" disabled={verifying || !isCompleteCode(code)} className={styles.button}>
+          <button type="submit" disabled={verifying || !isCompleteCode(code)} className={styles.button} data-busy={verifying}>
             {verifying ? "Giriş yapılıyor…" : "Giriş yap"}
+            <span className={styles.arrow} aria-hidden="true">→</span>
           </button>
         </form>
 

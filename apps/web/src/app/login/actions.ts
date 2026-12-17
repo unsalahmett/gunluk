@@ -14,10 +14,10 @@ import { createClient } from "@/lib/supabase/server";
 
 // 28 · GNL-3.1-T5 · Panel girişi: e-postaya kod gönderme, kodu doğrulama, çıkış.
 // Oturum çerezi sunucuda yazılır (Server Function çerez yazabilir); sayfa yenilenince oturum düşmez.
-// Giriş sonrası Kayıtlar ekranına gidilir; kimin göreceğine oradaki rol kontrolü (01 · GNL-3.1-T1,
-// checkRecordsAccess) karar verir: yetkisiz rol "Bu sayfaya erişim yetkiniz yok" sayfasını görür.
+// Giriş sonrası Genel bakış ekranına gidilir; kimin neyi göreceğine rol (lib/panel-role.ts) ve sayfaların yetki kontrolü
+// karar verir: yetkisiz rol "Bu sayfaya erişim yetkiniz yok" sayfasını görür.
 
-const AFTER_LOGIN_PATH = "/records";
+const AFTER_LOGIN_PATH = "/overview";
 
 export type SendCodeState =
   | { status: "idle" }

@@ -4,6 +4,7 @@
 }
 
 .table {
+  width: 100%;
   border-collapse: collapse;
   text-align: left;
   font-size: 14px;
@@ -11,8 +12,8 @@
 
 .table th,
 .table td {
-  padding: 8px 12px;
-  border-bottom: 1px solid #e5e5e5;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 
@@ -34,7 +35,7 @@
 
 /* Kayıt geçmişi paneli açık olan katılımcının satırı. */
 .selected {
-  background: #f3f4f6;
+  background: var(--selected);
 }
 
 .day,
@@ -53,11 +54,11 @@
 
 /* Dolu: kayıt var. Boş: kayıt yok (yalnız çerçeve). Renk dışında doluluk farkıyla da ayrılır. */
 .filled {
-  background: #1c1f24;
+  background: var(--link);
 }
 
 .empty {
-  border: 2px solid #8a8f98;
+  border: 2px solid var(--field-border);
 }
 
 .none {
@@ -74,4 +75,45 @@
   border-radius: 50%;
   vertical-align: middle;
   background: linear-gradient(45deg, transparent 42%, #a11b1b 42%, #a11b1b 58%, transparent 58%);
+}
+
+/* Yanan çerçeve: dönen konik degrade, kısık parlaklıkta (dikkat çeker ama okumayı bozmaz). */
+@property --fire-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.fire {
+  position: relative;
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 8px;
+  isolation: isolate;
+}
+
+.fire::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  z-index: -2;
+  border-radius: inherit;
+  background: conic-gradient(from var(--fire-angle), #fab758, #e2532b, transparent 35%, #fab758 60%, #e2532b 80%, #fab758);
+  opacity: 0.55;
+  animation: fire-spin 4s linear infinite;
+}
+
+.fire::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--card);
+}
+
+@keyframes fire-spin {
+  to {
+    --fire-angle: 360deg;
+  }
 }

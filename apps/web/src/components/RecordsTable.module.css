@@ -11,8 +11,8 @@
 
 .table th,
 .table td {
-  padding: 8px 12px;
-  border-bottom: 1px solid #e5e5e5;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
 
@@ -38,7 +38,7 @@
 }
 
 .row:hover {
-  background: #f9fafb;
+  background: var(--hover);
 }
 
 .rowLink {
@@ -57,13 +57,13 @@
 }
 
 .row:has(.rowLink:focus-visible) {
-  outline: 2px solid #1c1f24;
+  outline: 2px solid var(--text);
   outline-offset: -2px;
 }
 
 /* Detay paneli açık olan kayıt. */
 .selected {
-  background: #f3f4f6;
+  background: var(--selected);
 }
 
 /* 04 · GNL-8.2-T2: yayından kaldırılan kayıt etiketi. */
@@ -76,4 +76,94 @@
   color: #fff;
   font-size: 12px;
   font-weight: 700;
+}
+
+/* Katılımcı: baş harfli yuvarlak + ad */
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.person i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--selected);
+  color: var(--link);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+/* Tür etiketi */
+.kind {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--hover);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.kind_work_done {
+  background: #ece7fb;
+  color: #5a3fc0;
+}
+
+.kind_learning {
+  background: #def5ea;
+  color: #1f7a50;
+}
+
+.kind_interaction {
+  background: #fbe3ec;
+  color: #b0305f;
+}
+
+.kind_experience {
+  background: #e7f3d3;
+  color: #52751a;
+}
+
+.kind_memory {
+  background: #fdebd5;
+  color: #a85d0b;
+}
+
+:global(:root[data-theme="dark"]) .kind_work_done {
+  background: #2f2750;
+  color: #c8b8ff;
+}
+
+:global(:root[data-theme="dark"]) .kind_learning {
+  background: #163a2a;
+  color: #8fe0b6;
+}
+
+:global(:root[data-theme="dark"]) .kind_interaction {
+  background: #402030;
+  color: #f4a6c3;
+}
+
+:global(:root[data-theme="dark"]) .kind_experience {
+  background: #2c3a16;
+  color: #bfe07a;
+}
+
+:global(:root[data-theme="dark"]) .kind_memory {
+  background: #433017;
+  color: #f6c981;
+}
+
+/* Metin tek satırda kesilir; tam metin detay panelinde. */
+.excerpt {
+  display: block;
+  max-width: 36ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
