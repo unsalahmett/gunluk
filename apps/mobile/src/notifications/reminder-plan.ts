@@ -53,3 +53,24 @@ export function planReminderDays(input: {
 
   return [...scheduled].sort();
 }
+
+/** Kayıt hatırlatması tercihi (GNL-7.5-T1, gunluk.notification_preferences.entry_reminders). */
+export type EntryReminderPreference = { entry_reminders: boolean | null } | null | undefined;
+
+// PostgREST'in "tablo bulunamadı" kodları: tercih tablosu veritabanına henüz uygulanmamışsa.
+const MISSING_TABLE_CODES = new Set(['PGRST205', '42P01']);
+
+/**
+ * Kayıt hatırlatması açık mı? Satırı olmayan kişide (yeni hesap) ve kolon boşsa açık sayılır (GNL-7.5 AC2).
+ * Tercih tablosu henüz yoksa da açık sayılır; hatırlatma tablonun uygulanmasını beklemeden çalışmayı sürdürür.
+ */
+export function entryRemindersEnabled(
+  row: EntryReminderPreference,
+  error?: { code?: string | null } | null,
+): boolean {
+  if (error) {
+    if (error.code && MISSING_TABLE_CODES.has(error.code)) return true;
+    throw error;
+  }
+  return row?.entry_reminders !== false;
+}

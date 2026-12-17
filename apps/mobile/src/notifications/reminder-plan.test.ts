@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { planReminderDays, reminderId, reminderTime } from './reminder-plan.ts';
+import { entryRemindersEnabled, planReminderDays, reminderId, reminderTime } from './reminder-plan.ts';
 
 test('hafta içi program günleri planlanır, program dışı hafta sonları eklenmez', () => {
   const days = planReminderDays({
@@ -97,3 +97,25 @@ test('ay ve yıl sonunda 14 günlük ufuk doğru hesaplanır', () => {
   });
   assert.deepEqual(days, ['2026-12-31', '2027-01-04', '2027-01-13']);
 });
+
+// GNL-7.5-T1 · Kayıt hatırlatması tercihi
+test('tercih satırı yoksa (yeni hesap) hatırlatma açık', () => {
+  assert.equal(entryRemindersEnabled(null), true);
+  assert.equal(entryRemindersEnabled(undefined), true);
+});
+
+test('tercih açıksa açık, kapalıysa kapalı', () => {
+  assert.equal(entryRemindersEnabled({ entry_reminders: true }), true);
+  assert.equal(entryRemindersEnabled({ entry_reminders: false }), false);
+  assert.equal(entryRemindersEnabled({ entry_reminders: null }), true);
+});
+
+test('tercih tablosu henüz yoksa hatırlatma çalışmayı sürdürür', () => {
+  assert.equal(entryRemindersEnabled(null, { code: 'PGRST205' }), true);
+  assert.equal(entryRemindersEnabled(null, { code: '42P01' }), true);
+});
+
+test('başka bir okuma hatası yutulmaz', () => {
+  assert.throws(() => entryRemindersEnabled(null, { code: '42501' }));
+});
+
