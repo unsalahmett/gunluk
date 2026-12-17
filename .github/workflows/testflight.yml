@@ -45,9 +45,19 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
+      # Yeni bir iOS yeteneği gelince (ör. expo-notifications -> Push) EAS'ın provisioning profile'ı
+      # Apple'da güncelleyebilmesi için App Store Connect API anahtarı verilir; yoksa non-interactive build kırılır.
       - name: EAS build
         id: build
+        env:
+          EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          EXPO_APPLE_TEAM_ID: TXQRJ7H27Z
+          EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
         run: |
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+          export EXPO_ASC_API_KEY_PATH="$RUNNER_TEMP/asc.p8"
           eas build --platform ios --profile testflight --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
           B=$(jq '.[0]' "$RUNNER_TEMP/build.json")
           echo "url=https://expo.dev/accounts/ahmetunsal/projects/gunluk/builds/$(echo "$B" | jq -r .id)" >> "$GITHUB_OUTPUT"
