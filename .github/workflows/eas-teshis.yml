@@ -17,6 +17,13 @@ jobs:
         working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Bağımlılıklar
+        working-directory: .
+        run: npm ci --no-audit --no-fund
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
