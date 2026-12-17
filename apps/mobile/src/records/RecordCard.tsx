@@ -1,6 +1,7 @@
 import { memo, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
+import { formatDayMonth } from '../calendar/calendar-grid';
 import type { FeedImages } from '../feed/feed-images';
 import { RENK } from '../giris/tema';
 import { useTapGuard } from '../lib/use-tap-guard';
@@ -27,6 +28,8 @@ type Props = {
   onPress?: (record: RecordSummary) => void;
   /** Kaydın görselleri (03 · GNL-4.1-T2 AC3). Verilmezse ya da görsel yoksa görsel alanı yer kaplamaz. */
   images?: FeedImages;
+  /** Birden çok günü kapsayan listede (Kazanım özeti) saatin önünde gün de yazar: "11 Aralık · 15:20". */
+  showDate?: boolean;
 };
 
 /** Görselin kenarı (px). Tasarım kuralları §7 "Kayıt kartı · Günlük": solda 92 px görsel. */
@@ -39,7 +42,7 @@ const IMAGE_SIZE = 92;
 // alan boş kalmaz, yerine yedek görsel ikonu çizilir.
 // 23 · GNL-1.2-T4 (AC4): program dışı günde "Program dışı gün" etiketi. 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket.
 // 04 · GNL-8.2-T2: yayından kaldırılan kayıtta bilgi ve gerekçe kartın üstünde.
-function RecordCard({ record, onPress, images }: Props) {
+function RecordCard({ record, onPress, images, showDate = false }: Props) {
   const tap = useTapGuard();
   const programDay = formatProgramDay(record.programDay);
   const kindLabel = labelForKind(record.kind);
@@ -100,7 +103,7 @@ function RecordCard({ record, onPress, images }: Props) {
 
         <View style={styles.meta}>
           <Text style={styles.metaText}>
-            {time}
+            {showDate ? `${formatDayMonth(record.recordDate)} · ${time}` : time}
             {programDay ? ` · ${programDay}` : ''}
           </Text>
           {edited ? <Text style={styles.metaText}>{edited}</Text> : null}
