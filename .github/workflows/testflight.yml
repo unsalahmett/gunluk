@@ -45,6 +45,17 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
+      - name: iOS yeteneklerini Apple'da aç
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip install --quiet "PyJWT[crypto]"
+          CAPS=""
+          grep -q '"expo-notifications"' app.json && CAPS="$CAPS PUSH_NOTIFICATIONS"
+          [ -z "$CAPS" ] || python3 ci/asc-capabilities.py com.ahmetunsal.gunluk $CAPS
+
       # Yeni bir iOS yeteneği gelince (ör. expo-notifications -> Push) EAS'ın provisioning profile'ı
       # Apple'da güncelleyebilmesi için App Store Connect API anahtarı verilir; yoksa non-interactive build kırılır.
       - name: EAS build
