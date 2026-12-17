@@ -1,0 +1,35 @@
+# Yalnız fork: kırılan bir EAS build'inin hata mesajını ve son log satırlarını yazdırır (teşhis için, elle çalıştırılır).
+name: EAS teşhis
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: EAS build id (boşsa son iOS build)
+        required: false
+
+jobs:
+  teshis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Build hatası
+        env:
+          BUILD_ID: ${{ inputs.build_id }}
+        run: |
+          if [ -z "$BUILD_ID" ]; then
+            BUILD_ID=$(eas build:list --platform ios --limit 1 --json --non-interactive | jq -r '.[0].id')
+          fi
+          eas build:view "$BUILD_ID" --json > b.json
+          jq '{status, platform, error, appVersion, appBuildVersion}' b.json
+          for u in $(jq -r '.logFiles[]? // empty' b.json); do
+            curl -sSL "$u" | tail -n 80 || true
+          done
