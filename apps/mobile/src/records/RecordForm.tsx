@@ -12,6 +12,7 @@ import GlassView from '../ui/glass/GlassView';
 import Icon from '../ui/Icon';
 import ScreenTopBar from '../ui/ScreenTopBar';
 import EntryKindSelector from './EntryKindSelector';
+import TagField from './TagField';
 import { formatToday } from './record-date';
 import { kindHint } from './record-hints';
 import type { RecordKind } from './record-types';
@@ -21,6 +22,9 @@ import {
   hasContent,
   formatCount,
   isNearLimit,
+  TAG_MAX_COUNT,
+  TAG_MAX_LENGTH,
+  tagKey,
   type SaveFailure,
   type SaveResult,
 } from './record-rules';
@@ -36,8 +40,9 @@ type RecordFormProps = {
    * Tarih gönderilmez: kaydın tarihi her zaman bugündür (11 · GNL-1.2-T3).
    * `id` form açılınca üretilir; görseller bu kimliğin klasörüne yüklenir ve kayıt aynı kimlikle yazılır.
    * `imagePaths`: yüklenmiş görsellerin yolları, eklenme sırasıyla (25 · GNL-1.7-T2).
+   * `tags`: formdaki etiket adları (41 · GNL-1.14-T2); kayıttan sonra çağıran yazar (saveEntryTags).
    */
-  onSave: (record: NewEntry) => Promise<SaveResult>;
+  onSave: (record: NewEntry, tags: string[]) => Promise<SaveResult>;
   /**
    * Düzenleme (31 · GNL-1.12-T2, AC2): form kaydın kimliği, türü, metni ve görselleriyle dolu açılır; doğrulamalar
    * oluşturmadakiyle aynıdır (AC3). Tarih değişmez, kaydın kendi tarihi gösterilir. Verilmezse yeni kayıt.
@@ -47,6 +52,8 @@ type RecordFormProps = {
     kind: RecordKind;
     body: string;
     images: readonly ExistingEntryImage[];
+    /** Kaydın mevcut etiketleri (41 · GNL-1.14-T2). */
+    tags?: readonly string[];
     dateLabel: string;
   };
 };
@@ -69,6 +76,10 @@ export default function RecordForm({ title, onSave, initial }: RecordFormProps) 
   // Tür ve metin ayrı durumlardır: tür değişince yazılan metin korunur (GNL-1.3-T2 · AC4).
   const [kind, setKind] = useState<RecordKind | null>(initial?.kind ?? null);
   const [body, setBody] = useState(initial?.body ?? '');
+  const [tags, setTags] = useState<string[]>(() => [...(initial?.tags ?? [])]);
+  // Girdideki eklenmemiş etiket metni ve sınır uyarısı burada durur: Kaydet bekleyen metni etikete çevirir.
+  const [tagText, setTagText] = useState('');
+  const [tagLimitWarning, setTagLimitWarning] = useState(false);
   const [save, setSave] = useState<SaveState>({ phase: 'idle' });
   // Kaydın kimliği form açılınca üretilir: görseller kayıttan önce bu kimliğin klasörüne yüklenir ve kayıt
   // aynı kimlikle yazılır (GNL-1.5-T4, 25 · GNL-1.7-T2). Tekrar denemede de aynı kimlik gider, çift kayıt olmaz.
@@ -95,6 +106,22 @@ export default function RecordForm({ title, onSave, initial }: RecordFormProps) 
       return;
     }
     if (!hasContent(body) || body.length > BODY_MAX_LENGTH) return;
+    // Enter'a basılmadan bırakılan etiket metni sessizce kaybolmaz: geçerliyse eklenir, geçersizse kayıt durur ve
+    // alandaki uyarı görünür kalır (çok uzunsa uzunluk uyarısı zaten girdiden türer, sınır doluysa limit uyarısı açılır).
+    let finalTags = tags;
+    const pending = tagText.trim();
+    if (pending !== '') {
+      if (pending.length > TAG_MAX_LENGTH) return;
+      if (!tags.some((tag) => tagKey(tag) === tagKey(pending))) {
+        if (tags.length >= TAG_MAX_COUNT) {
+          setTagLimitWarning(true);
+          return;
+        }
+        finalTags = [...tags, pending];
+      }
+      setTags(finalTags);
+      setTagText('');
+    }
     Keyboard.dismiss();
     setSave({ phase: 'saving' });
     const imagePaths = uploads.uploadedPaths;
@@ -103,7 +130,7 @@ export default function RecordForm({ title, onSave, initial }: RecordFormProps) 
     // Düzenlemede kayda zaten bağlı görseller bu işaretlemenin dışındadır: başarısız kayıtta da silinmez.
     const newPaths = imagePaths.filter((path) => !uploads.isExisting(path));
     uploads.markLinked(newPaths);
-    const result = await onSave({ id: entryId, kind, body, imagePaths });
+    const result = await onSave({ id: entryId, kind, body, imagePaths }, finalTags);
     if (!result.ok) uploads.unmarkLinked(newPaths);
     setSave(result.ok ? { phase: 'saved' } : { phase: 'failed', failure: result.failure });
   };
@@ -173,6 +200,15 @@ export default function RecordForm({ title, onSave, initial }: RecordFormProps) 
           multiline
           minHeight={140}
           maxLength={BODY_MAX_LENGTH}
+        />
+
+        <TagField
+          tags={tags}
+          onChange={setTags}
+          text={tagText}
+          onTextChange={setTagText}
+          limitWarning={tagLimitWarning}
+          onLimitWarningChange={setTagLimitWarning}
         />
 
         {/* Tarih seçilmez, yalnızca bugün gösterilir; seçici ya da düzenlenebilir alan yok (11 · GNL-1.2-T3).

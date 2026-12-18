@@ -13,6 +13,7 @@ import { useOturum } from '../oturum/OturumSaglayici';
 import RecordForm from '../records/RecordForm';
 import type { SaveResult } from '../records/record-rules';
 import { saveEntry } from '../records/save-entry';
+import { saveEntryTags } from '../records/save-entry-tags';
 import GlassButton from '../ui/glass/GlassButton';
 import GlassView from '../ui/glass/GlassView';
 import ScreenTopBar from '../ui/ScreenTopBar';
@@ -21,11 +22,14 @@ import Text from '../ui/AppText';
 import { FONT } from '../theme/fonts';
 import { showToast } from '../ui/toast';
 
+const TAGS_FAILED_MESSAGE = 'Kayıt kaydedildi, etiketler eklenemedi. Düzenleyerek yeniden deneyebilirsin.';
+
 type PermissionState = 'checking' | 'allowed' | 'denied' | 'passive' | 'error';
 
 // Kaydet: kaydı yazar; başarıda "Kaydedildi" der ve Akış'a döner, yeni kayıt listenin en üstünde görünür (AC5).
 // Hatada form açık kalır, metin korunur (AC6).
 // 01 · GNL-7.2-T1: başarıda bildirim izni penceresi tetiklenir (gerekirse kökteki pencere açılır).
+// 41 · GNL-1.14-T2: etiketler kayıttan sonra yazılır; yazılamazsa kayıt yine başarılıdır, kullanıcı uyarılır.
 
 // Native başlık kapalı; sekme dışı ekran zemini ve cam üst çubuk (kapat solda). Kaydet, formun içinde sağ üsttedir.
 function Frame({ children }: { children: ReactNode }) {
@@ -49,10 +53,11 @@ export default function CreateRecordScreen() {
   const { requestNotificationPrompt } = useNotificationPrompt();
 
   const handleSave = useCallback(
-    async (record: Parameters<typeof saveEntry>[0]): Promise<SaveResult> => {
+    async (record: Parameters<typeof saveEntry>[0], tags: string[]): Promise<SaveResult> => {
       const result = await saveEntry(record);
       if (result.ok) {
-        showToast('Kaydedildi');
+        const tagsResult = tags.length > 0 ? await saveEntryTags(record.id, tags) : { ok: true };
+        showToast(tagsResult.ok ? 'Kaydedildi' : TAGS_FAILED_MESSAGE, tagsResult.ok ? undefined : 5000);
         router.dismissTo('/');
         void cancelTodayReminder();
         requestNotificationPrompt();

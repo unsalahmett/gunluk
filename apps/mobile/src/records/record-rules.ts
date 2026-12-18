@@ -42,3 +42,23 @@ export type SaveResult = { ok: true } | { ok: false; failure: SaveFailure };
 export function classifySaveFailure(result: { status: number; error: { code?: string | null } }): SaveFailure {
   return result.status === 0 || !result.error.code ? 'offline' : 'rejected';
 }
+
+// 41 · GNL-1.14-T2: etiket sınırları. Asıl koruma veritabanındadır (gunluk.tags: ad en fazla 30 karakter;
+// entry_tags: kayıt başına en fazla 5 etiket, 6.'da 23514); burada kullanıcıya anında geri bildirim verilir.
+/** Bir kayda eklenebilecek en fazla etiket sayısı. */
+export const TAG_MAX_COUNT = 5;
+
+/** Bir etiketin en fazla karakter sayısı. */
+export const TAG_MAX_LENGTH = 30;
+
+/** Etiket tekilliği: baştaki/sondaki boşluklar atılır, büyük/küçük harf (Türkçe kurallarıyla) yok sayılır. */
+export function tagKey(name: string): string {
+  return name.trim().toLocaleLowerCase('tr');
+}
+
+/** İki etiket listesi aynı etiketleri (sıradan bağımsız) içeriyor mu? */
+export function sameTags(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  const keys = new Set(a.map(tagKey));
+  return b.every((name) => keys.has(tagKey(name)));
+}
