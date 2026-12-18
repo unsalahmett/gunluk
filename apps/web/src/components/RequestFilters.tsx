@@ -18,6 +18,7 @@ type Props = {
 
 // 10 · GNL-3.6-T3 · Talep kutusu filtreleri (AC3): tür, durum, atanan grup, tarih aralığı.
 // 05 · GNL-8.3-T1 · "Yalnız gecikenler" (AC3).
+// 27 · GNL-3.6-T4 · İterasyon ("Tüm iterasyonlar" seçiliyken program_id boş eski talepler de görünür).
 // Değişiklik adresi günceller; liste sunucuda yeniden hazırlanır, sayfa yenilenmez. Filtreler adreste durduğu için
 // bağlantı paylaşılabilir. Seçenekler tablodan gelir (kabul kriteri 2).
 export default function RequestFilters({ tab, options, values }: Props) {
@@ -52,6 +53,13 @@ export default function RequestFilters({ tab, options, values }: Props) {
         options={options.groups}
         value={values.groupId}
         onChange={(groupId) => apply({ ...values, groupId })}
+      />
+      <Select
+        label="İterasyon"
+        allLabel="Tüm iterasyonlar"
+        options={options.iterations}
+        value={values.iterationId}
+        onChange={(iterationId) => apply({ ...values, iterationId })}
       />
       <label className={styles.field}>
         <span className="sr-only">Başlangıç</span>

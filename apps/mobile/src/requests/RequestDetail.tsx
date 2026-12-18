@@ -44,9 +44,8 @@ type Props = {
   deciding?: boolean;
   // "Evet, çözüldü": onay penceresi olmadan çağrılır.
   onClose?: () => void;
-  // Kutudaki "Ne eksik kaldı?" alanından, geçerli gerekçeyle çağrılır. hasClaimer: talepte üstlenen var mı
-  // (adı okunamayan "—" de sayılır); atama verisi yüklenmediyse false. Başarı bildiriminin metnini seçer.
-  onReopen?: (reason: string, hasClaimer: boolean) => void;
+  // Kutudaki "Ne eksik kaldı?" alanından, geçerli gerekçeyle çağrılır.
+  onReopen?: (reason: string) => void;
   // Mesaj gönderilirken sunucu talebin kapandığını söylerse çağrılır: ekran talebi yeniden okur (AC5).
   onRequestChanged?: () => void;
 };
@@ -100,7 +99,6 @@ export default function RequestDetail({
     assignment.state.status === 'ready' && assignment.state.assignment !== null
       ? assignment.state.assignment.claimedBy
       : [];
-  const hasClaimer = claimerNames.length > 0;
 
   // ⋯ menüsü: seçenekler bugünkü kurallarla (çağıranın verdikleri). İstek sürerken hepsi pasif.
   const busy = cancelling || deciding;
@@ -228,7 +226,7 @@ export default function RequestDetail({
               canReopen={canReopen}
               busy={deciding}
               onClose={onClose}
-              onReopen={onReopen ? (reason) => onReopen(reason, hasClaimer) : undefined}
+              onReopen={onReopen}
             />
           </ScrollView>
         </View>

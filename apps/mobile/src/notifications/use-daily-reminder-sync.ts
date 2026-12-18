@@ -3,9 +3,11 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
 import { useOturum } from '../oturum/OturumSaglayici';
-import { cancelAllDailyReminders, syncDailyReminders } from './daily-reminder';
+import { applyEntryReminderPreference, cancelAllDailyReminders, syncDailyReminders } from './daily-reminder';
+import { foregroundSyncKind } from './reminder-plan';
 
-// Uygulama sık öne gelip gittiğinde her seferinde dört istek atılmasın; açılış ve hesap değişimi bundan etkilenmez.
+// Uygulama sık öne gelip gittiğinde her seferinde tam kurulum (birkaç istek) yapılmasın; açılış ve hesap değişimi
+// bundan etkilenmez. Kayıt hatırlatması tercihi ise her öne gelişte okunur (tek istek, GNL-7.5-T1).
 const FOREGROUND_SYNC_INTERVAL_MS = 5 * 60 * 1000;
 
 export function useDailyReminderSync(): void {
@@ -25,9 +27,13 @@ export function useDailyReminderSync(): void {
     let lastSync = Date.now();
     void syncDailyReminders(userId);
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active' || Date.now() - lastSync < FOREGROUND_SYNC_INTERVAL_MS) return;
-      lastSync = Date.now();
-      void syncDailyReminders(userId);
+      if (state !== 'active') return;
+      if (foregroundSyncKind(Date.now(), lastSync, FOREGROUND_SYNC_INTERVAL_MS) === 'full') {
+        lastSync = Date.now();
+        void syncDailyReminders(userId);
+      } else {
+        void applyEntryReminderPreference(userId);
+      }
     });
     return () => subscription.remove();
   }, [userId]);

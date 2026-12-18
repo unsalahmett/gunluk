@@ -172,6 +172,8 @@ export async function fetchInbox(tab: InboxTab, userId: string, filters: Request
   if (filters.typeId) query = query.eq("type_id", filters.typeId);
   if (filters.status) query = query.eq("status", filters.status);
   if (filters.groupId) query = query.eq("assigned_group_id", filters.groupId);
+  // 27 · GNL-3.6-T4 · İterasyon: program_id boş olan (11 Aralık öncesi) talepler seçilince dışarıda kalır (PO kararı).
+  if (filters.iterationId) query = query.eq("program_id", filters.iterationId);
   const createdAt = createdAtBounds(filters);
   if (createdAt.gte) query = query.gte("created_at", createdAt.gte);
   if (createdAt.lt) query = query.lt("created_at", createdAt.lt);
@@ -280,6 +282,7 @@ async function fetchUserNames(userIds: string[]): Promise<Map<string, string>> {
 // eski talepler onlara bağlı kalabilir. Kapalı (is_active = false) gruplar filtreden gizlenir (GNL-8.1-T2); yalnız
 // adresteki filtre kapalı bir grubu gösteriyorsa o grup "(kapalı)" etiketiyle kalır, seçim "Tüm gruplar"a düşmesin.
 // Üç tablo da oturum açan herkese okunur (RLS "okur" politikaları).
+// 27 · GNL-3.6-T4 · İterasyon seçenekleri ortak.iterations adlarından, en yeni önce (RLS: oturum açan okur).
 // ---------------------------------------------------------------------------------------------
 
 export type FilterOption = { value: string; label: string };
@@ -288,12 +291,13 @@ export type RequestFilterOptions = {
   types: FilterOption[];
   statuses: FilterOption[];
   groups: FilterOption[];
+  iterations: FilterOption[];
 };
 
 export async function fetchRequestFilterOptions(selectedGroupId: string | null = null): Promise<RequestFilterOptions> {
   const supabase = await createClient();
 
-  const [typesResult, statusesResult, groupsResult] = await Promise.all([
+  const [typesResult, statusesResult, groupsResult, iterationsResult] = await Promise.all([
     supabase
       .schema("gunluk")
       .from("request_types")
@@ -313,9 +317,15 @@ export async function fetchRequestFilterOptions(selectedGroupId: string | null =
       .select("id, name, is_active")
       .order("name")
       .overrideTypes<{ id: string; name: string; is_active: boolean }[], { merge: false }>(),
+    supabase
+      .schema("ortak")
+      .from("iterations")
+      .select("id, name")
+      .order("starts_on", { ascending: false })
+      .overrideTypes<{ id: number; name: string }[], { merge: false }>(),
   ]);
 
-  const failed = [typesResult, statusesResult, groupsResult].find((result) => result.error);
+  const failed = [typesResult, statusesResult, groupsResult, iterationsResult].find((result) => result.error);
   if (failed?.error) {
     console.error("Panel: filtre seçenekleri okunamadı", failed.error);
     throw new Error("Talepler yüklenemedi.");
@@ -330,5 +340,6 @@ export async function fetchRequestFilterOptions(selectedGroupId: string | null =
     groups: (groupsResult.data ?? [])
       .filter((g) => g.is_active || g.id === selectedGroupId)
       .map((g) => ({ value: g.id, label: g.is_active ? g.name : `${g.name} (kapalı)` })),
+    iterations: (iterationsResult.data ?? []).map((i) => ({ value: String(i.id), label: i.name })),
   };
 }

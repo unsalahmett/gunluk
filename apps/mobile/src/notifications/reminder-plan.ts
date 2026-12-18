@@ -74,3 +74,24 @@ export function entryRemindersEnabled(
   }
   return row?.entry_reminders !== false;
 }
+
+/**
+ * Uygulama öne geldiğinde ne yapılacağı (GNL-7.5-T1, QA bulgusu 17 Aralık).
+ * 'full': tam kurulum (izin, etkinlik, program günleri, takvim; birkaç istek). Sık öne gelişte ağı yormamak için
+ * en çok `intervalMs`'de bir.
+ * 'preference': yalnız kayıt hatırlatması tercihi okunur (tek istek). Başka telefonda kapatılan tercih, bekleme
+ * süresini beklemeden bu telefondaki kurulu hatırlatmayı da siler.
+ */
+export function foregroundSyncKind(nowMs: number, lastFullSyncMs: number, intervalMs: number): 'full' | 'preference' {
+  return nowMs - lastFullSyncMs >= intervalMs ? 'full' : 'preference';
+}
+
+/**
+ * Tercih okunduktan sonra yapılacak iş. Kapalıysa kurulu hatırlatmalar silinir. Açıksa ama telefonda kurulu
+ * hatırlatma yoksa tercih yeni açılmış olabilir: tam kurulum yapılır. Açık ve kuruluysa bir şey yapılmaz.
+ */
+export function preferenceAction(enabled: boolean, hasScheduledReminders: boolean): 'clear' | 'full' | 'none' {
+  if (!enabled) return hasScheduledReminders ? 'clear' : 'none';
+  return hasScheduledReminders ? 'none' : 'full';
+}
+

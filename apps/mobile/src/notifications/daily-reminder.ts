@@ -9,6 +9,7 @@ import { ensureNotificationChannel, PUSH_SUPPORTED, readPermission } from './pus
 import {
   entryRemindersEnabled,
   planReminderDays,
+  preferenceAction,
   REMINDER_HORIZON_DAYS,
   REMINDER_ID_PREFIX,
   reminderId,
@@ -125,6 +126,31 @@ export function syncDailyReminders(userId: string): Promise<void> {
   return enqueue(async () => {
     syncQueued = false;
     await doSync(userId);
+  });
+}
+
+async function hasScheduledDailyReminders(): Promise<boolean> {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  return scheduled.some((item) => item.identifier.startsWith(REMINDER_ID_PREFIX));
+}
+
+/**
+ * Yalnız kayıt hatırlatması tercihini uygular (tek istek): kapalıysa kurulu hatırlatmaları siler; açıksa ve kurulu
+ * hatırlatma yoksa tam kurulum yapar (GNL-7.5-T1). Uygulama her öne geldiğinde, tam kurulumun 5 dakikalık
+ * beklemesinden bağımsız çağrılır; başka telefonda kapatılan tercih bu telefona da hemen yansır.
+ */
+export function applyEntryReminderPreference(userId: string): Promise<void> {
+  if (!PUSH_SUPPORTED) return Promise.resolve();
+  return enqueue(async () => {
+    try {
+      if (!(await readPermission()).granted) return;
+      const enabled = await fetchEntryRemindersEnabled(userId);
+      const action = preferenceAction(enabled, await hasScheduledDailyReminders());
+      if (action === 'clear') await clearScheduledDailyReminders();
+      if (action === 'full') await doSync(userId);
+    } catch (error: unknown) {
+      console.error('Kayıt hatırlatması tercihi uygulanamadı', error);
+    }
   });
 }
 

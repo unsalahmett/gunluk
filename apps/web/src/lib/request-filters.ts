@@ -1,14 +1,14 @@
 // 10 · GNL-3.6-T3 · Talep kutusu filtreleri (AC3): tür, durum, atanan grup ve tarih aralığı.
 //
-// Filtreler adreste durur (?type=&status=&group=&from=&to=); sayfa yenilenince ya da bağlantı paylaşılınca kaybolmaz.
+// Filtreler adreste durur (?type=&status=&group=&iteration=&from=&to=); sayfa yenilenince ya da bağlantı paylaşılınca kaybolmaz.
 // Sekmelerle birlikte çalışır: sekme (?tab=) ile filtreler "ve" ile birleşir, sekme değişince filtreler korunur.
 // Bu dosya yalnız adresle filtre arasındaki dönüşümü yapar; sunucuda ve tarayıcıda kullanılabilir.
 //
 // 05 · GNL-8.3-T1: "Yalnız gecikenler" (?overdue=1). Gecikme kuralı veritabanında (gunluk.is_overdue,
 // divizyon-veri 20261212200000_gunluk_geciken_talep.sql); burada yalnız adres ↔ filtre dönüşümü var.
 //
-// Program filtresi ertelendi (PO kararı, 8 Aralık): talebin program bilgisi henüz kaydedilmiyor
-// (gunluk.requests.program_id "AÇIK", bağlı tablo yok, şu an her talepte boş). Program alanı gelince ayrı task'ta eklenir.
+// 27 · GNL-3.6-T4 · İterasyon filtresi (?iteration=): gunluk.requests.program_id, ortak.iterations.id'ye bağlı (bigint).
+// create_request 11 Aralık'tan beri doldurur; daha eski taleplerde boş, bu yüzden bir iterasyon seçilince görünmezler.
 
 export type RequestFilters = {
   /** gunluk.request_types.id; null: tüm türler. */
@@ -17,6 +17,8 @@ export type RequestFilters = {
   status: string | null;
   /** gunluk.groups.id; null: tüm gruplar. */
   groupId: string | null;
+  /** ortak.iterations.id (gunluk.requests.program_id); null: tüm iterasyonlar. */
+  iterationId: string | null;
   /** Oluşturulma tarihi, YYYY-MM-DD (İstanbul günü); null: alt sınır yok. */
   from: string | null;
   /** Oluşturulma tarihi, YYYY-MM-DD (İstanbul günü, dahil); null: üst sınır yok. */
@@ -29,6 +31,7 @@ export const NO_FILTERS: RequestFilters = {
   typeId: null,
   status: null,
   groupId: null,
+  iterationId: null,
   from: null,
   to: null,
   overdue: false,
@@ -38,6 +41,8 @@ type SearchParamValue = string | string[] | undefined;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUS_PATTERN = /^[a-z_]{1,40}$/;
+/** bigint kimlik: başında sıfır olmayan, en çok 18 basamak (bigint sınırını aşmaz). */
+const BIGINT_ID_PATTERN = /^[1-9]\d{0,17}$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 function first(value: SearchParamValue): string | null {
@@ -60,6 +65,7 @@ export function parseRequestFilters(params: Record<string, SearchParamValue>): R
   const typeId = first(params.type);
   const status = first(params.status);
   const groupId = first(params.group);
+  const iterationId = first(params.iteration);
   const from = first(params.from);
   const to = first(params.to);
 
@@ -67,6 +73,7 @@ export function parseRequestFilters(params: Record<string, SearchParamValue>): R
     typeId: typeId !== null && UUID_PATTERN.test(typeId) ? typeId : null,
     status: status !== null && STATUS_PATTERN.test(status) ? status : null,
     groupId: groupId !== null && UUID_PATTERN.test(groupId) ? groupId : null,
+    iterationId: iterationId !== null && BIGINT_ID_PATTERN.test(iterationId) ? iterationId : null,
     from: from !== null && isValidDate(from) ? from : null,
     to: to !== null && isValidDate(to) ? to : null,
     // Yalnız "1" açar; başka her değer filtre yok sayılır.
@@ -79,6 +86,7 @@ export function writeRequestFilters(params: URLSearchParams, filters: RequestFil
   if (filters.typeId) params.set("type", filters.typeId);
   if (filters.status) params.set("status", filters.status);
   if (filters.groupId) params.set("group", filters.groupId);
+  if (filters.iterationId) params.set("iteration", filters.iterationId);
   if (filters.from) params.set("from", filters.from);
   if (filters.to) params.set("to", filters.to);
   if (filters.overdue) params.set("overdue", "1");
