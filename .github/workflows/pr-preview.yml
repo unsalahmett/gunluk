@@ -1,6 +1,7 @@
 # Yalnız Ahmet'in fork'unda: ekip reposundaki (Divizyon/gunluk) her açık PR'ı test uygulamasında denenebilir yapar.
 # PR, fork'un testflight dalının üstüne merge edilir ve JS'i "pr-<numara>" EAS Update kanalına gönderilir.
 # Yalnız mobile (apps/mobile, packages/) dokunan PR'lar işlenir.
+# Yalnız Divizyon/gunluk'un kendi dallarından açılan PR'lar işlenir; dış fork PR'ları atlanır (secret'lar açık).
 # QA her şeyi fork'un android-test release sayfasından takip eder: altta her açık PR için QR ve durum yazar
 # (hazır / yeni build gerekir / çakışma). QR uygulamada gunluk://pr-preview?pr=N'i açar, uygulama o PR'a geçer.
 # PR_COMMENT_TOKEN secret'ı varsa (Ahmet'in kişisel token'ı) Divizyon/gunluk PR'larına da tek bir yorum yazar ve
@@ -88,7 +89,9 @@ jobs:
           }
 
           gh api "repos/$TEAM_REPO/pulls?state=open&per_page=50" > "$RUNNER_TEMP/prlar.json"
-          jq -r '.[] | "\(.number) \(.head.sha)"' "$RUNNER_TEMP/prlar.json" > "$RUNNER_TEMP/prlar.txt"
+          # Güvenlik: yalnız ekip reposunun kendi dallarından açılan PR'lar (yazma yetkisi olanlar).
+          # Dış fork'tan gelen PR'ın kodu bu job'da secret'larla (EXPO_TOKEN, PR_COMMENT_TOKEN) çalışmasın.
+          jq -r --arg r "$TEAM_REPO" '.[] | select(.head.repo.full_name == $r) | "\(.number) \(.head.sha)"' "$RUNNER_TEMP/prlar.json" > "$RUNNER_TEMP/prlar.txt"
           while read -r PR SHA; do
             # Yalnız mobili etkileyen PR'lar (apps/mobile, ortak paketler, kök paket dosyaları).
             if ! gh api "repos/$TEAM_REPO/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename' \
