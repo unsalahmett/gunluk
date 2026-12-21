@@ -1,0 +1,237 @@
+name: Dokploy PR Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  pull-requests: write
+
+concurrency:
+  group: dokploy-preview-gunluk-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+env:
+  DOKPLOY_URL: https://dokploy.unsalahmet.com
+  DOKPLOY_PROJECT_ID: 0HSOiYhBE2dztcq6QP_zd
+  DOKPLOY_PREVIEW_ENV_ID: XtXlWpl17wukiKwelj_Qy
+  BASE_APP_ID: 9cSmPvbJsg17n2y_Gd8pE
+  APP_SLUG: gunluk
+  PREVIEW_DOMAIN_BASE: preview.birlikteneleryapabiliriz.org.tr
+  MAX_PREVIEWS: "3"
+
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Manage Dokploy PR Preview
+        uses: actions/github-script@v7
+        env:
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+        with:
+          script: |
+            const MARKER = "<!-- dokploy-preview-comment -->";
+            const pr = context.payload.pull_request;
+            const prNumber = pr.number;
+            const branch = pr.head.ref;
+            const shortSha = pr.head.sha.slice(0, 7);
+            const action = context.payload.action;
+
+            const dokployUrl = process.env.DOKPLOY_URL;
+            const apiKey = process.env.DOKPLOY_API_KEY;
+            const projectId = process.env.DOKPLOY_PROJECT_ID;
+            const previewEnvId = process.env.DOKPLOY_PREVIEW_ENV_ID;
+            const baseAppId = process.env.BASE_APP_ID;
+            const appSlug = process.env.APP_SLUG;
+            const previewBase = process.env.PREVIEW_DOMAIN_BASE;
+            const maxPreviews = Number(process.env.MAX_PREVIEWS || "3");
+
+            const previewName = `pr-${prNumber}-${appSlug}`;
+            const previewHost = `${previewName}.${previewBase}`;
+            const previewUrl = `https://${previewHost}`;
+
+            if (!apiKey) {
+              core.setFailed("DOKPLOY_API_KEY secret eksik. Repo Settings -> Secrets -> Actions altina ekleyin.");
+              return;
+            }
+
+            async function dokploy(method, path, body) {
+              const res = await fetch(`${dokployUrl}/api${path}`, {
+                method,
+                headers: {
+                  "x-api-key": apiKey,
+                  "Content-Type": "application/json",
+                  "Accept": "application/json",
+                },
+                body: body !== undefined ? JSON.stringify(body) : undefined,
+              });
+              const text = await res.text();
+              if (!res.ok) {
+                throw new Error(`Dokploy API ${method} ${path} -> HTTP ${res.status}: ${text.slice(0, 400)}`);
+              }
+              return text ? JSON.parse(text) : null;
+            }
+
+            async function upsertComment(body) {
+              const fullBody = `${MARKER}\n${body}`;
+              const { data: comments } = await github.rest.issues.listComments({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                per_page: 100,
+              });
+              const existing = comments.find((c) => c.body && c.body.includes(MARKER));
+              if (existing) {
+                await github.rest.issues.updateComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: existing.id,
+                  body: fullBody,
+                });
+              } else {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: prNumber,
+                  body: fullBody,
+                });
+              }
+            }
+
+            const envData = await dokploy("GET", `/environment.one?environmentId=${encodeURIComponent(previewEnvId)}`);
+            const previewApps = envData.applications || [];
+            const existingApp = previewApps.find((a) => a.name === previewName);
+
+            // 1) PR kapandiysa temizle
+            if (action === "closed") {
+              if (existingApp) {
+                await dokploy("POST", "/application.delete", { applicationId: existingApp.applicationId });
+                await upsertComment(
+                  `### Preview Temizlendi\n\nPR #${prNumber} kapandigi icin \`${previewHost}\` ortami Dokploy'dan kaldirildi.`
+                );
+              }
+              return;
+            }
+
+            // 2) Yeni preview acilacaksa RAM koruma limitini kontrol et
+            if (!existingApp && previewApps.length >= maxPreviews) {
+              await upsertComment(
+                `### Preview Sinirina Ulasildi\n\nSunucu bellegini korumak icin en fazla **${maxPreviews}** aktif preview calistiriliyor (su an **${previewApps.length}** aktif).\n\nEski bir PR'i kapatip bu workflow'u yeniden calistirabilirsiniz.`
+              );
+              core.warning(`Preview limit reached (${previewApps.length}/${maxPreviews}).`);
+              return;
+            }
+
+            // 3) Production uygulamasindan temel ayarlari ve env'leri al
+            const baseApp = await dokploy("GET", `/application.one?applicationId=${encodeURIComponent(baseAppId)}`);
+
+            let appId;
+            if (existingApp) {
+              appId = existingApp.applicationId;
+            } else {
+              const created = await dokploy("POST", "/application.create", {
+                name: previewName,
+                appName: previewName,
+                description: `PR #${prNumber} (${branch}) - ${pr.html_url}`,
+                environmentId: previewEnvId,
+              });
+              appId = created.applicationId;
+            }
+
+            const dashboardUrl = `${dokployUrl}/dashboard/project/${projectId}/environment/${previewEnvId}/services/application/${appId}`;
+
+            // 4) Git (PR branch), build tipi ve env ayarlarini guncelle
+            await dokploy("POST", "/application.saveGitProvider", {
+              applicationId: appId,
+              customGitUrl: baseApp.customGitUrl,
+              customGitBranch: branch,
+              customGitBuildPath: baseApp.customGitBuildPath || "/",
+              customGitSSHKeyId: baseApp.customGitSSHKeyId || null,
+              watchPaths: [],
+              enableSubmodules: false,
+            });
+
+            await dokploy("POST", "/application.saveBuildType", {
+              applicationId: appId,
+              buildType: baseApp.buildType || "railpack",
+              dockerfile: baseApp.dockerfile ?? null,
+              dockerContextPath: baseApp.dockerContextPath ?? null,
+              dockerBuildStage: baseApp.dockerBuildStage ?? null,
+              herokuVersion: baseApp.herokuVersion ?? null,
+              railpackVersion: baseApp.railpackVersion || "0.15.4",
+            });
+
+            let envText = baseApp.env || "";
+            if (/^APP_URL=/m.test(envText)) {
+              envText = envText.replace(/^APP_URL=.*$/m, `APP_URL=${previewUrl}`);
+            }
+
+            await dokploy("POST", "/application.saveEnvironment", {
+              applicationId: appId,
+              env: envText,
+              buildArgs: baseApp.buildArgs ?? null,
+              buildSecrets: baseApp.buildSecrets ?? null,
+              createEnvFile: baseApp.createEnvFile ?? true,
+            });
+
+            // 5) Preview domain'ini ekle (HTTPS kapali — TLS'i Caddy on_demand_tls yapar)
+            const domains = (await dokploy("GET", `/domain.byApplicationId?applicationId=${encodeURIComponent(appId)}`)) || [];
+            if (!domains.some((d) => d.host === previewHost)) {
+              await dokploy("POST", "/domain.create", {
+                applicationId: appId,
+                host: previewHost,
+                path: "/",
+                port: 3000,
+                https: false,
+                certificateType: "none",
+                domainType: "application",
+              });
+            }
+
+            await upsertComment(
+              `### Preview Hazirlaniyor...\n\n- **Branch:** \`${branch}\` (\`${shortSha}\`)\n- **Adres:** ${previewUrl}\n- **Dokploy:** [Deployment loglari](${dashboardUrl})`
+            );
+
+            // 6) Deploy baslat ve bitmesini bekle
+            const beforeDeps = (await dokploy("GET", `/deployment.all?applicationId=${encodeURIComponent(appId)}`)) || [];
+            const prevDepId = beforeDeps[0]?.deploymentId || null;
+
+            await dokploy("POST", "/application.deploy", {
+              applicationId: appId,
+              title: `PR #${prNumber} (${shortSha})`,
+              description: pr.title || `PR #${prNumber}`,
+            });
+
+            let finalStatus = "timeout";
+            for (let i = 0; i < 48; i++) {
+              await new Promise((r) => setTimeout(r, 10000));
+              const deps = (await dokploy("GET", `/deployment.all?applicationId=${encodeURIComponent(appId)}`)) || [];
+              const latest = deps[0];
+              if (latest && latest.deploymentId !== prevDepId && latest.status !== "running") {
+                finalStatus = latest.status;
+                break;
+              }
+            }
+
+            if (finalStatus !== "done") {
+              await upsertComment(
+                `### Preview Basarisiz (${finalStatus})\n\n- **Branch:** \`${branch}\` (\`${shortSha}\`)\n- **Dokploy:** [Hata loglarini incele](${dashboardUrl})`
+              );
+              core.setFailed(`Dokploy preview deployment status: ${finalStatus}`);
+              return;
+            }
+
+            // 7) Caddy on-demand TLS sertifikasini ilk istekle tetikle
+            try {
+              await fetch(previewUrl, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(30000) });
+            } catch (_) {
+              // Sertifika alinirken ilk istek uzun surebilir, ikinci istekle dene
+              try {
+                await fetch(previewUrl, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(20000) });
+              } catch (_) {}
+            }
+
+            await upsertComment(
+              `### Preview Hazir\n\n- **URL:** ${previewUrl}\n- **Branch:** \`${branch}\` (\`${shortSha}\`)\n- **Dokploy:** [Servisi goruntule](${dashboardUrl})\n\n*PR kapandiginda bu preview ortami otomatik silinir.*`
+            );
