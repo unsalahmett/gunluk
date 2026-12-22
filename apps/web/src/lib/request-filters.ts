@@ -124,3 +124,23 @@ export function createdAtBounds(filters: Pick<RequestFilters, "from" | "to">): {
     lt: filters.to ? istanbulDayStart(nextDay(filters.to)) : null,
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// 10 · GNL-3.6-T3 (revize, PO 20 Aralık) · Panelde tür filtresi yalnız etkin türleri gösterir: talep türleri
+// Destek ve Geri bildirim olarak sadeleşince (01 · GNL-2.1-T1) eski türler pasif kalır ve filtrede görünmez.
+// Eski talepler silinmez; "Tüm türler" seçiliyken listede durur. Adresteki filtre pasif bir türü gösteriyorsa o tür
+// "(pasif)" etiketiyle kalır, seçim kendiliğinden "Tüm türler"e düşmesin. Gruplar da aynı kuralla süzülür (GNL-8.1-T2).
+// ---------------------------------------------------------------------------------------------
+
+export type ActiveRow = { id: string; name: string; is_active: boolean };
+
+/** Etkin satırlar ve (pasif olsa bile) seçili satır; pasif seçili satırın adına `inactiveSuffix` eklenir. */
+export function activeFilterOptions(
+  rows: readonly ActiveRow[],
+  selectedId: string | null,
+  inactiveSuffix: string,
+): { value: string; label: string }[] {
+  return rows
+    .filter((row) => row.is_active || row.id === selectedId)
+    .map((row) => ({ value: row.id, label: row.is_active ? row.name : `${row.name} ${inactiveSuffix}` }));
+}

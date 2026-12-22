@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createdAtBounds, type RequestFilters } from "@/lib/request-filters";
+import { activeFilterOptions, createdAtBounds, type RequestFilters } from "@/lib/request-filters";
 import { createClient } from "@/lib/supabase/server";
 
 // 03 · GNL-3.6-T1 · Talep görme kuralını bağla ve "panelde ilk açılma" alanını doldur.
@@ -278,9 +278,10 @@ async function fetchUserNames(userIds: string[]): Promise<Map<string, string>> {
 // ---------------------------------------------------------------------------------------------
 // 10 · GNL-3.6-T3 · Filtre seçenekleri
 //
-// Tür, durum ve grup seçenekleri tablolardan okunur, koda yazılmaz (kabul kriteri 2). Pasif türler listelenir:
-// eski talepler onlara bağlı kalabilir. Kapalı (is_active = false) gruplar filtreden gizlenir (GNL-8.1-T2); yalnız
-// adresteki filtre kapalı bir grubu gösteriyorsa o grup "(kapalı)" etiketiyle kalır, seçim "Tüm gruplar"a düşmesin.
+// Tür, durum ve grup seçenekleri tablolardan okunur, koda yazılmaz (kabul kriteri 2). Pasif türler ve kapalı
+// (is_active = false) gruplar filtreden gizlenir (revize 20 Aralık: tür filtresi Destek ve Geri bildirim; GNL-8.1-T2);
+// yalnız adresteki filtre pasif bir türü ya da kapalı bir grubu gösteriyorsa o satır etiketle kalır
+// (activeFilterOptions, request-filters.ts).
 // Üç tablo da oturum açan herkese okunur (RLS "okur" politikaları).
 // 27 · GNL-3.6-T4 · İterasyon seçenekleri ortak.iterations adlarından, en yeni önce (RLS: oturum açan okur).
 // ---------------------------------------------------------------------------------------------
@@ -294,7 +295,10 @@ export type RequestFilterOptions = {
   iterations: FilterOption[];
 };
 
-export async function fetchRequestFilterOptions(selectedGroupId: string | null = null): Promise<RequestFilterOptions> {
+export async function fetchRequestFilterOptions(
+  selectedGroupId: string | null = null,
+  selectedTypeId: string | null = null,
+): Promise<RequestFilterOptions> {
   const supabase = await createClient();
 
   const [typesResult, statusesResult, groupsResult, iterationsResult] = await Promise.all([
@@ -332,14 +336,9 @@ export async function fetchRequestFilterOptions(selectedGroupId: string | null =
   }
 
   return {
-    types: (typesResult.data ?? []).map((t) => ({
-      value: t.id,
-      label: t.is_active ? t.name : `${t.name} (pasif)`,
-    })),
+    types: activeFilterOptions(typesResult.data ?? [], selectedTypeId, "(pasif)"),
     statuses: (statusesResult.data ?? []).map((s) => ({ value: s.code, label: s.name })),
-    groups: (groupsResult.data ?? [])
-      .filter((g) => g.is_active || g.id === selectedGroupId)
-      .map((g) => ({ value: g.id, label: g.is_active ? g.name : `${g.name} (kapalı)` })),
+    groups: activeFilterOptions(groupsResult.data ?? [], selectedGroupId, "(kapalı)"),
     iterations: (iterationsResult.data ?? []).map((i) => ({ value: String(i.id), label: i.name })),
   };
 }
