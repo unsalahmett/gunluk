@@ -9,6 +9,7 @@ import { fetchReactions } from '../reactions/reactions-api';
 import type { RecordDetail, RecordImage } from './record-types';
 import { RECORD_COLUMNS, toSummary, type RecordRow } from './my-records-query';
 import { fetchRecordContext } from './record-context';
+import { fetchRecordAuthor } from './record-author';
 
 const IMAGE_BUCKET = 'entry-images';
 
@@ -75,14 +76,16 @@ export async function fetchRecord(id: string): Promise<RecordDetail | null> {
   }
   const summary = toSummary(data);
   const viewerId = await currentUserId();
-  const [{ images, complete }, context, reactions] = await Promise.all([
+  const [{ images, complete }, context, reactions, author] = await Promise.all([
     fetchImages(id),
     fetchRecordContext(supabase, { programDayId: summary.programDayId, sprintId: summary.sprintId }),
     fetchReactions([id], viewerId),
+    fetchRecordAuthor(data.user_id),
   ]);
   return {
     ...summary,
     ownerId: data.user_id,
+    author,
     // 10 · GNL-1.1-T2: başlık ve bloklar; sütunlar migration dev'e inmeden yoktur, o zaman null (düz metinle açılır).
     title: data.title ?? null,
     blocks: data.blocks ?? null,

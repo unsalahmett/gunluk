@@ -8,6 +8,7 @@
 
 
 import type { ReactionState } from '../reactions/reaction-state';
+import type { RecordAuthor } from './record-author';
 
 /** Yapılan iş, Deneyim, Etkileşim, Anı, Öğrenme. Sıra veritabanındaki gibi (GNL-1.3). */
 export const RECORD_KINDS = ['work_done', 'experience', 'interaction', 'memory', 'learning'] as const;
@@ -101,6 +102,8 @@ export type RecordImage = {
 
 /** Kayıt detay ekranının ihtiyaç duyduğu alanlar (21 · GNL-1.10-T3). */
 export type RecordDetail = RecordSummary & {
+  /** Yazar satırı (ad, resim, squad); okunamazsa null ve satır gösterilmez (21 · GNL-1.10-T3). */
+  author: RecordAuthor | null;
   /** Kaydın sahibi (gunluk.entries.user_id). "Düzenle" yalnız sahibine görünür (31 · GNL-1.12-T2, AC1). */
   ownerId: string;
   images: RecordImage[];
