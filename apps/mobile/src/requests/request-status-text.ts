@@ -109,7 +109,7 @@ export function statusBoxText({
       if (isOwner) {
         return {
           title: `${names ?? 'Sorumlu ekip'} talebinle ilgileniyor.`,
-          detail: "Eklemek istediğin bir şey varsa Sohbet'e yaz.",
+          detail: null,
         };
       }
       return { title: `${names ?? 'Sorumlu ekip'} bu talepte çalışıyor.`, detail: null };
