@@ -1,31 +1,33 @@
-// Uygulamanın yazı tipi: Plus Jakarta Sans (Son ekranlar tasarımı). Kökte (_layout.tsx) expo-font ile yüklenir.
+// Uygulamanın yazı tipi: Nunito (Tasarım sistemi v1, §1'den yalnız yazı tipi alındı; renk ve bileşenler şimdiki
+// tasarımda kalır). Kökte (_layout.tsx) expo-font ile yüklenir. Yalnız üç kalınlık: 400 · 700 · 900.
+// El yazısı (Caveat) eklenmedi: kullanan ekran yok; gerekirse o zaman eklenir.
+//
+// Paketin kökünden değil, her dosyanın kendi yolundan içe aktarılır: kök dosya (index.js) ailenin bütün
+// kalınlıklarını (Nunito'da 16 dosya) uygulamaya katar. Böyle yalnız kullanılan 3 dosya paketlenir.
 //
 // React Native'de özel yazı tipinin her kalınlığı ayrı bir aile adıyla yüklenir; fontWeight tek başına kalın
-// dosyayı seçmez (Android'de sahte kalınlık çizer). Bu yüzden kalınlık fontWeight ile değil, aile adıyla verilir:
-//
-//   title: { fontFamily: FONT.bold, fontSize: 17 }      // fontWeight: '700' yerine
-//   body:  { fontFamily: FONT.regular, fontSize: 15 }
-//
-// Tasarımda kullanılan kalınlıklar: 400, 500, 600, 700.
-import {
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-} from '@expo-google-fonts/plus-jakarta-sans';
+// dosyayı seçmez (Android'de sahte kalınlık çizer). Bu yüzden kalınlık aile adıyla verilir; ekranlar ya FONT'u
+// ya da AppText'in fontWeight çevirisini kullanır (ui/AppText.tsx). Hazır kademeler: theme/typography.ts.
+import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
+import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
+import { Nunito_900Black } from '@expo-google-fonts/nunito/900Black';
 
 /** useFonts'a verilen dosyalar; anahtarlar aile adı olarak kaydedilir. */
 export const FONT_FILES = {
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
+  Nunito_400Regular,
+  Nunito_700Bold,
+  Nunito_900Black,
 };
 
-/** Stillerde fontFamily olarak kullanılacak adlar. */
+/**
+ * Stillerde fontFamily olarak kullanılacak adlar.
+ * Sistemde 500 ve 600 yok: eski `medium` 400'e, `semibold` 700'e düşer. Böylece mevcut ekranlar bozulmadan
+ * üç kalınlığa iner; yeni kodda regular, bold ve black kullanılır.
+ */
 export const FONT = {
-  regular: 'PlusJakartaSans_400Regular',
-  medium: 'PlusJakartaSans_500Medium',
-  semibold: 'PlusJakartaSans_600SemiBold',
-  bold: 'PlusJakartaSans_700Bold',
+  regular: 'Nunito_400Regular',
+  medium: 'Nunito_400Regular',
+  semibold: 'Nunito_700Bold',
+  bold: 'Nunito_700Bold',
+  black: 'Nunito_900Black',
 } as const satisfies Record<string, keyof typeof FONT_FILES>;

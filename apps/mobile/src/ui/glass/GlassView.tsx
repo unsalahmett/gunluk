@@ -3,10 +3,11 @@
 // Bulanıklık expo-blur'dur; degrade, kenar çizgisi ve iç parlama kuralın CSS değerlerinin karşılığıdır.
 // Android'de bulanıklık için GlassProvider + GlassTarget gerekir (bkz. GlassTarget.tsx); yoksa yarı saydam degrade kalır.
 import { BlurView } from 'expo-blur';
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { RENK } from '../../giris/tema';
 import { useBlurTarget } from './GlassTarget';
 
 export type GlassVariant = 'clear' | 'orange' | 'flat';
@@ -29,7 +30,7 @@ type Look = {
 };
 
 // Kuraldaki değerler: berrak cam linear-gradient(140deg, .72 → .28 beyaz), kenar rgba(255,255,255,.8);
-// turuncu cam rgba(255,184,96,.97) → rgba(240,124,26,.9), kenar rgba(255,228,190,.9).
+// Vurgu (Tasarım sistemi v1): gradyan düğme yok, düz accent; kenar ve parlama yok, gölge s2.
 const LOOKS: Record<GlassVariant, Look> = {
   clear: {
     from: 'rgba(255,255,255,0.72)',
@@ -48,18 +49,21 @@ const LOOKS: Record<GlassVariant, Look> = {
     shadow: { shadowColor: '#1E2228', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } },
   },
   orange: {
-    from: 'rgba(255,184,96,0.97)',
-    to: 'rgba(240,124,26,0.9)',
-    border: 'rgba(255,228,190,0.9)',
-    intensity: 30,
-    highlight: 'rgba(255,255,255,0.9)',
-    shadow: { shadowColor: '#F07C1A', shadowOpacity: 0.38, shadowRadius: 13, shadowOffset: { width: 0, height: 10 } },
+    from: RENK.accent,
+    to: RENK.accent,
+    border: RENK.accent,
+    intensity: 0,
+    highlight: 'transparent',
+    shadow: { shadowColor: '#3C2814', shadowOpacity: 0.1, shadowRadius: 6, shadowOffset: { width: 0, height: 4 } },
   },
 };
 
 export default function GlassView({ variant = 'clear', radius = 22, style, children }: GlassViewProps) {
   const look = LOOKS[variant];
   const gradientId = useId();
+  // Svg ilk çizimdeki boyunda kalıyor: içerik sonradan yüklenip kutu uzayınca degrade üstte kesiliyor, altında sert
+  // bir çizgi çıkıyordu. Kutunun ölçüsü tutulur; değişince Svg o boyla yeniden çizilir.
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const blurTarget = useBlurTarget();
   // Android: hedef varsa gerçek bulanıklık, yoksa yarı saydam (blurMethod 'none'). iOS'ta ek ayar yok.
   const androidBlur =
@@ -71,9 +75,21 @@ export default function GlassView({ variant = 'clear', radius = 22, style, child
 
   return (
     <View style={[{ borderRadius: radius }, look.shadow, style]}>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}>
+      <View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}
+        onLayout={(event) => {
+          const { width, height } = event.nativeEvent.layout;
+          if (width !== size.width || height !== size.height) setSize({ width, height });
+        }}
+      >
         <BlurView intensity={look.intensity} tint="light" style={StyleSheet.absoluteFill} {...androidBlur} />
-        <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+        <Svg
+          key={`${size.width}x${size.height}`}
+          width={size.width || '100%'}
+          height={size.height || '100%'}
+          style={StyleSheet.absoluteFill}
+        >
           <Defs>
             <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
               <Stop offset="0" stopColor={look.from} />

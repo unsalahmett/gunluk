@@ -15,9 +15,11 @@ type GlassSearchBarProps = {
   onChangeText: (text: string) => void;
   placeholder: string;
   testID?: string;
+  /** Çubuk ekrana gelir gelmez yazma alanına odaklanır (ör. arama düğmesine basınca açılan çubuk). */
+  autoFocus?: boolean;
 };
 
-export default function GlassSearchBar({ value, onChangeText, placeholder, testID }: GlassSearchBarProps) {
+export default function GlassSearchBar({ value, onChangeText, placeholder, testID, autoFocus }: GlassSearchBarProps) {
   const reduced = useReducedMotion();
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
@@ -69,6 +71,7 @@ export default function GlassSearchBar({ value, onChangeText, placeholder, testI
           placeholder={placeholder}
           placeholderTextColor={RENK.ikincil}
           onFocus={() => setFocused(true)}
+          autoFocus={autoFocus}
           onBlur={() => setFocused(false)}
           returnKeyType="search"
           autoCorrect={false}

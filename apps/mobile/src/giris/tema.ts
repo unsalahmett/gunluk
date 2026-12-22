@@ -1,35 +1,84 @@
-// Giriş ekranı tasarımındaki renkler (Divizyon markası, açık tema).
-// Uygulama genelinde ortak bir tema dosyası kurulunca buraya taşınır.
+// Uygulamanın renkleri (Tasarım sistemi v1, §2: defter kavramı, açık tema).
+//
+// İki kısım var:
+//  1. Sistemin adlarıyla yeni tokenlar (paper, card, ink…). Yeni kod bunları kullanır.
+//  2. Eski adlar (zemin, metin, vurgu…). Ekranlar bu adlarla yazılı olduğu için korunur, değerleri sistemin
+//     karşılığına çevrildi. Ekran task'larında eski adlar sırayla yeni adlara geçer.
+//
+// Kurallar: accent günün tek ana eylemidir. Gradyan yalnız fotoğraf yer tutucularında kullanılır; arka plan yıkaması
+// ve gradyan düğme yoktur.
+
+const SYSTEM = {
+  /** Zemin (noktalı kâğıt). */
+  paper: '#F6EEDF',
+  /** Kart. */
+  card: '#FFFDF8',
+  /** Çizgi, kenar. */
+  rule: '#E5D8C3',
+  /** Ana metin, koyu düğme. */
+  ink: '#221F1C',
+  /** İkincil metin. */
+  soft: '#6B6259',
+  /** Üçüncül metin, pasif simge. */
+  faint: '#8C8173',
+  /** Günün tek ana eylemi. */
+  accent: '#FFB347',
+  /** Vurgu metni (accent üstünde ya da bağlantı). */
+  aink: '#A85600',
+  /** Mühür, yol. */
+  navy: '#2E2A6B',
+  /** Bant. */
+  tape: '#F3DC93',
+  /** Canlı, okunmamış. */
+  live: '#E0453A',
+  /** Başarı. */
+  ok: '#1F8455',
+  /** Hata, iptal. */
+  err: '#C8442F',
+  /** Pasif düğme. */
+  disabled: '#E6DCCB',
+} as const;
+
+/** Kayıt türü renkleri: [ana renk, açık zemin]. */
+export const TUR_RENK = {
+  interaction: { ana: '#7C5CE0', acik: '#ECE5FF' },
+  experience: { ana: '#1F8455', acik: '#DDF2E5' },
+  work_done: { ana: '#2F6FD0', acik: '#E0EBFB' },
+} as const;
+
+/** Squad renkleri. */
+export const SQUAD_RENK = {
+  gunluk: '#F28A1E',
+  degerlendirme360: '#7C5CE0',
+  marketplace: '#23935F',
+  programIzleme: '#2F6FD0',
+} as const;
+
 export const RENK = {
-  zemin: '#FEFEFE',
-  yuzey: '#FFFFFF',
-  metin: '#212121',
-  ikincil: '#60697B',
-  kenar: '#C9CDD6',
-  // Tasarım sistemi `--color-border-strong`: alan ve ikon butonu gibi etkileşimli sınırlar (3,1:1, WCAG 1.4.11).
-  // `kenar` (1,3:1) yalnızca dekoratif ayırıcıda kullanılır.
-  borderStrong: '#8C93A1',
-  // Tasarım sistemi `--color-bg-muted`: segmentin arkası, iskelet kart, görsel zemini.
-  bgMuted: '#EDEFF4',
-  vurgu: '#FAB758',
-  baglanti: '#8A5300',
-  hata: '#A3323B',
-  hataZemin: '#FCE6E7',
-  yumusak: '#FFF1DC',
-  // Yeni arayüz (docs/tasarim/design-rules.md §2): turuncu cam ve arka plan ışıkları.
-  /** Turuncu cam degradesinin açık ucu. */
-  turuncuAcik: '#FFB860',
-  /** Turuncu cam degradesinin koyu ucu, sayaç rozeti, sekme çizgisi. */
-  turuncuKoyu: '#F07C1A',
-  /** Turuncu düğmenin içindeki yazı ve ikon (kontrast ≥ 4,5:1). */
-  turuncuUstu: '#1F1300',
-  /** Günlük sekmesi seçili değilken yazı ve ikon. */
-  gunlukVurgu: '#C25E0A',
-  /** Seçili olmayan alt bar sekmeleri. */
-  pasifIkon: '#4A5262',
-  /** Ayraçlar. */
-  cizgi: '#E3E6ED',
-  /** Camın kırılması görünsün diye ekran arkasındaki yumuşak ışıklar. */
-  isikSag: '#FFE2BD',
-  isikSol: '#E6E9FF',
+  ...SYSTEM,
+  // Eski adlar → sistem karşılıkları.
+  zemin: SYSTEM.paper,
+  yuzey: SYSTEM.card,
+  metin: SYSTEM.ink,
+  ikincil: SYSTEM.soft,
+  kenar: SYSTEM.rule,
+  // Etkileşimli sınırlar (alan, ikon düğmesi) için 3:1 kontrast gerekir (WCAG 1.4.11): faint, card üstünde ~3,7:1.
+  borderStrong: SYSTEM.faint,
+  bgMuted: SYSTEM.disabled,
+  vurgu: SYSTEM.accent,
+  baglanti: SYSTEM.aink,
+  hata: SYSTEM.err,
+  hataZemin: '#F8E1DC',
+  /** Accent'in açık tonu (yumuşak rozet, seçili satır zemini). */
+  yumusak: '#FFEFD6',
+  turuncuAcik: SYSTEM.accent,
+  turuncuKoyu: SYSTEM.accent,
+  /** Accent düğmenin içindeki yazı ve ikon (ink, accent üstünde ~10:1). */
+  turuncuUstu: SYSTEM.ink,
+  gunlukVurgu: SYSTEM.aink,
+  pasifIkon: SYSTEM.soft,
+  cizgi: SYSTEM.rule,
+  // Eski arka plan ışıkları; zemin artık düz kâğıt, ışık yok.
+  isikSag: SYSTEM.paper,
+  isikSol: SYSTEM.paper,
 } as const;

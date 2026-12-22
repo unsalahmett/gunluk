@@ -1,12 +1,15 @@
 import { useId, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
 
 import { RENK } from '../giris/tema';
 
+/** Noktalar arası uzaklık (pt). */
+const DOT_GAP = 18;
+
 /**
- * Ekran zemini (#FEFEFE) ve camın kırılması görünsün diye iki yumuşak ışık: sağ üstte #FFE2BD, sol altta #E6E9FF
- * (docs/tasarim/design-rules.md §2). İçerik ışıkların üstünde çizilir.
+ * Ekran zemini: noktalı kâğıt (Tasarım sistemi v1, §2 `paper`). Gradyan ya da ışık yok; noktalar rule renginde,
+ * içeriğin okunmasını bozmayacak kadar soluk. İçerik noktaların üstünde çizilir.
  */
 export default function ScreenBackground({ children }: { children?: ReactNode }) {
   const id = useId();
@@ -14,17 +17,11 @@ export default function ScreenBackground({ children }: { children?: ReactNode })
     <View style={styles.root}>
       <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
         <Defs>
-          <RadialGradient id={`${id}-sag`} cx="1" cy="0" r="0.75">
-            <Stop offset="0" stopColor={RENK.isikSag} stopOpacity="1" />
-            <Stop offset="1" stopColor={RENK.isikSag} stopOpacity="0" />
-          </RadialGradient>
-          <RadialGradient id={`${id}-sol`} cx="0" cy="1" r="0.75">
-            <Stop offset="0" stopColor={RENK.isikSol} stopOpacity="1" />
-            <Stop offset="1" stopColor={RENK.isikSol} stopOpacity="0" />
-          </RadialGradient>
+          <Pattern id={`${id}-dots`} width={DOT_GAP} height={DOT_GAP} patternUnits="userSpaceOnUse">
+            <Circle cx={DOT_GAP / 2} cy={DOT_GAP / 2} r={1.1} fill={RENK.rule} />
+          </Pattern>
         </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${id}-sag)`} />
-        <Rect width="100%" height="100%" fill={`url(#${id}-sol)`} />
+        <Rect width="100%" height="100%" fill={`url(#${id}-dots)`} />
       </Svg>
       {children}
     </View>
@@ -32,5 +29,5 @@ export default function ScreenBackground({ children }: { children?: ReactNode })
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: RENK.zemin },
+  root: { flex: 1, backgroundColor: RENK.paper },
 });

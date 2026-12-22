@@ -1,5 +1,5 @@
-// Uygulamanın metin bileşenleri: react-native'in Text ve TextInput'u gibi çalışır, ek olarak yazı tipini (Plus Jakarta
-// Sans) kalınlığa göre seçer. Özel yazı tipinde fontWeight tek başına doğru dosyayı seçmez (theme/fonts.ts); bu yüzden
+// Uygulamanın metin bileşenleri: react-native'in Text ve TextInput'u gibi çalışır, ek olarak yazı tipini (Nunito)
+// kalınlığa göre seçer. Özel yazı tipinde fontWeight tek başına doğru dosyayı seçmez (theme/fonts.ts); bu yüzden
 // stildeki fontWeight burada aile adına çevrilir. Böylece ekranlar `fontWeight: '700'` yazmaya devam eder ve
 // yazı tipi her yerde aynı olur. Stilde fontFamily açıkça verilmişse ona dokunulmaz.
 import { createContext, useContext, type ComponentProps } from 'react';
@@ -12,15 +12,14 @@ const InsideText = createContext(false);
 
 function familyFor(weight: unknown): string {
   switch (String(weight)) {
-    case '700':
+    // Tasarım sisteminde yalnız 400 · 700 · 900 var; aradaki değerler en yakın kalınlığa düşer.
     case '800':
     case '900':
+      return FONT.black;
+    case '600':
+    case '700':
     case 'bold':
       return FONT.bold;
-    case '600':
-      return FONT.semibold;
-    case '500':
-      return FONT.medium;
     default:
       return FONT.regular;
   }
