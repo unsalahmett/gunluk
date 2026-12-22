@@ -101,6 +101,8 @@ export type RecordDetail = RecordSummary & {
   title: string | null;
   /** Biçimli bloklar (gunluk.entries.blocks, jsonb); yok ya da eski kayıtta null. Çözme: block-editor/blocks-json.ts. */
   blocks: unknown;
+  /** Kaydın kazanımı (R · T-09); yoksa null. */
+  gain: string | null;
 };
 
 /** İmleç tabanlı sayfalamanın bir sayfası. `nextCursor` null ise başka sayfa yoktur. */

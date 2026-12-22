@@ -65,7 +65,7 @@ export async function fetchRecord(id: string): Promise<RecordDetail | null> {
     .select(`${RECORD_COLUMNS}, user_id`)
     .eq('id', id)
     .maybeSingle()
-    .overrideTypes<(RecordRow & { user_id: string; title?: string | null; blocks?: unknown }) | null, { merge: false }>();
+    .overrideTypes<(RecordRow & { user_id: string; title?: string | null; blocks?: unknown; gain?: string | null }) | null, { merge: false }>();
 
   if (error) {
     throw error;
@@ -86,6 +86,7 @@ export async function fetchRecord(id: string): Promise<RecordDetail | null> {
     // 10 · GNL-1.1-T2: başlık ve bloklar; sütunlar migration dev'e inmeden yoktur, o zaman null (düz metinle açılır).
     title: data.title ?? null,
     blocks: data.blocks ?? null,
+    gain: data.gain ?? null,
     imagesComplete: complete,
     programDay: context.programDay,
     sprintName: context.sprintName,

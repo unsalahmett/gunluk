@@ -17,6 +17,8 @@ export type NewEntry = {
   /** Başlık (isteğe bağlı, en çok 120) ve biçimli bloklar (10 · GNL-1.1-T2). body bloklardan üretilir. */
   title?: string | null;
   blocks?: readonly StoredBlock[] | null;
+  /** Kazanım (isteğe bağlı, en çok 280). Güncellemede verilmezse kayıttaki kazanım silinir. */
+  gain?: string | null;
   /** Yüklenmiş görsellerin Storage yolları, eklenme sırasıyla. Görselsiz kayıtta boş. */
   imagePaths: readonly string[];
 };
@@ -34,6 +36,7 @@ async function callCreateEntry(entry: NewEntry) {
     p_image_paths: [...entry.imagePaths],
     p_title: entry.title ?? null,
     p_blocks: entry.blocks ? [...entry.blocks] : null,
+    p_gain: entry.gain ?? null,
   });
 }
 

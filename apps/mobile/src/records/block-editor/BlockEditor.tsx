@@ -41,6 +41,7 @@ import { BODY_MAX_LENGTH, formatCount, hasContent, isNearLimit, type SaveFailure
 import { kindGroupOf, PICKABLE_KINDS, type PickableKind, type RecordKind } from '../record-types';
 import EditorImage from './EditorImage';
 import FormatToolbar from './FormatToolbar';
+import GainField from './GainField';
 import { bodyOfBlocks, fromStoredBlocks, toStoredBlocks, type EditorBlock, type StoredBlock } from './blocks-json';
 import type { ImageFilter } from './image-filters';
 import { runStyle } from './run-style';
@@ -110,6 +111,8 @@ export type EditorEntry = {
   id: string;
   kind: RecordKind;
   title: string;
+  /** Kazanım; boşsa kayda yazılmaz. */
+  gain: string;
   body: string;
   blocks: StoredBlock[];
   imagePaths: string[];
@@ -120,6 +123,7 @@ export type BlockEditorEdit = {
   id: string;
   kind: RecordKind;
   title: string | null;
+  gain: string | null;
   body: string;
   /** Kaydın saklanan blokları (gunluk.entries.blocks); yoksa ya da okunamıyorsa düz metin ve görsellerle açılır. */
   blocks: unknown;
@@ -150,6 +154,7 @@ export default function BlockEditor({ edit, onCreate, onCreated }: Props = {}) {
   const insets = useSafeAreaInsets();
   const [now] = useState(() => whenLabel(edit ? new Date(edit.createdAt) : new Date()));
   const [title, setTitle] = useState(edit?.title ?? '');
+  const [gain, setGain] = useState(edit?.gain ?? '');
   // Görseller kaydın klasörüne yüklenir (yeni kayıtta form açılınca üretilen kimlikle); düzenlemede kayda bağlı olanlar yüklenmiş başlar.
   const [entryId] = useState(() => edit?.id ?? uuid.v4());
   const uploads = useEntryImageUploads(entryId, edit?.images);
@@ -407,7 +412,7 @@ export default function BlockEditor({ edit, onCreate, onCreated }: Props = {}) {
     uploads.markLinked(newPaths);
     // Grup değişmediyse kaydın veritabanındaki eski değeri korunur (memory → interaction'a sessizce dönmesin).
     const savedKind = edit && kindGroupOf(edit.kind) === kind ? edit.kind : kind;
-    const entry: EditorEntry = { id: entryId, kind: savedKind, title: title.trim(), body, blocks: toStoredBlocks(savedBlocks), imagePaths };
+    const entry: EditorEntry = { id: entryId, kind: savedKind, title: title.trim(), gain: gain.trim(), body, blocks: toStoredBlocks(savedBlocks), imagePaths };
     const save = edit ? edit.onSave : onCreate;
     const result = save ? await save(entry) : ({ ok: false, failure: 'rejected' } as const);
     if (!result.ok) uploads.unmarkLinked(newPaths);
@@ -649,6 +654,10 @@ export default function BlockEditor({ edit, onCreate, onCreated }: Props = {}) {
             {imageCount}/{maxImages}
           </Text>
         </Pressable>
+        {/* Kazanım (R · T-09): yeni kayıtta ve düzenlemede; Deneyim ve öğrenme türünde açık ve vurgulu. */}
+        {kind !== null ? (
+          <GainField value={gain} onChange={setGain} emphasized={kindGroupOf(kind) === 'experience'} onFocus={() => setFocusedId(null)} />
+        ) : null}
         {uploads.notice ? <Text style={styles.notice}>{uploads.notice}</Text> : null}
         {/* Yazarken sınır aşılamaz; aşım yalnız blok bölünüp araya boş satır girince olabilir, o zaman Kaydet kapanır. */}
         {overLimit ? (

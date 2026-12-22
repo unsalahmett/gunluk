@@ -19,6 +19,8 @@ export type EntryUpdate = {
   /** Başlık ve biçimli bloklar (10 · GNL-1.1-T2); null gönderilirse başlık ve bloklar temizlenir. */
   title?: string | null;
   blocks?: readonly StoredBlock[] | null;
+  /** Kazanım (isteğe bağlı, en çok 280). Güncellemede verilmezse kayıttaki kazanım silinir. */
+  gain?: string | null;
   /** Kaydın son hâlindeki görsel yolları, gösterilecek sırayla: kalan eski görseller ve yeni yüklenenler. */
   imagePaths: readonly string[];
 };
@@ -32,6 +34,7 @@ export async function updateEntry(entry: EntryUpdate): Promise<SaveResult> {
       p_image_paths: [...entry.imagePaths],
       p_title: entry.title ?? null,
       p_blocks: entry.blocks ? [...entry.blocks] : null,
+      p_gain: entry.gain ?? null,
     });
     if (error) {
       // Hata yutulmaz, kaydedilir; kullanıcıya iç ayrıntı (SQL, kod) gösterilmez.

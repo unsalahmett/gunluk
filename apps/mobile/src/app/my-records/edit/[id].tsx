@@ -139,6 +139,7 @@ export default function EditRecordScreen() {
           id: record.id,
           kind: record.kind,
           title: record.title,
+          gain: record.gain,
           body: record.body,
           blocks: record.blocks,
           // Bütün görseller imzalı gelir (imagesComplete yukarıda denetlendi).
