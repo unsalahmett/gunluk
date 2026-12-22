@@ -34,6 +34,24 @@ export function kindGroupOf(kind: RecordKind): PickableKind {
   return KIND_GROUP[kind];
 }
 
+/**
+ * Veritabanından gelen tür başına sayıları ekrandaki üç gruba toplar: Anı Etkileşim'e, Öğrenme Deneyim'e eklenir
+ * (kazanım özeti). Tanınmayan türler ayrıca döner, sayıya katılmaz; çağıran kaydeder.
+ */
+export function countByGroup(counts: ReadonlyMap<string, number>): { groups: Map<PickableKind, number>; unknown: string[] } {
+  const groups = new Map<PickableKind, number>();
+  const unknown: string[] = [];
+  for (const [kind, count] of counts) {
+    if (!(RECORD_KINDS as readonly string[]).includes(kind)) {
+      unknown.push(kind);
+      continue;
+    }
+    const group = KIND_GROUP[kind as RecordKind];
+    groups.set(group, (groups.get(group) ?? 0) + count);
+  }
+  return { groups, unknown };
+}
+
 /** Bir grubun veritabanındaki bütün değerleri (süzgeç ve sayım için). */
 export function kindsInGroup(group: PickableKind): RecordKind[] {
   return RECORD_KINDS.filter((kind) => KIND_GROUP[kind] === group);

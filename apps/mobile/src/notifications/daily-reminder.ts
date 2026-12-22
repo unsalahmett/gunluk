@@ -1,4 +1,6 @@
-// 04 · GNL-7.1-T1: Program günlerinde saat 18:00 (İstanbul) yerel kayıt hatırlatması kurar ve iptal eder.
+// 04 · GNL-7.1-T1, 08 · GNL-7.6-T1: Program günlerinde kişinin seçtiği saatte (varsayılan 18:00, İstanbul) yerel
+// kayıt hatırlatması kurar ve iptal eder.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 
 import { fetchEntryCalendar } from '../gunluk/entry-calendar-query';
@@ -7,19 +9,30 @@ import { supabase } from '../lib/supabase';
 import { todayInIstanbul } from '../records/record-date';
 import { ensureNotificationChannel, PUSH_SUPPORTED, readPermission } from './push-registration';
 import {
+  DEFAULT_REMINDER_HOUR,
   entryRemindersEnabled,
+  firedTodayReminder,
+  isMissingColumnError,
+  nextPlannedReminders,
+  parsePlannedReminders,
   planReminderDays,
   preferenceAction,
   REMINDER_HORIZON_DAYS,
   REMINDER_ID_PREFIX,
   reminderId,
   reminderTime,
+  reminderHourOf,
+  todayReminderAt,
 } from './reminder-plan';
+import type { PlannedReminders, ReminderHour } from './reminder-plan';
 
 const TITLE = 'Divizyon Günlüğü';
 const BODY = 'Bugün henüz kayıt bırakmadın. Ne yaşadın, sana ne kattı merak ediyorum?';
 const ANDROID_CHANNEL_ID = 'default';
 const ISTANBUL_OFFSET_MS = 3 * 60 * 60 * 1000;
+// Kurulan hatırlatmaların günü ve zamanı (PlannedReminders); saat değişince aynı gün ikinci hatırlatma gitmesin diye
+// tutulur. Anahtar adı eski sürümle aynı kaldı; eski biçimdeki kayıt da okunur.
+const PLANNED_KEY = 'daily-reminder-today';
 
 // Kurma ve iptal işleri sırayla çalışır (biri bitmeden diğeri başlamaz): kayıt sonrası iptal ya da çıkış,
 // yarıda kalan bir kurmanın üstüne binip bildirimi geri bırakamaz.
@@ -57,16 +70,36 @@ async function fetchIsActive(userId: string): Promise<boolean> {
   return data?.is_active !== false;
 }
 
-// GNL-7.5-T1: kişi kayıt hatırlatmasını kapattıysa hatırlatma kurulmaz, kuruluysa silinir. Tercih hesaba bağlıdır
-// (gunluk.notification_preferences); satır yoksa açık sayılır.
-async function fetchEntryRemindersEnabled(userId: string): Promise<boolean> {
-  const { data, error } = await supabase
-    .schema('gunluk')
-    .from('notification_preferences')
-    .select('entry_reminders')
+// GNL-7.5-T1, GNL-7.6-T1: kayıt hatırlatması açık mı ve hangi saatte. Tercih hesaba bağlıdır
+// (gunluk.notification_preferences); satır yoksa açık ve saat 18 sayılır.
+async function fetchReminderPreferences(userId: string): Promise<{ enabled: boolean; hour: ReminderHour }> {
+  const preferences = supabase.schema('gunluk').from('notification_preferences');
+  const withHour = await preferences
+    .select('entry_reminders, reminder_hour')
     .eq('user_id', userId)
     .maybeSingle();
-  return entryRemindersEnabled(data, error);
+  if (isMissingColumnError(withHour.error)) {
+    const { data, error } = await preferences.select('entry_reminders').eq('user_id', userId).maybeSingle();
+    return { enabled: entryRemindersEnabled(data, error), hour: DEFAULT_REMINDER_HOUR };
+  }
+  return { enabled: entryRemindersEnabled(withHour.data, withHour.error), hour: reminderHourOf(withHour.data) };
+}
+
+// Okunamazsa null: kurulum kayıt yokmuş gibi sürer, kaydı yalnız silen işler ise üstüne yazmaz.
+async function readPlannedReminders(): Promise<PlannedReminders | null> {
+  try {
+    return parsePlannedReminders(await AsyncStorage.getItem(PLANNED_KEY));
+  } catch {
+    return null;
+  }
+}
+
+// Hatırlatmalar silinince kayıtta yalnız bugün gitmiş olan kalır (bkz. firedTodayReminder).
+async function keepFiredTodayOnly(): Promise<void> {
+  const planned = await readPlannedReminders();
+  if (planned === null) return;
+  const now = new Date();
+  await AsyncStorage.setItem(PLANNED_KEY, JSON.stringify(firedTodayReminder(planned, todayInIstanbul(now), now)));
 }
 
 async function clearScheduledDailyReminders(): Promise<void> {
@@ -84,10 +117,20 @@ async function doSync(userId: string): Promise<void> {
       // İzin yokken hatırlatma kurulmaz; önceden kurulmuş olanlar da kalmaz, yoksa izin sonradan açılınca (kişi
       // hatırlatmayı bu arada kapatmış olsa bile) eşitleme çalışana kadar çalabilir.
       await clearScheduledDailyReminders();
+      await keepFiredTodayOnly();
       return;
     }
-    if (!(await fetchIsActive(userId)) || !(await fetchEntryRemindersEnabled(userId))) {
+    if (!(await fetchIsActive(userId))) {
       await clearScheduledDailyReminders();
+      // Gitmiş hatırlatma kalır: hesap aynı gün yeniden açılıp saat değişirse ikincisi kurulmaz.
+      await keepFiredTodayOnly();
+      return;
+    }
+    const { enabled, hour } = await fetchReminderPreferences(userId);
+    // Kapatılınca bugün gitmiş hatırlatmanın kaydı kalır: yeniden açılınca aynı gün ikincisi kurulmaz.
+    if (!enabled) {
+      await clearScheduledDailyReminders();
+      await keepFiredTodayOnly();
       return;
     }
 
@@ -99,7 +142,12 @@ async function doSync(userId: string): Promise<void> {
       fetchEntryCalendar({ year, month }),
     ]);
     const hasEntryToday = entrySavedOn === today || calendar.days.get(today)?.status === 'entry';
-    const days = planReminderDays({ programDays, today, now, hasEntryToday });
+    const planned = (await readPlannedReminders()) ?? {};
+    const previousTodayAt = planned[today] ?? null;
+    const days = planReminderDays({ programDays, today, now, hasEntryToday, hour, previousTodayAt });
+    const todayAt = todayReminderAt({ today, now, hour, previousTodayAt });
+    const timeOf = (targetDay: string): number =>
+      targetDay === today && todayAt !== null ? todayAt : reminderTime(targetDay, hour).getTime();
 
     await ensureNotificationChannel();
     await clearScheduledDailyReminders();
@@ -109,11 +157,13 @@ async function doSync(userId: string): Promise<void> {
         content: { title: TITLE, body: BODY },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: reminderTime(targetDay),
+          date: new Date(timeOf(targetDay)),
           channelId: ANDROID_CHANNEL_ID,
         },
       });
     }
+    const scheduled = Object.fromEntries(days.map((targetDay) => [targetDay, timeOf(targetDay)]));
+    await AsyncStorage.setItem(PLANNED_KEY, JSON.stringify(nextPlannedReminders({ planned, today, now, scheduled })));
   } catch (error: unknown) {
     console.error('Günlük hatırlatma kurulamadı', error);
   }
@@ -149,9 +199,13 @@ export function applyEntryReminderPreference(userId: string): Promise<void> {
   return enqueue(async () => {
     try {
       if (!(await readPermission()).granted) return;
-      const enabled = await fetchEntryRemindersEnabled(userId);
+      const { enabled } = await fetchReminderPreferences(userId);
       const action = preferenceAction(enabled, await hasScheduledDailyReminders());
-      if (action === 'clear') await clearScheduledDailyReminders();
+      if (action === 'clear') {
+        await clearScheduledDailyReminders();
+        // Zamanı gelmeden silinen hatırlatma gitmiş sayılmasın: aynı gün yeniden açılırsa kurulabilir.
+        await keepFiredTodayOnly();
+      }
       if (action === 'full') await doSync(userId);
     } catch (error: unknown) {
       console.error('Kayıt hatırlatması tercihi uygulanamadı', error);
@@ -167,19 +221,29 @@ export function cancelTodayReminder(): Promise<void> {
   return enqueue(async () => {
     try {
       await Notifications.cancelScheduledNotificationAsync(reminderId(today));
+      // Kayıt bırakıldı: bugünün hatırlatması gitmeden silindi, kayıtta da kalmaz.
+      const planned = await readPlannedReminders();
+      if (planned !== null) {
+        const { [today]: _cancelled, ...rest } = planned;
+        await AsyncStorage.setItem(PLANNED_KEY, JSON.stringify(rest));
+      }
     } catch (error: unknown) {
       console.error('Bugünkü günlük hatırlatma iptal edilemedi', error);
     }
   });
 }
 
-/** Kurulmuş tüm günlük hatırlatmaları iptal eder (çıkışta ve oturum kapanınca çağrılır). */
+/**
+ * Kurulmuş tüm günlük hatırlatmaları iptal eder (çıkışta ve oturum kapanınca çağrılır). Kayıt da silinir:
+ * aynı telefonda başka biri giriş yapabilir.
+ */
 export function cancelAllDailyReminders(): Promise<void> {
   if (!PUSH_SUPPORTED) return Promise.resolve();
   entrySavedOn = null;
   return enqueue(async () => {
     try {
       await clearScheduledDailyReminders();
+      await AsyncStorage.removeItem(PLANNED_KEY);
     } catch (error: unknown) {
       console.error('Günlük hatırlatmalar iptal edilemedi', error);
     }

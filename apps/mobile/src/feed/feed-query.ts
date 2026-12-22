@@ -10,7 +10,7 @@ import { supabase } from '../lib/supabase';
 import { EMPTY_REACTIONS, type ReactionState } from '../reactions/reaction-state';
 import { fetchReactions } from '../reactions/reactions-api';
 import { ENTRY_TAGS_SELECT, tagNames, type EntryTagsEmbed } from '../records/entry-tags';
-import { RECORD_KINDS, type RecordKind } from '../records/record-types';
+import { kindGroupOf, kindsInGroup, RECORD_KINDS, type RecordKind } from '../records/record-types';
 import { fetchFeedImages, NO_IMAGES, type FeedImages } from './feed-images';
 
 /** Oturumdaki kişinin sürmekte olan ekiplerinden biri (ortak.squads). */
@@ -159,7 +159,8 @@ export async function fetchFeed(
       : fromTable();
   // 34 · GNL-1.11-T1: tür süzgeci sunucuda; sayfalama ve sıralama süzgeçle birlikte aynen çalışır.
   if (kind !== null) {
-    query = query.eq('kind', kind);
+    // Seçilen tür grubunun bütün veritabanı değerleri: Etkileşim süzgeci eski Anı kayıtlarını, Deneyim eski Öğrenme kayıtlarını da getirir.
+    query = query.in('kind', kindsInGroup(kindGroupOf(kind)));
   }
   if (scope === 'mine') {
     query = query.eq('user_id', me);

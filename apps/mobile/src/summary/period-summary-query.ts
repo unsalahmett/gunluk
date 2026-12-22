@@ -8,7 +8,7 @@
 import { istanbulDateOf } from '../lib/istanbul-time';
 import { supabase } from '../lib/supabase';
 import { RECORD_COLUMNS, toSummary, type RecordRow } from '../records/my-records-query';
-import { RECORD_KINDS, type RecordKind, type RecordSummary } from '../records/record-types';
+import { countByGroup, kindGroupOf, PICKABLE_KINDS, type RecordKind, type RecordSummary } from '../records/record-types';
 import type { Period, Sprint } from './period-options';
 
 /** Bir dönemde en çok bu kadar kayıt listelenir; sayılar sınırsızdır (fonksiyonlardan gelir). */
@@ -21,7 +21,7 @@ export type PeriodSummary = {
   /** X / Y; okunamazsa null (kart sayaç satırı olmadan açılır, hata kaydedilir). */
   entryDays: number | null;
   programDays: number | null;
-  /** Kaydı olan türler, tanım sırasıyla (RECORD_KINDS). */
+  /** Kaydı olan tür grupları, tanım sırasıyla (PICKABLE_KINDS). */
   groups: KindGroup[];
 };
 
@@ -99,14 +99,14 @@ export async function fetchPeriodSummary(period: Period, today: string): Promise
   ]);
 
   const groups: KindGroup[] = [];
-  for (const kind of RECORD_KINDS) {
-    const count = kindCounts.get(kind) ?? 0;
+  // Üç grup: eski Anı Etkileşim'e, eski Öğrenme Deneyim'e sayılır ve listelenir.
+  const grouped = countByGroup(kindCounts);
+  for (const kind of PICKABLE_KINDS) {
+    const count = grouped.groups.get(kind) ?? 0;
     if (count === 0) continue;
-    groups.push({ kind, count, records: records.filter((record) => record.kind === kind) });
+    groups.push({ kind, count, records: records.filter((record) => kindGroupOf(record.kind) === kind) });
   }
-  for (const kind of kindCounts.keys()) {
-    if (!(RECORD_KINDS as readonly string[]).includes(kind)) console.error('Kazanım özeti: bilinmeyen kayıt türü', kind);
-  }
+  for (const kind of grouped.unknown) console.error('Kazanım özeti: bilinmeyen kayıt türü', kind);
 
   return {
     entryCount: [...kindCounts.values()].reduce((sum, count) => sum + count, 0),

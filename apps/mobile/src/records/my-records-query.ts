@@ -10,7 +10,7 @@
 
 import { supabase } from '../lib/supabase';
 import { ENTRY_TAGS_SELECT, tagNames, type EntryTagsEmbed } from './entry-tags';
-import { RECORD_KINDS, type RecordKind, type RecordPage, type RecordSummary } from './record-types';
+import { kindGroupOf, kindsInGroup, RECORD_KINDS, type RecordKind, type RecordPage, type RecordSummary } from './record-types';
 import { createCursor, cursorFilter } from './my-records-cursor';
 
 /** Bir sayfadaki kayıt sayısı (GNL-1.10 AC6). */
@@ -143,7 +143,8 @@ export async function fetchMyRecords({
 
   // Tür filtresi (GNL-1.11, AC2). Sıralama ve imleç aynı kalır; filtre yalnız hangi satırların sayılacağını daraltır.
   if (kind !== null) {
-    query = query.eq('kind', kind);
+    // Seçilen tür grubunun bütün veritabanı değerleri (eski Anı ve Öğrenme kayıtları dahil).
+    query = query.in('kind', kindsInGroup(kindGroupOf(kind)));
   }
 
   if (cursor !== null) {
