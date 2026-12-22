@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { istanbulDateOf, istanbulDayRangeUtc } from './istanbul-time.ts';
+import { isIstanbulNight, istanbulDateOf, istanbulDayRangeUtc } from './istanbul-time.ts';
 
 test('İstanbul günü UTC 21:00da başlar ve ertesi 21:00de biter', () => {
   assert.deepEqual(istanbulDayRangeUtc('2026-12-21'), {
@@ -26,4 +26,12 @@ test('ay ve yıl geçişinde aralık doğru', () => {
 
 test('okunamayan tarih hata verir', () => {
   assert.throws(() => istanbulDayRangeUtc('bugün'));
+});
+
+test('gece 19.00–06.00 arası (İstanbul)', () => {
+  assert.equal(isIstanbulNight('2026-12-22T15:59:00Z'), false); // 18.59
+  assert.equal(isIstanbulNight('2026-12-22T16:00:00Z'), true); // 19.00
+  assert.equal(isIstanbulNight('2026-12-22T21:30:00Z'), true); // 00.30
+  assert.equal(isIstanbulNight('2026-12-23T02:59:00Z'), true); // 05.59
+  assert.equal(isIstanbulNight('2026-12-23T03:00:00Z'), false); // 06.00
 });

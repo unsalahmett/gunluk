@@ -1,11 +1,12 @@
 // Onay penceresi (docs/tasarim/design-rules.md §7): alttan açılan cam pencere; başlık, tek cümle açıklama,
 // kırmızı (ya da `confirmTone="primary"` ile turuncu) onay düğmesi ve beyaz "Vazgeç". Perdeye dokunmak kapatır.
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet } from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet } from 'react-native';
 
 import { RENK } from '../../giris/tema';
 import { FONT } from '../../theme/fonts';
 import Text from '../AppText';
+import { useSheetRise } from './use-sheet-rise';
 import GlassView from './GlassView';
 
 type GlassSheetProps = {
@@ -37,10 +38,13 @@ export default function GlassSheet({
   busy = false,
   children,
 }: GlassSheetProps) {
+  const riseStyle = useSheetRise(visible);
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <Pressable style={styles.scrim} onPress={onCancel} accessibilityLabel="Kapat">
         {/* İçerideki dokunuşlar perdeye geçip pencereyi kapatmasın. */}
+        <Animated.View style={riseStyle}>
         <Pressable onPress={() => undefined} accessibilityViewIsModal style={styles.sheetWrap}>
           <GlassView variant="clear" radius={28} style={styles.sheet}>
             <Text style={styles.title} accessibilityRole="header">
@@ -70,6 +74,7 @@ export default function GlassSheet({
             ) : null}
           </GlassView>
         </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );

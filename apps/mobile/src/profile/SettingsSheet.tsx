@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import { useReducedMotion } from '../lib/use-reduced-motion';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
 import GlassView from '../ui/glass/GlassView';
@@ -22,13 +23,29 @@ type Props = {
  */
 export default function SettingsSheet({ visible, email, onClose, onSignOut }: Props) {
   const [confirming, setConfirming] = useState(false);
+  // Revize (Şükran, 22 Aralık): karartma panelle birlikte kayıyordu. Artık karartma yerinde solar (Modal fade),
+  // yalnız panel alttan kayar.
+  const reduced = useReducedMotion();
+  const [rise] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!visible) {
+      rise.setValue(1);
+      return;
+    }
+    if (reduced) {
+      rise.setValue(0);
+      return;
+    }
+    Animated.timing(rise, { toValue: 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [visible, reduced, rise]);
   const close = () => {
     setConfirming(false);
     onClose();
   };
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
       <Pressable style={styles.scrim} onPress={close} accessibilityLabel="Kapat">
+        <Animated.View style={{ transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [0, 420] }) }] }}>
         <Pressable onPress={() => undefined} accessibilityViewIsModal style={styles.wrap}>
           <GlassView variant="clear" radius={28} style={styles.sheet}>
             {confirming ? (
@@ -105,6 +122,7 @@ export default function SettingsSheet({ visible, email, onClose, onSignOut }: Pr
             )}
           </GlassView>
         </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );

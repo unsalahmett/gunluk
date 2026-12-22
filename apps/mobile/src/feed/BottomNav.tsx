@@ -6,6 +6,7 @@ import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
+import { isIstanbulNight } from '../lib/istanbul-time';
 import { useReducedMotion } from '../lib/use-reduced-motion';
 import { FONT } from '../theme/fonts';
 import { useBlurTarget } from '../ui/glass/GlassTarget';
@@ -41,6 +42,12 @@ const SCALE_OUTPUT = SCALE_INPUT.map((value) => (Number.isInteger(value) ? 1 : 1
 export default function BottomNav({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
+  // Revize (Şükran, 22 Aralık): "Bugün" sekmesi 19.00–06.00 (İstanbul) arasında ay gösterir; dakikada bir bakılır.
+  const [night, setNight] = useState(() => isIstanbulNight(new Date().toISOString()));
+  useEffect(() => {
+    const timer = setInterval(() => setNight(isIstanbulNight(new Date().toISOString())), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const activeName = state.routes[state.index]?.name;
   // Menüde olmayan bir rotadayken (Profil, Talepler) hiçbir sekme seçili görünmez.
   const matchIndex = ITEMS.findIndex((item) => item.routeName === activeName);
@@ -164,7 +171,7 @@ export default function BottomNav({ state, emitter, navigateToTab }: BottomTabBa
                   accessibilityState={{ selected: active }}
                   style={styles.item}
                 >
-                  <Icon name={item.icon} color={color} size={22} />
+                  <Icon name={item.icon === 'sun' && night ? 'moon' : item.icon} color={color} size={22} />
                   <Text style={[styles.label, { color }]} numberOfLines={1}>{item.label}</Text>
                 </Pressable>
               );

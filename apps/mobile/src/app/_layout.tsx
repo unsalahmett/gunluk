@@ -1,4 +1,5 @@
 import { useFonts } from 'expo-font';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -18,14 +19,17 @@ lockLightTheme();
 // Uygulamanın kökü. Oturum varsa uygulama ekranları, yoksa giriş ekranları açılır (Stack.Protected).
 // Yeni ekran ekleyen: oturum gerektiren route'u ilk Protected grubuna, girişten önce açılanı ikinciye yaz.
 export default function KokDuzen() {
+  // Hareket kütüphanesi (takvim yaprağı) kökte sarmalayıcı ister.
   return (
-    <OturumSaglayici>
-      <NotificationPromptProvider>
-        <Gezinti />
-        <ToastHost />
-      </NotificationPromptProvider>
-      <StatusBar style="dark" />
-    </OturumSaglayici>
+    <GestureHandlerRootView style={styles.kok}>
+      <OturumSaglayici>
+        <NotificationPromptProvider>
+          <Gezinti />
+          <ToastHost />
+        </NotificationPromptProvider>
+        <StatusBar style="dark" />
+      </OturumSaglayici>
+    </GestureHandlerRootView>
   );
 }
 
@@ -88,6 +92,7 @@ function Gezinti() {
 }
 
 const styles = StyleSheet.create({
+  kok: { flex: 1 },
   yukleniyor: {
     flex: 1,
     alignItems: 'center',
