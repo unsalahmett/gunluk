@@ -8,6 +8,7 @@ import Icon from '../ui/Icon';
 import {
   ACTION_LABELS,
   canReopen,
+  closedBadge,
   hintText,
   isValidReason,
   metaLine,
@@ -17,6 +18,7 @@ import {
   type RequestAction,
 } from './own-requests-model';
 import { requestTypeColors } from './request-badge-colors';
+import { autoCloseText, formatClosedOn } from './request-status-text';
 import { fetchResolutions, type Resolution } from './resolutions-query';
 
 type Props = {
@@ -42,6 +44,8 @@ export default function OwnRequestCard({ request, now, expanded, onToggle, onAct
   const colors = requestTypeColors(request.typeName);
   const progress = progressOf(request.status);
   const feedback = request.typeCode === 'feedback';
+  // 35 · GNL-2.R3: Yanıtlandı talepte "X gün içinde kendiliğinden kapanacak.", son gün turuncu.
+  const autoClose = request.status === 'answered' ? autoCloseText(request.statusChangedAt, now) : null;
 
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false); // gerekçe kutusu açık mı
@@ -94,7 +98,8 @@ export default function OwnRequestCard({ request, now, expanded, onToggle, onAct
       return;
     }
     if (next === 'withdraw') {
-      Alert.alert('Talebi geri çek', 'Talebin iptal edilir ve listeden kalkar.', [
+      // Onay metni 35 · GNL-2.R3'ten (eski "İptal et" penceresi).
+      Alert.alert('Talep iptal edilsin mi?', 'Sorumlular bu talebe artık bakmaz. Bu işlem geri alınamaz.', [
         { text: 'Vazgeç', style: 'cancel' },
         { text: 'Geri çek', style: 'destructive', onPress: () => void run('withdraw') },
       ]);
@@ -159,7 +164,7 @@ export default function OwnRequestCard({ request, now, expanded, onToggle, onAct
           </View>
           {request.status === 'closed' ? (
             <View style={styles.solved}>
-              <Text style={styles.solvedText}>Çözüldü</Text>
+              <Text style={styles.solvedText}>{closedBadge(request)}</Text>
             </View>
           ) : null}
         </Pressable>
@@ -191,7 +196,9 @@ export default function OwnRequestCard({ request, now, expanded, onToggle, onAct
               </View>
             ))}
 
-            <Text style={styles.hint}>{hintText(request, now)}</Text>
+            {request.status === 'answered' ? null : (
+              <Text style={styles.hint}>{hintText(request, now, formatClosedOn(request.closedAt, now))}</Text>
+            )}
 
             {asking ? (
               <View style={styles.ask}>
@@ -224,6 +231,9 @@ export default function OwnRequestCard({ request, now, expanded, onToggle, onAct
                   <SmallButton label="Evet, çözüldü" primary disabled={busy} onPress={() => void run('resolve')} />
                   <SmallButton label="Hayır" disabled={busy} onPress={() => setAsking(true)} />
                 </View>
+                {autoClose ? (
+                  <Text style={[styles.small, autoClose.lastDay && styles.lastDay]}>{autoClose.text}</Text>
+                ) : null}
               </View>
             ) : request.status === 'open' ? (
               <View style={styles.row}>
@@ -339,6 +349,7 @@ const styles = StyleSheet.create({
   barFill: { height: '100%', borderRadius: 2, backgroundColor: RENK.turuncuKoyu },
   body: { paddingHorizontal: 14, paddingBottom: 14, gap: 8 },
   small: { fontFamily: FONT.regular, fontSize: 12.5, color: RENK.ikincil },
+  lastDay: { color: RENK.turuncuKoyu, fontFamily: FONT.semibold },
   description: { fontFamily: FONT.regular, fontSize: 14.5, lineHeight: 21, color: RENK.metin },
   reply: { borderRadius: 14, padding: 10, backgroundColor: '#F6F1EA', gap: 2 },
   replyWho: { fontFamily: FONT.bold, fontSize: 13, color: RENK.metin },

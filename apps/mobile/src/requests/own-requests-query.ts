@@ -11,7 +11,8 @@ import { formatUserName, type UserNameRow } from './request-assignment-query';
 
 export const OWN_REQUESTS_LIMIT = 200;
 
-const COLUMNS = 'id, tracking_no, title, description, status, created_at, closed_at, type:request_types(name, code)';
+const COLUMNS =
+  'id, tracking_no, title, description, status, created_at, closed_at, status_changed_at, type:request_types(name, code)';
 
 type OwnRequestRow = {
   id: string;
@@ -21,6 +22,7 @@ type OwnRequestRow = {
   status: string;
   created_at: string;
   closed_at: string | null;
+  status_changed_at: string;
   type: { name: string; code: string } | null;
 };
 
@@ -51,6 +53,7 @@ export function toOwnRequests(rows: OwnRequestRow[], claims: ClaimRow[], users: 
     typeCode: row.type?.code ?? '',
     createdAt: row.created_at,
     closedAt: row.closed_at,
+    statusChangedAt: row.status_changed_at,
     claimedBy: claims.filter((claim) => claim.request_id === row.id).map((claim) => nameOf(claim.user_id)),
   }));
 }

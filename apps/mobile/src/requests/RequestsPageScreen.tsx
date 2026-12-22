@@ -39,11 +39,12 @@ const TABS = [
   { key: 'closed', label: 'Kapanan' },
 ] as const;
 
-const DONE_TOAST: Record<RequestAction, string> = {
-  withdraw: 'Talebin geri çekildi.',
-  resolve: 'Talep kapandı, Kapanan sayfasında duruyor.',
-  reopen: 'İlettik, ekip yeniden bakacak.',
-};
+/** İşlemden sonraki bildirim (35 · GNL-2.R3 metinleri). Yeniden açmada metin talebin önceki durumuna bağlı. */
+function doneToast(action: RequestAction, previousStatus: string): string {
+  if (action === 'withdraw') return 'Talebin geri çekildi.';
+  if (action === 'resolve') return 'Talebin kapandı.';
+  return previousStatus === 'answered' ? 'Talebin yeniden açıldı, sorumluya iletildi.' : 'Talebin yeniden açıldı.';
+}
 
 /**
  * 34 · GNL-2.R2 · Talep ve Geri Bildirimler (PO revizesi 20 Aralık, Eda'nın demosu 21 Aralık). Profil'deki karttan
@@ -112,7 +113,7 @@ export default function RequestsPageScreen() {
       if (action === 'withdraw') await cancelRequest(request.id);
       else if (action === 'resolve') await closeRequest(request.id);
       else await reopenRequest(request.id, reason ?? '');
-      showToast(DONE_TOAST[action]);
+      showToast(doneToast(action, request.status));
       if (action !== 'reopen' || request.status === 'closed') setExpandedId(null);
       if (action === 'reopen') goTab(0);
       loadList();

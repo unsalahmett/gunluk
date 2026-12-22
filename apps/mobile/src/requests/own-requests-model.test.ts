@@ -5,6 +5,7 @@ import { test } from 'node:test';
 
 import {
   canReopen,
+  closedBadge,
   hintText,
   isValidReason,
   metaLine,
@@ -30,6 +31,7 @@ function req(over: Partial<OwnRequest>): OwnRequest {
     typeCode: 'support',
     createdAt: '2026-12-21T06:15:00Z',
     closedAt: null,
+    statusChangedAt: '2026-12-21T06:15:00Z',
     claimedBy: [],
     ...over,
   };
@@ -100,11 +102,35 @@ test('kart metni: destek ve geri bildirim farklı; süresi geçen kapanan talep 
   assert.match(hintText(req({ status: 'open' }), NOW), /^Talebin ulaştı/);
   assert.match(hintText(req({ status: 'open', typeCode: 'feedback' }), NOW), /^Geri bildirimin ulaştı/);
   assert.match(hintText(req({ status: 'claimed', claimedBy: ['Elif'], typeCode: 'feedback' }), NOW), /Elif geri bildirimini/);
-  assert.match(hintText(req({ status: 'closed', closedAt: new Date(NOW - 2 * DAY).toISOString() }), NOW), /30 gün içinde yeniden/);
-  assert.match(hintText(req({ status: 'closed', closedAt: new Date(NOW - 40 * DAY).toISOString() }), NOW), /süresi geçti/);
+  assert.equal(
+    hintText(req({ status: 'closed', closedAt: new Date(NOW - 2 * DAY).toISOString() }), NOW, "19 Aralık'ta"),
+    "Talep 19 Aralık'ta kapandı. Sorun tekrar ederse yeniden açabilirsin.",
+  );
+  assert.equal(
+    hintText(req({ status: 'closed', closedAt: new Date(NOW - 40 * DAY).toISOString() }), NOW),
+    'Sorun devam ediyorsa yeni talep oluşturabilirsin.',
+  );
+  assert.equal(hintText(req({ status: 'answered' }), NOW), '');
 });
 
 test('gerekçe boş olamaz', () => {
   assert.equal(isValidReason('  '), false);
   assert.equal(isValidReason('Hâlâ açılmıyor'), true);
+});
+
+test('35 · durum metinleri: geri bildirim Alındı → Değerlendiriliyor', () => {
+  const fb = { typeCode: 'feedback' };
+  assert.equal(metaLine(req({ ...fb, status: 'open' }), NOW), 'Alındı · Bugün 09:15');
+  assert.equal(metaLine(req({ ...fb, status: 'claimed', claimedBy: ['Elif'] }), NOW), 'Değerlendiriliyor');
+  assert.equal(metaLine(req({ ...fb, status: 'answered' }), NOW), 'Değerlendiriliyor');
+});
+
+test('35 · Kapanan rozeti: destekte Çözüldü, geri bildirimde (#320 gelene kadar) Kapandı', () => {
+  assert.equal(closedBadge({ typeCode: 'support' }), 'Çözüldü');
+  assert.equal(closedBadge({ typeCode: 'feedback' }), 'Kapandı');
+});
+
+test('35 · üstlenilmiş talep geri çekilemez: kaydırınca da kartta da Geri çek yok', () => {
+  assert.equal(swipeAction({ status: 'claimed', closedAt: null }, NOW), null);
+  assert.notEqual(swipeAction({ status: 'answered', closedAt: null }, NOW), 'withdraw');
 });

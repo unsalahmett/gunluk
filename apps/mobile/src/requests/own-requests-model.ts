@@ -27,6 +27,8 @@ export type OwnRequest = {
   createdAt: string;
   /** Yalnız Kapandı talepte dolu. */
   closedAt: string | null;
+  /** Son durum değişikliği; Yanıtlandı talebin 5 günlük kendiliğinden kapanma sayacı buna bakar. */
+  statusChangedAt: string;
   /** Talebi üstlenenlerin adları, üstlenme sırasıyla. */
   claimedBy: string[];
 };
@@ -118,15 +120,21 @@ function joinNames(names: readonly string[]): string | null {
   return `${known.slice(0, -1).join(', ')} ve ${known[known.length - 1]}`;
 }
 
-/** Kart başlığının altındaki gri satır. */
+/**
+ * Kart başlığının altındaki gri satır (35 · GNL-2.R3 durum metinleri):
+ * - Destek: Alındı → "X ilgileniyor" → "Yanıtın var" → Çözüldü (Kapanan'da rozet).
+ * - Geri bildirim: Alındı → Değerlendiriliyor → Uygulanacak / Şimdilik değil. Son iki karar geri bildirim
+ *   durumları (divizyon-veri #320) dev'e uygulanınca eklenecek; o zamana kadar kapanan geri bildirim "Kapandı" der.
+ */
 export function metaLine(request: OwnRequest, now: number): string {
+  const feedback = request.typeCode === 'feedback';
   switch (request.status) {
     case 'open':
       return `Alındı · ${shortDate(request.createdAt, now)}`;
     case 'claimed':
-      return `${joinNames(request.claimedBy) ?? 'Ekip'} ilgileniyor`;
+      return feedback ? 'Değerlendiriliyor' : `${joinNames(request.claimedBy) ?? 'Ekip'} ilgileniyor`;
     case 'answered':
-      return 'Yanıtın var · çözüldü mü?';
+      return feedback ? 'Değerlendiriliyor' : 'Yanıtın var · çözüldü mü?';
     case 'closed':
       return request.closedAt ? `Kapandı · ${shortDate(request.closedAt, now)}` : 'Kapandı';
     default:
@@ -134,21 +142,28 @@ export function metaLine(request: OwnRequest, now: number): string {
   }
 }
 
-/** Kart açıkken açıklamanın altındaki kısa durum metni (demodaki metinler, sohbet ve okundu olmadan). */
-export function hintText(request: OwnRequest, now: number): string {
+/** Kapanan sayfadaki kartın rozeti: destekte "Çözüldü"; geri bildirimde karar #320 ile gelecek, şimdilik "Kapandı". */
+export function closedBadge(request: Pick<OwnRequest, 'typeCode'>): string {
+  return request.typeCode === 'feedback' ? 'Kapandı' : 'Çözüldü';
+}
+
+/**
+ * Kart açıkken açıklamanın altındaki kısa durum metni (demodaki metinler, sohbet ve okundu olmadan). Yanıtlandı talepte
+ * metin yok: kart yerine kendiliğinden kapanma sayacını gösterir (autoCloseText, 35 · GNL-2.R3). Kapandı talepte
+ * `closedOn` kapanış tarihinin cümle içindeki biçimidir ("13 Aralık'ta"; formatClosedOn).
+ */
+export function hintText(request: OwnRequest, now: number, closedOn: string | null = null): string {
   const feedback = request.typeCode === 'feedback';
   switch (request.status) {
     case 'open':
       return `${feedback ? 'Geri bildirimin ulaştı, teşekkürler!' : 'Talebin ulaştı. Biri ilgilenince haber vereceğiz.'} Henüz kimse bakmadığı için geri çekebilirsin.`;
     case 'claimed':
       return `${joinNames(request.claimedBy) ?? 'Ekip'} ${feedback ? 'geri bildirimini değerlendiriyor.' : 'talebinle ilgileniyor.'}`;
-    case 'answered':
-      return `${AUTO_CLOSE_DAYS} gün içinde yanıt vermezsen kendiliğinden kapanır.`;
     case 'closed': {
-      const when = request.closedAt ? shortDate(request.closedAt, now) : '';
+      const closed = closedOn ? `Talep ${closedOn} kapandı. ` : '';
       return canReopen(request, now)
-        ? `Kapanış: ${when}. Sorun tekrar ederse ${REOPEN_WINDOW_DAYS} gün içinde yeniden açabilirsin.`
-        : `Kapanış: ${when}. Yeniden açma süresi geçti; gerekirse yeni bir talep yazabilirsin.`;
+        ? `${closed}Sorun tekrar ederse yeniden açabilirsin.`
+        : `${closed}Sorun devam ediyorsa yeni talep oluşturabilirsin.`;
     }
     default:
       return '';
