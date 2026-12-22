@@ -54,7 +54,7 @@ import type { RecordSummary } from '../records/record-types';
 import { useToday } from '../records/use-today';
 import { FONT } from '../theme/fonts';
 import { useBlurTarget } from '../ui/glass/GlassTarget';
-import { BOTTOM_BAR_SPACE } from '../ui/glass/layout';
+import { useBottomBarSpace } from '../ui/glass/layout';
 import Icon from '../ui/Icon';
 import StatusMessage from '../ui/StatusMessage';
 import TabScene from '../ui/TabScene';
@@ -96,6 +96,7 @@ const LAYER_SPRING = { duration: 450, update: { type: LayoutAnimation.Types.spri
  */
 export default function GunlukScreen() {
   const today = useToday();
+  const bottomSpace = useBottomBarSpace();
   const { kullanici } = useOturum();
   // 04 · GNL-4.2-T1: pasif katılımcı eski kayıtlarını görür, "Kayıt ekle" yoktur (AC2); ilk açılışta bir kez bilgi çıkar (AC4).
   // Durum okunurken düğme çizilmez, sonradan kaybolmasın.
@@ -355,7 +356,7 @@ export default function GunlukScreen() {
           onLayout={(event: LayoutChangeEvent) => {
             viewport.current = event.nativeEvent.layout.height;
           }}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={RENK.metin} colors={[RENK.metin]} />
           }
@@ -1160,7 +1161,7 @@ function EventCard({ event, attendance }: { event: CalendarEvent; attendance: At
 // Ölçüler tasarımdan: yan boşluk 16, başlık 28/32, kart köşesi 18, hücre 46, gün dairesi 38, nokta 6.
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: BOTTOM_BAR_SPACE, gap: 14 },
+  content: { paddingHorizontal: 16, paddingTop: 16, gap: 14 },
   monthTrigger: { paddingLeft: 8, paddingRight: 4, minHeight: 44, justifyContent: 'center' },
   yearCaption: { fontFamily: FONT.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.6, color: RENK.ikincil },
   monthLine: { alignSelf: 'flex-start' },

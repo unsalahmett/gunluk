@@ -17,7 +17,7 @@ import Text from '../ui/AppText';
 import GlassMenu, { type GlassMenuOption } from '../ui/glass/GlassMenu';
 import GlassSearchBar from '../ui/glass/GlassSearchBar';
 import GlassView from '../ui/glass/GlassView';
-import { BOTTOM_BAR_SPACE } from '../ui/glass/layout';
+import { useBottomBarSpace } from '../ui/glass/layout';
 import Icon from '../ui/Icon';
 import { KIND_STYLES } from '../records/EntryKindBadge';
 import ScreenHeader from '../ui/ScreenHeader';
@@ -109,6 +109,7 @@ const EMPTY_MESSAGES: Record<'all' | 'team' | 'mine', { title: string; body: str
  */
 export default function FeedScreen() {
   const today = useToday();
+  const bottomSpace = useBottomBarSpace();
   // 11 · GNL-5.1-T5: pasif katılımcı akışı görmez. Üyelik okunurken ya da pasifken sorgu atılmaz (başkasının kaydı
   // ne çekilir ne bir an görünür); asıl koruma veritabanındaki okuma kuralıdır.
   const membership = useMembership();
@@ -327,7 +328,7 @@ export default function FeedScreen() {
                 </Pressable>
               ) : undefined
             }
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={[styles.listContent, { paddingBottom: bottomSpace }]}
             keyboardShouldPersistTaps="handled"
             refreshControl={refreshControl}
           />
@@ -368,7 +369,7 @@ const styles = StyleSheet.create({
   tagText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 18, color: RENK.metin },
   pressed: { opacity: 0.7 },
   list: { paddingHorizontal: 16, gap: 12 },
-  listContent: { paddingHorizontal: 16, paddingBottom: BOTTOM_BAR_SPACE, flexGrow: 1 },
+  listContent: { paddingHorizontal: 16, flexGrow: 1 },
   separator: { height: 12 },
   footer: { minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingVertical: 12 },
   centered: { flex: 1, justifyContent: 'center' },

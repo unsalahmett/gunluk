@@ -10,7 +10,7 @@ import { useReducedMotion } from '../lib/use-reduced-motion';
 import { FONT } from '../theme/fonts';
 import { useBlurTarget } from '../ui/glass/GlassTarget';
 import GlassView from '../ui/glass/GlassView';
-import { BOTTOM_BAR_HEIGHT, BOTTOM_BAR_OFFSET } from '../ui/glass/layout';
+import { BOTTOM_BAR_HEIGHT, bottomBarBottom } from '../ui/glass/layout';
 import Icon, { type IconName } from '../ui/Icon';
 import Text from '../ui/AppText';
 import AddChooserSheet, { type AddChoice } from './AddChooserSheet';
@@ -75,7 +75,7 @@ export default function BottomNav({ state, emitter, navigateToTab }: BottomTabBa
     if (routeName !== activeName && !event.defaultPrevented) navigateToTab(route.key);
   };
 
-  const barBottom = Math.max(insets.bottom, BOTTOM_BAR_OFFSET);
+  const barBottom = bottomBarBottom(insets.bottom);
   const blurTarget = useBlurTarget();
   // Android'de gerçek bulanıklık yalnız hedef varken olur; yoksa yarı saydam kalır (GlassView ile aynı).
   const androidBlur =

@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
 import GlassView from './glass/GlassView';
-import { BOTTOM_BAR_HEIGHT, BOTTOM_BAR_OFFSET } from './glass/layout';
+import { BOTTOM_BAR_HEIGHT, bottomBarBottom } from './glass/layout';
 import { usePressScale } from './glass/use-press-scale';
 import Icon from './Icon';
 
@@ -37,7 +37,7 @@ export default function AddButton({ accessibilityLabel, onPress, testID }: Props
   // Son sekmenin (Profil) ortası, ekranın sağ kenarından.
   const tabWidth = (width - BAR_SIDE * 2 - BAR_PADDING * 2) / TAB_COUNT;
   const right = BAR_SIDE + BAR_PADDING + tabWidth / 2 - SIZE / 2;
-  const bottom = Math.max(insets.bottom, BOTTOM_BAR_OFFSET) + BOTTOM_BAR_HEIGHT + GAP;
+  const bottom = bottomBarBottom(insets.bottom) + BOTTOM_BAR_HEIGHT + GAP;
 
   return (
     <Animated.View style={[styles.wrapper, { right, bottom, transform: [{ scale }] }]}>

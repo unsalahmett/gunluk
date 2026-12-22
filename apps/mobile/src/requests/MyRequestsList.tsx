@@ -5,7 +5,7 @@ import { RENK } from '../giris/tema';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
 import GlassButton from '../ui/glass/GlassButton';
-import { BOTTOM_BAR_SPACE } from '../ui/glass/layout';
+import { useBottomBarSpace } from '../ui/glass/layout';
 import Icon from '../ui/Icon';
 import { formatDate } from '../utils/format-date';
 import type { RequestListItem } from './my-requests';
@@ -58,6 +58,7 @@ export default function MyRequestsList({
 }: Props) {
   // Sıra (en yeniden en eskiye) sorgudan gelir; sayfalar eklendikçe bozulmasın diye burada yeniden sıralanmaz.
   const isEmpty = requests.length === 0;
+  const bottomSpace = useBottomBarSpace();
 
   return (
     <FlatList
@@ -65,7 +66,7 @@ export default function MyRequestsList({
       keyExtractor={(request) => request.id}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      contentContainerStyle={isEmpty ? [styles.list, styles.emptyContainer] : styles.list}
+      contentContainerStyle={[styles.list, isEmpty && styles.emptyContainer, { paddingBottom: bottomSpace }]}
       // Boş liste de FlatList içinde: aşağı çekip yenileme orada da çalışsın.
       ListEmptyComponent={
         searching || filtered ? (
@@ -147,7 +148,7 @@ function RequestRow({ request, onPress }: { request: RequestListItem; onPress?: 
 
 // Ölçüler tasarımdan: yan boşluk 16, kart köşesi 22, kartlar arası 12.
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: BOTTOM_BAR_SPACE, gap: 12 },
+  list: { paddingHorizontal: 16, paddingTop: 16, gap: 12 },
   row: {
     minHeight: 44,
     gap: 10,

@@ -7,7 +7,7 @@ import { useReducedMotion } from '../lib/use-reduced-motion';
 import { FONT } from '../theme/fonts';
 import Text from './AppText';
 import GlassView from './glass/GlassView';
-import { BOTTOM_BAR_HEIGHT, BOTTOM_BAR_OFFSET } from './glass/layout';
+import { BOTTOM_BAR_HEIGHT, bottomBarBottom } from './glass/layout';
 import Icon from './Icon';
 import { getToast, subscribeToast } from './toast';
 
@@ -46,7 +46,7 @@ export default function ToastHost() {
   }, [toast, reduced, progress]);
 
   if (!current) return null;
-  const bottom = Math.max(insets.bottom, BOTTOM_BAR_OFFSET) + BOTTOM_BAR_HEIGHT + GAP_ABOVE_BAR;
+  const bottom = bottomBarBottom(insets.bottom) + BOTTOM_BAR_HEIGHT + GAP_ABOVE_BAR;
   return (
     <View pointerEvents="none" style={[styles.wrapper, { bottom }]}>
       <Animated.View

@@ -12,7 +12,7 @@ import { FONT } from '../theme/fonts';
 import Avatar from '../ui/Avatar';
 import AvatarEditor from '../avatar/AvatarEditor';
 import { useMembership } from '../oturum/membership';
-import { BOTTOM_BAR_SPACE } from '../ui/glass/layout';
+import { useBottomBarSpace } from '../ui/glass/layout';
 import Icon from '../ui/Icon';
 import { CARD_SHADOW } from '../ui/card-shadow';
 import TabScene from '../ui/TabScene';
@@ -26,6 +26,7 @@ import Text from '../ui/AppText';
  */
 export default function ProfileScreen() {
   const { kullanici, cikisYap } = useOturum();
+  const bottomSpace = useBottomBarSpace();
   const [signOutOpen, setSignOutOpen] = useState(false);
   const membership = useMembership();
 
@@ -44,7 +45,7 @@ export default function ProfileScreen() {
   return (
     <TabScene>
       <SafeAreaView style={styles.screen} edges={['top']}>
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}>
           <View style={styles.identity}>
             {info ? (
               <AvatarEditor
@@ -137,7 +138,7 @@ function CountTag({ value, label }: { value: number | string | null; label: stri
 // Ölçüler tasarımdan: avatar 64, ad 22/28 (#4A5262), çıkış beyaz 44 daire (kırmızı ikon), sayı etiketleri beyaz hap.
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: 16, paddingTop: 24, paddingBottom: BOTTOM_BAR_SPACE, gap: 16 },
+  content: { padding: 16, paddingTop: 24, gap: 16 },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   identityText: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontFamily: FONT.bold, fontSize: 22, lineHeight: 28, color: RENK.pasifIkon },
