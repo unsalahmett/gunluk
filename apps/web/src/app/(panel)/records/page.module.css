@@ -1,32 +1,165 @@
+/* Kayıtlar · üstte tür bandı (özet + tür sekmesi), altında kutusuz arama/filtre şeridi, sonra gün gün kayıt akışı. */
 .page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   max-width: 1200px;
 }
 
 /* Mentorun ekip adı (GNL-3.3-T1) */
 .squads {
-  margin-top: -8px;
+  margin: -8px 0 0;
   color: var(--muted);
+  font-size: 14px;
 }
 
-/* Arama ve filtre sonuç vermeyince (GNL-3.2-T2, AC4) */
+/* Arama ve filtreler: tek sade satır (arama solda geniş, filtreler sağda). */
+.toolbar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar > :first-child {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.resultsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 4px 2px 0;
+}
+
+.count {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.count strong {
+  color: var(--text);
+  font-size: 18px;
+}
+
+/* Etkin filtreler: her biri çarpıyla kaldırılır. */
+.chips {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.chipsLabel {
+  margin-right: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: border-color var(--mech-fast) var(--mech);
+}
+
+.chip span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--r-xs);
+  background: var(--tray-fill);
+  font-size: 14px;
+  line-height: 1;
+  transition:
+    background-color var(--mech-fast) var(--mech),
+    color var(--mech-fast) var(--mech);
+}
+
+.chip:hover {
+  border-color: var(--err);
+}
+
+.chip:hover span {
+  background: var(--err);
+  color: #ffffff;
+}
+
+.clearAll {
+  margin-left: auto;
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Boş durumlar (GNL-3.1-T3 AC6, GNL-3.2-T2 AC4) */
 .empty {
-  padding: 32px 0;
+  padding: 56px 20px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--muted);
   text-align: center;
 }
 
-.clear {
-  display: inline-block;
-  min-height: 36px;
-  padding: 8px 16px;
-  border: 1px solid var(--field-border);
-  border-radius: 4px;
-  color: inherit;
-  text-decoration: none;
+.emptyIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+  border-radius: var(--r-md);
+  background: var(--yumusak);
+  color: var(--aink);
 }
 
-.header {
-  display: flex;
+.empty p {
+  margin: 0 0 6px;
+}
+
+.emptyTitle {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.clear {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 0 20px;
+  border: 1.5px solid var(--faint);
+  border-radius: var(--r-sm);
+  background: var(--btn2-bg);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
 }

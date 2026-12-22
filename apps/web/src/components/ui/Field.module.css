@@ -1,0 +1,75 @@
+/* Web paneli bileşen seti · Form alanı. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.label {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.aside {
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Alan: alt çizgi değil tam kutu; sert köşe, odakta accent kenar ve ince accent halka. */
+.input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1.5px solid var(--faint);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 22px;
+  box-shadow: none;
+}
+
+.input:hover {
+  border-color: var(--ink);
+}
+
+.input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--err);
+}
+
+.input[readonly] {
+  opacity: 0.7;
+}
+
+.hint {
+  margin: 0;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.error {
+  margin: 0;
+  color: var(--err);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+}

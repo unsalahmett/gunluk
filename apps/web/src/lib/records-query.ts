@@ -2,6 +2,7 @@ import "server-only";
 
 import type { RecordKind, RecordsFilters } from "@/lib/records-filters";
 import { createClient } from "@/lib/supabase/server";
+import { type EntryImage, fetchImagesForEntries } from "@/lib/entry-detail-query";
 
 // 05 · GNL-3.1-T3 · Kayıt listesi sorgusu: en yeni önce, 50'şerli sayfa (AC4).
 // 07 · GNL-3.2-T1 · Arama ve filtreler: gunluk.search_panel_entries fonksiyonu
@@ -30,6 +31,8 @@ export type PanelEntryRow = {
   body_truncated: boolean;
   /** 04 · GNL-8.2-T2: yayından kaldırılma zamanı; yayındaysa null. Kaldırılan kaydı RLS yalnız program ekibine açar. */
   removed_at: string | null;
+  /** Kayda ekli görseller (imzalı URL, 5 dk); listede küçük önizleme olarak gösterilir. */
+  images: EntryImage[];
 };
 
 const COLUMNS = "id, user_name, user_surname, squad_name, kind, created_at, body_excerpt, body_truncated, removed_at";
@@ -48,8 +51,8 @@ export type RecordsPage = {
  * Üretilmiş tipler olmadığı için istemci fonksiyonun satır kümesi döndüğünü bilemez; burada söylenir (T35'e kadar).
  */
 type SearchRpc = {
-  Row: PanelEntryRow;
-  Result: PanelEntryRow[];
+  Row: Omit<PanelEntryRow, "images">;
+  Result: Omit<PanelEntryRow, "images">[];
   RelationName: "search_panel_entries";
   Relationships: null;
 };
@@ -107,7 +110,7 @@ export async function fetchRecordsPage(
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range(from, from + PAGE_SIZE - 1)
-    .overrideTypes<PanelEntryRow[], { merge: false }>();
+    .overrideTypes<Omit<PanelEntryRow, "images">[], { merge: false }>();
 
   if (error) {
     console.error("Panel: kayıt listesi okunamadı", error);
@@ -115,8 +118,11 @@ export async function fetchRecordsPage(
   }
 
   const total = count ?? 0;
+  const base = (data ?? []) as Omit<PanelEntryRow, "images">[];
+  // Sayfadaki kayıtların görselleri tek seferde okunur ve imzalanır (satır başına istek yok).
+  const images = await fetchImagesForEntries(base.map((r) => r.id));
   return {
-    rows: data ?? [],
+    rows: base.map((r) => ({ ...r, images: images.get(r.id) ?? [] })),
     total,
     page,
     pageCount: Math.ceil(total / PAGE_SIZE),

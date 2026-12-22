@@ -1,0 +1,313 @@
+/* Giriş iskeleti · Divizyon marka dili, mekanik hareket. Açık temada sitedeki gibi bembeyaz zemin. */
+.page {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100vh;
+  background: #fefefe;
+}
+
+:global(:root[data-theme="dark"]) .page {
+  background: var(--paper);
+}
+
+/* ---------- Üst şerit ---------- */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 56px;
+  animation: drop var(--mech-base) var(--mech-out) both;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand img {
+  height: 26px;
+  width: auto;
+}
+
+.tag {
+  padding-left: 14px;
+  border-left: 1.5px solid var(--rule);
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.toggle {
+  width: 168px;
+}
+
+/* ---------- Orta ---------- */
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 88px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 56px 32px;
+}
+
+.art {
+  position: relative;
+  margin: 0;
+}
+
+/* ---------- Nokta matrisi: noktalar sırayla basılır, sonra mor imleç adım adım dolaşır ---------- */
+.dots {
+  position: absolute;
+  top: -30px;
+  left: -30px;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: repeat(8, 16px);
+  grid-auto-rows: 16px;
+}
+
+.dots i {
+  display: grid;
+  place-items: center;
+  animation: print 1ms steps(1, end) both;
+  animation-delay: calc(var(--n) * 14ms + 650ms);
+}
+
+.dots i::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+@keyframes print {
+  from {
+    opacity: 0;
+  }
+}
+
+.cursor {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--violet);
+  opacity: 0;
+  animation:
+    cursor-in 1ms steps(1, end) 1600ms both,
+    cursor-walk 6s steps(1, end) 1600ms infinite;
+}
+
+@keyframes cursor-in {
+  to {
+    opacity: 1;
+  }
+}
+
+/* İmleç ızgarada sabit hücreler arasında atlar (16 px adım). */
+@keyframes cursor-walk {
+  0% { transform: translate(0, 0); }
+  10% { transform: translate(16px, 0); }
+  20% { transform: translate(32px, 0); }
+  30% { transform: translate(32px, 16px); }
+  40% { transform: translate(48px, 16px); }
+  50% { transform: translate(64px, 16px); }
+  60% { transform: translate(64px, 32px); }
+  70% { transform: translate(48px, 32px); }
+  80% { transform: translate(32px, 48px); }
+  90% { transform: translate(16px, 32px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ---------- Pano: deklanşör gibi açılır; köşelerde kesim işaretleri çizilir ---------- */
+.frame {
+  position: relative;
+  z-index: 1;
+}
+
+.board {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 28px 40px;
+  border-radius: var(--r-md);
+  background: linear-gradient(135deg, #fff6e8 0%, #fff3e4 48%, #f1e9fb 100%);
+  animation: shutter var(--mech-slow) var(--mech) 150ms both;
+}
+
+@keyframes shutter {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.image {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  animation: settle var(--mech-slow) var(--mech-out) 620ms both;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+.crop {
+  position: absolute;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  border-color: var(--ink);
+  border-style: solid;
+  border-width: 0;
+  animation: crop var(--mech-base) var(--mech) 780ms both;
+}
+
+.tl {
+  top: -8px;
+  left: -8px;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+  transform-origin: top left;
+}
+
+.tr {
+  top: -8px;
+  right: -8px;
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+  transform-origin: top right;
+}
+
+.bl {
+  bottom: -8px;
+  left: -8px;
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+  transform-origin: bottom left;
+}
+
+.br {
+  right: -8px;
+  bottom: -8px;
+  border-right-width: 1.5px;
+  border-bottom-width: 1.5px;
+  transform-origin: bottom right;
+}
+
+@keyframes crop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+/* ---------- Alt yazı: kelime daktilo gibi silinir ve yazılır ---------- */
+.caption {
+  margin-top: 18px;
+  color: var(--aink);
+  font-size: 13px;
+  line-height: 18px;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  animation: drop var(--mech-base) var(--mech-out) 900ms both;
+}
+
+.typed {
+  color: var(--violet);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* İmleç: kelimenin hemen ardında yanıp söner. "yazar." ile arasındaki boşluğu imlecin sağ payı verir
+   (ayrı boşluk karakteri yok): kelime silinip boş kaldığında iki boşluk yan yana düşmez. */
+.caret {
+  display: inline-block;
+  width: 0;
+  height: 14px;
+  margin: 0 0.35em 0 1px;
+  border-left: 2px solid var(--violet);
+  vertical-align: -2px;
+  animation: caret 1s steps(1) infinite;
+}
+
+@keyframes caret {
+  50% { opacity: 0; }
+}
+
+.form {
+  width: 100%;
+  max-width: 420px;
+}
+
+/* ---------- Alt şerit ---------- */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 20px 56px 28px;
+  border-top: 1px solid var(--rule);
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
+  animation: drop var(--mech-base) var(--mech-out) 1000ms both;
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* ---------- Dar ekran ---------- */
+@media (max-width: 960px) {
+  .header,
+  .footer {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .tag {
+    display: none;
+  }
+
+  .main {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding: 8px 24px 32px;
+  }
+
+  .art {
+    max-width: 360px;
+  }
+
+  .board {
+    padding: 20px 24px;
+  }
+
+  .dots {
+    display: none;
+  }
+}

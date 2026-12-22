@@ -1,4 +1,5 @@
-/* Sağdan açılan kayıt detay paneli. Sayfanın üstünde durur; arkadaki alan hafif karartılır. */
+/* Sağdan açılan kayıt detay paneli · sert köşe, mekanik hareket. Arkadaki alan karartılır.
+   Sıra: üst şerit (kim) · tarih başlığı (ne zaman) · alıntı kartı (ne yazdı) · görseller · dipte kayıt işlemleri. */
 .layer {
   position: fixed;
   inset: 0;
@@ -10,106 +11,269 @@
 .backdrop {
   position: absolute;
   inset: 0;
-  background: rgb(28 31 36 / 0.25);
-  animation: fade 300ms var(--flow) both;
+  background: var(--scrim);
+  animation: fade var(--mech-base) var(--mech-out) both;
 }
 
 .panel {
   position: relative;
-  width: min(480px, 100%);
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
   height: 100%;
   overflow-y: auto;
-  padding: 24px;
-  background: var(--card);
-  box-shadow: -8px 0 24px rgb(28 31 36 / 0.12);
+  background: var(--surface-pop);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+  border-left: 1px solid var(--line);
+  box-shadow: -12px 0 32px rgb(20 18 16 / 0.14);
   font-size: 14px;
   text-align: left;
-  animation: slide-in 460ms var(--flow) both;
+  animation: slide-in var(--mech-base) var(--mech) both;
 }
 
+/* Üst şerit: amber çizgi + avatar, ad, ekip, kapat. Kaydırınca yerinde kalır. */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 12px;
+  padding: 16px 24px 14px;
+  border-top: 3px solid var(--accent);
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+
+.avatar {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.who {
+  flex: 1;
+  min-width: 0;
 }
 
 .title {
   margin: 0;
-  font-size: 20px;
-  line-height: 1.3;
+  overflow: hidden;
+  font-size: 18px;
+  line-height: 23px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.squad {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 1px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.squad::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ring, var(--accent));
 }
 
 .close {
-  flex-shrink: 0;
-  color: inherit;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  transition: border-color var(--mech-fast) var(--mech);
 }
 
+.close:hover {
+  border-color: var(--text);
+}
+
+.content {
+  flex: 1;
+  padding: 18px 24px 24px;
+}
+
+.content > * {
+  animation: slot var(--mech-base) var(--mech-out) both;
+}
+
+.content > :nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.content > :nth-child(n + 3) {
+  animation-delay: 100ms;
+}
+
+/* Künye: etiket solda, değer sağda; ince çizgili, sıkı satırlar. */
 .meta {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+
+.meta div {
+  display: contents;
+}
+
+.meta dt,
+.meta dd {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 12px 0 20px;
+  align-items: center;
+  min-height: 38px;
+  border-bottom: 1px solid var(--line);
 }
 
 .meta dt {
   color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
 }
 
 .meta dd {
-  margin: 2px 0 0;
+  gap: 10px;
+  margin: 0;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.none {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.relative {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.kind {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+.kind_work_done {
+  background: var(--kind-work-bg);
+  color: var(--kind-work);
+}
+
+.kind_learning,
+.kind_experience {
+  background: var(--kind-experience-bg);
+  color: var(--kind-experience);
+}
+
+.kind_interaction,
+.kind_memory {
+  background: var(--kind-interaction-bg);
+  color: var(--kind-interaction);
+}
+
+/* Bölüm başlığı: küçük, büyük harf, gri. Kayıt metni ve görseller aynı başlık dilini kullanır. */
+.label {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.text {
+  margin-top: 20px;
 }
 
 .body {
-  margin: 0 0 20px;
-  line-height: 1.55;
+  margin: 0;
+  font-size: 16px;
+  line-height: 25px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.images {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.image {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 8px;
-  background: var(--selected);
+.textRemoved .body {
+  color: var(--muted);
 }
 
 .empty {
-  margin: 16px 0 0;
+  margin: auto;
+  padding: 48px 24px;
   color: var(--muted);
+  text-align: center;
+}
+
+.empty p {
+  margin: 0;
+}
+
+.emptyTitle {
+  margin-bottom: 6px !important;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
 }
 
 /* 04 · GNL-8.2-T2: yayından kaldırılan kayıt (yalnız program ekibi görür). */
 .removed {
-  margin: 12px 0 0;
+  margin: 0 0 16px;
   padding: 10px 12px;
-  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--err) 40%, transparent);
+  border-left-width: 3px;
+  border-radius: var(--r-sm);
   background: var(--danger-bg);
-  color: var(--danger-text);
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .removedTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
+  color: var(--danger-text);
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .removedBadge {
-  display: inline-block;
   padding: 2px 8px;
-  border-radius: 999px;
-  background: #a11b1b;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
+  border-radius: var(--r-pill);
+  background: var(--err);
+  color: #ffffff;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
 }
 
 .removedReason {
@@ -118,16 +282,57 @@
   overflow-wrap: anywhere;
 }
 
+/* Kayıt işlemleri: panelin dibine yapışık şerit; kaydırmadan her zaman görünür. */
 .moderation {
-  margin-top: 24px;
-  padding-top: 16px;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 24px;
   border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 70%, var(--card));
+}
+
+.moderationText {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.moderation h3 {
+  margin: 0;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.moderation p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+/* Gerekçe formu açılınca tüm satırı kaplar; kapalıyken düğme metnin yanında durur. */
+.moderation > form:has(textarea) {
+  flex: 1 1 100%;
 }
 
 @keyframes slide-in {
   from {
+    transform: translateX(48px);
     opacity: 0;
-    transform: translateX(32px);
+  }
+}
+
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
 

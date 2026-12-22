@@ -16,7 +16,16 @@ const IMAGE_BUCKET = "entry-images";
  */
 const SIGNED_URL_SECONDS = 5 * 60;
 
-export type EntryImage = { id: string; url: string };
+export type EntryImage = {
+  id: string;
+  url: string;
+  /**
+   * Görsel panelden kaldırıldıysa zamanı ve gerekçesi; yayındaysa null. VERİTABANI BEKLENİYOR: entry_images'ta
+   * removed_at / removal_reason kolonları henüz yok (docs/handoff/entry-image-removal.md), bu yüzden şimdilik hep
+   * null. Kolonlar gelince fetchImages'taki select'e eklenir ve buraya yazılır.
+   */
+  removal: { at: string; reason: string } | null;
+};
 
 export type EntryDetail = {
   id: string;
@@ -48,7 +57,7 @@ type MetaRow = {
   removal_reason: string | null;
 };
 
-type ImageRow = { id: string; storage_path: string; position: number };
+type ImageRow = { id: string; entry_id: string; storage_path: string; position: number };
 
 /** Kaydı id ile getirir; bulunamazsa (erişim yok ya da kayıt yok) null döner. Kimlik çağıranda doğrulanır. */
 export async function fetchEntryDetail(id: string): Promise<EntryDetail | null> {
@@ -95,21 +104,32 @@ export async function fetchEntryDetail(id: string): Promise<EntryDetail | null> 
 
 /** Görseller ayrı okunur: görsel okunamazsa metin yine gösterilir (mobildeki detayla aynı davranış). */
 async function fetchImages(entryId: string): Promise<EntryImage[]> {
+  return (await fetchImagesForEntries([entryId])).get(entryId) ?? [];
+}
+
+/**
+ * Birden çok kaydın görselleri tek sorgu ve tek imzalama çağrısıyla (kayıt listesindeki küçük önizlemeler için).
+ * Dönen haritada görseli olmayan kayıt yer almaz. Okuma/imzalama hatasında boş harita döner; liste yine açılır.
+ */
+export async function fetchImagesForEntries(entryIds: string[]): Promise<Map<string, EntryImage[]>> {
+  const result = new Map<string, EntryImage[]>();
+  if (entryIds.length === 0) return result;
+
   const supabase = await createClient();
   const { data: rows, error } = await supabase
     .schema("gunluk")
     .from("entry_images")
-    .select("id, storage_path, position")
-    .eq("entry_id", entryId)
+    .select("id, entry_id, storage_path, position")
+    .in("entry_id", entryIds)
     .order("position", { ascending: true })
     .overrideTypes<ImageRow[], { merge: false }>();
 
   if (error) {
     console.error("Panel: kayıt görselleri okunamadı", error);
-    return [];
+    return result;
   }
   if (!rows || rows.length === 0) {
-    return [];
+    return result;
   }
 
   const { data: signed, error: signError } = await supabase.storage.from(IMAGE_BUCKET).createSignedUrls(
@@ -118,16 +138,19 @@ async function fetchImages(entryId: string): Promise<EntryImage[]> {
   );
   if (signError || !signed) {
     console.error("Panel: kayıt görselleri imzalanamadı", signError);
-    return [];
+    return result;
   }
 
   // createSignedUrls istek sırasını korur; tek bir dosya imzalanamazsa o görsel atlanır.
-  return rows.flatMap((row, i) => {
+  rows.forEach((row, i) => {
     const item = signed[i];
     if (!item || item.error || !item.signedUrl) {
       console.error("Panel: kayıt görseli imzalanamadı", row.storage_path, item?.error);
-      return [];
+      return;
     }
-    return [{ id: row.id, url: item.signedUrl }];
+    const list = result.get(row.entry_id) ?? [];
+    list.push({ id: row.id, url: item.signedUrl, removal: null });
+    result.set(row.entry_id, list);
   });
+  return result;
 }

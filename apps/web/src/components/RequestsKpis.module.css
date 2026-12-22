@@ -1,0 +1,227 @@
+/* Talepler · nabız kartları. Genel bakıştaki özet kartlarıyla aynı dil: ikon kutusu kartın kimlik rengi,
+   sayı kademeli sayar, kartlar sırasıyla (--i) yerine oturur. */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.kpi {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 20px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+  box-shadow: var(--surface-hi);
+  animation: slot var(--mech-base) var(--mech-out) both;
+  animation-delay: calc(var(--i, 0) * var(--mech-stagger));
+  transition: border-color var(--mech-fast) var(--mech);
+}
+
+.kpi:hover {
+  border-color: var(--faint);
+}
+
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-sm);
+}
+
+.tile[data-tone="amber"] {
+  background: var(--yumusak);
+  color: var(--aink);
+}
+
+.tile[data-tone="violet"] {
+  background: var(--kind-interaction-bg);
+  color: var(--kind-interaction);
+}
+
+.tile[data-tone="blue"] {
+  background: var(--st-open-bg);
+  color: var(--st-open);
+}
+
+.tile[data-tone="green"] {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  margin: 14px 0 8px;
+}
+
+.value strong {
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.value > span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  margin: auto 0 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.chip,
+.flag,
+.ok {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.flag {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.ok {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+/* Açılmamış talebin listedeki işaretiyle aynı amber nokta; yavaşça nabız atar. */
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 2.4s var(--mech) infinite;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.more span {
+  transition: transform var(--mech-fast) var(--mech);
+}
+
+.more:hover span {
+  transform: translateX(3px);
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* Kapanma oranı çubuğu: soldan dolar. */
+.meter {
+  display: block;
+  height: 6px;
+  margin-top: auto;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--tray-fill);
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ok);
+  transform: scaleX(var(--w));
+  transform-origin: left;
+  animation: fill var(--mech-slow) var(--mech) 500ms both;
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

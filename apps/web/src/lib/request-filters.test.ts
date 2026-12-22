@@ -1,65 +1,49 @@
-// Talep kutusu filtrelerinin adres ↔ filtre dönüşümü testi (27 · GNL-3.6-T4 İterasyon filtresi). Veritabanı gerekmez.
+// Talepler sayfasının adres ↔ süzme dönüşümü testi. Veritabanı gerekmez.
 // Çalıştırma (repo kökünden): npm run test:unit --workspace @gunluk/web
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { NO_FILTERS, activeFilterOptions, hasAnyFilter, parseRequestFilters, writeRequestFilters } from "./request-filters.ts";
+import { NO_FILTERS, hasAnyFilter, parseRequestFilters, requestsHref, writeRequestFilters } from "./request-filters.ts";
 
-const GROUP = "0b6f1c2e-3d4a-4b5c-8d9e-0f1a2b3c4d5e";
-
-test("iterasyon adresten okunur ve diğer filtrelerle birlikte durur", () => {
-  const filters = parseRequestFilters({ iteration: "2", group: GROUP, status: "open" });
-  assert.equal(filters.iterationId, "2");
-  assert.equal(filters.groupId, GROUP);
-  assert.equal(filters.status, "open");
-  assert.ok(hasAnyFilter(filters));
-});
-
-test("iterasyon yoksa ya da bozuksa 'Tümü' (filtre yok)", () => {
-  for (const iteration of [undefined, "", "0", "01", "-1", "1.5", "abc", "1234567890123456789", "1;drop"]) {
-    assert.equal(parseRequestFilters({ iteration }).iterationId, null, `iteration=${iteration}`);
-  }
-  assert.equal(parseRequestFilters({ iteration: ["3", "4"] }).iterationId, "3");
+test("adreste bir şey yoksa süzme yok: bütün talepler", () => {
+  assert.deepEqual(parseRequestFilters({}), NO_FILTERS);
   assert.equal(hasAnyFilter(parseRequestFilters({})), false);
+  assert.equal(requestsHref(), "/requests");
 });
 
-test("iterasyon adrese yazılır, boşsa yazılmaz; okuma ile yazma birbirini tutar", () => {
-  assert.equal(writeRequestFilters(new URLSearchParams(), NO_FILTERS).toString(), "");
-
-  const filters = { ...NO_FILTERS, iterationId: "7", groupId: GROUP, overdue: true };
-  const params = writeRequestFilters(new URLSearchParams({ tab: "all" }), filters);
-  assert.equal(params.get("iteration"), "7");
-  assert.equal(params.get("tab"), "all");
-  assert.deepEqual(parseRequestFilters(Object.fromEntries(params)), filters);
+test("kaldırılan filtrelerin eski adres parametreleri yok sayılır", () => {
+  const filters = parseRequestFilters({
+    tab: "awaiting",
+    type: "0b6f1c2e-3d4a-4b5c-8d9e-0f1a2b3c4d5e",
+    group: "0b6f1c2e-3d4a-4b5c-8d9e-0f1a2b3c4d5e",
+    iteration: "2",
+    from: "2026-12-01",
+    to: "2026-12-10",
+    overdue: "1",
+  });
+  assert.deepEqual(filters, NO_FILTERS);
 });
 
-// 10 · GNL-3.6-T3 (revize, 20 Aralık) · tür filtresi yalnız etkin türleri gösterir (Destek, Geri bildirim)
-const TURLER = [
-  { id: "t-destek", name: "Destek", is_active: true },
-  { id: "t-geri", name: "Geri bildirim", is_active: true },
-  { id: "t-teknik", name: "Teknik destek", is_active: false },
-  { id: "t-oneri", name: "Proje önerisi", is_active: false },
-];
-
-test("tür filtresi: yalnız etkin türler listelenir", () => {
-  assert.deepEqual(activeFilterOptions(TURLER, null, "(pasif)"), [
-    { value: "t-destek", label: "Destek" },
-    { value: "t-geri", label: "Geri bildirim" },
-  ]);
+test("durum adresten okunur; bozuk değer yok sayılır", () => {
+  assert.equal(parseRequestFilters({ status: "open" }).status, "open");
+  assert.equal(parseRequestFilters({ status: ["closed", "open"] }).status, "closed");
+  for (const status of ["", "Open", "open;drop", "a".repeat(41)]) {
+    assert.equal(parseRequestFilters({ status }).status, null, `status=${status}`);
+  }
 });
 
-test("tür filtresi: adreste seçili pasif tür etiketle kalır, seçim düşmez", () => {
-  assert.deepEqual(
-    activeFilterOptions(TURLER, "t-oneri", "(pasif)").map((o) => o.label),
-    ["Destek", "Geri bildirim", "Proje önerisi (pasif)"],
-  );
+test("arama metni okunur, sözdizimi karakterleri ayıklanır ve adrese geri yazılır", () => {
+  assert.equal(parseRequestFilters({ q: "  TLP-12  " }).query, "TLP-12");
+  assert.equal(parseRequestFilters({ q: "a,b).or(c%_*" }).query, "a b .or c");
+  assert.equal(parseRequestFilters({ q: "  ,()  " }).query, null);
+  assert.ok(hasAnyFilter(parseRequestFilters({ q: "wifi" })));
+  const params = writeRequestFilters(new URLSearchParams(), { ...NO_FILTERS, query: "wifi şifre" });
+  assert.equal(params.get("q"), "wifi şifre");
+  assert.equal(parseRequestFilters(Object.fromEntries(params)).query, "wifi şifre");
 });
 
-test("grup filtresi: kapalı grup yalnız seçiliyse kalır", () => {
-  const gruplar = [
-    { id: "g1", name: "Teknik ekip", is_active: true },
-    { id: "g2", name: "Eski grup", is_active: false },
-  ];
-  assert.deepEqual(activeFilterOptions(gruplar, null, "(kapalı)").map((o) => o.value), ["g1"]);
-  assert.deepEqual(activeFilterOptions(gruplar, "g2", "(kapalı)").map((o) => o.label), ["Teknik ekip", "Eski grup (kapalı)"]);
+test("sayfa adresi: süzme korunur, 1. sayfa yazılmaz", () => {
+  assert.equal(requestsHref(NO_FILTERS, 1), "/requests");
+  assert.equal(requestsHref(NO_FILTERS, 3), "/requests?page=3");
+  assert.equal(requestsHref({ status: "open", query: "wifi" }, 2), "/requests?status=open&q=wifi&page=2");
 });

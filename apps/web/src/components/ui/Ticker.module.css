@@ -1,0 +1,25 @@
+@property --tick {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.ticker {
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
+  --tick: var(--to);
+  counter-reset: tick var(--tick);
+  animation: tick 900ms steps(14, end) both;
+}
+
+.num::after {
+  content: counter(tick);
+}
+
+@keyframes tick {
+  from {
+    --tick: 0;
+  }
+}

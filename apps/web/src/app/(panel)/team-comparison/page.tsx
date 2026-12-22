@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import AccessDenied from "@/components/AccessDenied";
 import CoverageFilterForm from "@/components/CoverageFilterForm";
+import CoverageKpis from "@/components/CoverageKpis";
+import CoverageStandings from "@/components/CoverageStandings";
 import CoverageTable from "@/components/CoverageTable";
+import CoverageTrendChart from "@/components/CoverageTrendChart";
+import { fetchCoverageTrend } from "@/lib/coverage-trend";
 import { istanbulToday } from "@/lib/attendance-grid";
 import { defaultPeriod, parseCoverageFilters } from "@/lib/coverage-filters";
 import { fetchCoverage } from "@/lib/coverage-query";
@@ -13,8 +17,6 @@ import styles from "./page.module.css";
 export const metadata: Metadata = {
   title: "Ekip karşılaştırma",
 };
-
-const COVERAGE_PATH = "/team-comparison";
 
 // 26 · GNL-3.5-T2 · Ekip karşılaştırma tablosu: seçilen dönemde ekiplerin kayıt bırakma oranları yan yana.
 // Oturum ve URL sorgusu isteğe bağlı olduğu için Suspense içinde okunur (cacheComponents).
@@ -34,23 +36,48 @@ async function CoverageContent({ searchParams }: Pick<PageProps<"/team-compariso
   }
 
   const [squads, sprints, params] = await Promise.all([fetchSquadOptions(), fetchSprintOptions(), searchParams]);
-  const filters = parseCoverageFilters(params, defaultPeriod(sprints, istanbulToday()));
-  const rows = await fetchCoverage(filters);
+  const today = istanbulToday();
+  const filters = parseCoverageFilters(params, defaultPeriod(sprints, today));
+  // Adreste dönem yoksa varsayılan dönem (açık sprint) gösteriliyordur; filtre "Açık sprint"i seçili gösterir.
+  const isDefaultPeriod = params.sprint === undefined && params.from === undefined && params.to === undefined;
+  // Satırdan katılım tablosuna geçerken aynı dönem: sprintse sprintin günleri, aralıksa seçilen uçlar.
+  const { period } = filters;
+  const sprint = period.kind === "sprint" ? sprints.find((s) => s.id === period.sprintId) : null;
+  const range =
+    period.kind === "sprint"
+      ? { from: sprint?.startsOn ?? null, to: sprint?.endsOn ?? null }
+      : { from: period.from, to: period.to };
+  const [rows, trend] = await Promise.all([fetchCoverage(filters), fetchCoverageTrend(range, filters.squadIds)]);
+  // İlk açılışta öne çıkan: dönemin en yüksek oranlı üç ekibi.
+  const initial = rows
+    .filter((r) => r.coverage !== null)
+    .sort((a, b) => (b.coverage ?? 0) - (a.coverage ?? 0))
+    .slice(0, 3)
+    .map((r) => r.squad_id);
 
   return (
     <main className={styles.page}>
-      <div className="page-head">
-        <h1>Ekip karşılaştırma</h1>
-        <p>Kayıt bırakılan katılımcı-günü / toplam katılımcı-program günü.</p>
-      </div>
-      <CoverageFilterForm action={COVERAGE_PATH} filters={filters} squads={squads} sprints={sprints} />
+      <CoverageFilterForm
+        filters={filters}
+        squads={squads}
+        range={range}
+        isDefaultPeriod={isDefaultPeriod}
+        today={today}
+      />
       {rows.length === 0 ? (
         // AC4: seçilen dönemde program günü yok
-        <p className={styles.empty}>Program günü yok</p>
+        <p className={styles.empty}>
+          <strong>Program günü yok</strong>
+          Seçilen dönemde program günü bulunmuyor. Başka bir sprint ya da tarih aralığı seçin.
+        </p>
       ) : (
-        <section className="glass table-card">
-          <CoverageTable rows={rows} />
-        </section>
+        <>
+          {/* Özet kartları ve kürsü: tablonun özeti; ortalama, en geride kalan, ilk üç ve dağılım. */}
+          <CoverageKpis rows={rows} range={range} />
+          <CoverageStandings rows={rows} range={range} />
+          {trend && <CoverageTrendChart trend={trend} initial={initial} />}
+          <CoverageTable rows={rows} range={range} />
+        </>
       )}
     </main>
   );

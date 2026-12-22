@@ -3,6 +3,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { Suspense } from "react";
 import AccessDenied from "@/components/AccessDenied";
+import Avatar from "@/components/Avatar";
 import GlassSelect from "@/components/GlassSelect";
 import {
   EVENT_KIND_LABEL,
@@ -33,6 +34,8 @@ export const metadata: Metadata = {
 // QR'ın içeriği yalnız anahtardır (token); mobil okuttuğunda gunluk.check_in(token, enlem, boylam) çağrılır.
 // Online'ın nasıl belirleneceği kararlaştırılmadı (divizyon-veri docs/gunluk/etkinlik-katilimi.md); şimdilik elle.
 // Oturum ve adres isteğe bağlı olduğu için Suspense içinde okunur (cacheComponents).
+// Yeni arayüz: başlık üst çubukta; etkinlik seçimi tek satır araç çubuğu, etkinlik ve QR yan yana panel,
+// katılım durumları sayılı kartlar, katılımcı tablosunda avatar ve durum rozeti.
 export default function EventAttendancePage({ searchParams }: PageProps<"/event-attendance">) {
   return (
     <Suspense fallback={<p>Yükleniyor…</p>}>
@@ -68,15 +71,10 @@ async function EventAttendanceContent({ searchParams }: Pick<PageProps<"/event-a
 
   return (
     <main className={styles.page}>
-      <div className="page-head">
-        <h1>Etkinlik katılımı</h1>
-        <p>QR ile yoklama · Online ve Mazeretli elle işaretlenir</p>
-      </div>
-
       {options.length === 0 ? (
-        <p>Son iki hafta ve önümüzdeki iki hafta içinde etkinlik yok.</p>
+        <p className={styles.empty}>Son iki hafta ve önümüzdeki iki hafta içinde etkinlik yok.</p>
       ) : (
-        <form method="get" className={`glass ${styles.picker}`}>
+        <form method="get" className={styles.picker}>
           <div className={styles.pickerField}>
             <span className={styles.label}>Etkinlik</span>
             <GlassSelect
@@ -92,7 +90,7 @@ async function EventAttendanceContent({ searchParams }: Pick<PageProps<"/event-a
         </form>
       )}
 
-      {eventId !== null && !event ? <p>Etkinlik bulunamadı.</p> : null}
+      {eventId !== null && !event ? <p className={styles.empty}>Etkinlik bulunamadı.</p> : null}
 
       {event ? (
         <EventDetail event={event} canManageQr={access.canManageQr} canSeeRoster={access.canSeeRoster} />
@@ -118,38 +116,45 @@ async function EventDetail({
 
   return (
     <>
-      <section className={`glass ${styles.card}`}>
-        <h2>{event.title}</h2>
-        <p className={styles.meta}>
-          {EVENT_KIND_LABEL[event.kind] ?? event.kind} · {formatEventTime(event.startsAt)}
-          {event.endsAt ? ` – ${formatEventTime(event.endsAt)}` : ""}
-        </p>
-      </section>
-
-      {canManageQr ? (
-        <section className={`glass ${styles.card}`} aria-labelledby="qr-heading">
-          <h2 id="qr-heading">QR</h2>
-          {point && qrSvg ? (
-            <div className={styles.qrArea}>
-              {/* SVG sunucuda qrcode kütüphanesiyle üretilir; içeriği yalnız rastgele anahtardır. */}
-              <div className={styles.qr} role="img" aria-label="Etkinlik QR kodu" dangerouslySetInnerHTML={{ __html: qrSvg }} />
-              <div className={styles.qrInfo}>
-                <p className={styles.hint}>
-                  Okutma, etkinlik başlamadan {point.opensBeforeMin} dk önce açılır, bittikten {point.closesAfterMin} dk
-                  sonra kapanır. Okutan kişi etkinlik yerine en fazla {point.radiusM} m uzakta olmalı.
-                </p>
-                <Link href={`/event-qr?event=${event.id}`} target="_blank" className={styles.button}>
-                  Tam ekran aç
-                </Link>
-                <RenewQrButton eventId={event.id} />
-              </div>
-            </div>
-          ) : (
-            <p className={styles.hint}>Bu etkinliğin QR&apos;ı yok. Konumu girip QR oluşturun.</p>
-          )}
-          <CheckinPointForm key={point?.token ?? "new"} eventId={event.id} current={point} />
+      <div className={styles.top} data-single={!canManageQr || undefined}>
+        <section className={styles.card} aria-labelledby="event-heading">
+          <span className={styles.kind}>{EVENT_KIND_LABEL[event.kind] ?? event.kind}</span>
+          <h2 id="event-heading" className={styles.eventTitle}>
+            {event.title}
+          </h2>
+          <p className={styles.meta}>
+            {formatEventTime(event.startsAt)}
+            {event.endsAt ? ` – ${formatEventTime(event.endsAt)}` : ""}
+          </p>
         </section>
-      ) : null}
+
+        {canManageQr ? (
+          <section className={styles.card} aria-labelledby="qr-heading">
+            <h2 id="qr-heading" className={styles.cardTitle}>
+              QR
+            </h2>
+            {point && qrSvg ? (
+              <div className={styles.qrArea}>
+                {/* SVG sunucuda qrcode kütüphanesiyle üretilir; içeriği yalnız rastgele anahtardır. */}
+                <div className={styles.qr} role="img" aria-label="Etkinlik QR kodu" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+                <div className={styles.qrInfo}>
+                  <p className={styles.hint}>
+                    Okutma, etkinlik başlamadan {point.opensBeforeMin} dk önce açılır, bittikten {point.closesAfterMin} dk
+                    sonra kapanır. Okutan kişi etkinlik yerine en fazla {point.radiusM} m uzakta olmalı.
+                  </p>
+                  <Link href={`/event-qr?event=${event.id}`} target="_blank" className={styles.button}>
+                    Tam ekran aç
+                  </Link>
+                  <RenewQrButton eventId={event.id} />
+                </div>
+              </div>
+            ) : (
+              <p className={styles.hint}>Bu etkinliğin QR&apos;ı yok. Konumu girip QR oluşturun.</p>
+            )}
+            <CheckinPointForm key={point?.token ?? "new"} eventId={event.id} current={point} />
+          </section>
+        ) : null}
+      </div>
 
       {roster ? <Roster eventId={event.id} roster={roster} /> : null}
     </>
@@ -163,50 +168,69 @@ function Roster({ eventId, roster }: { eventId: number; roster: RosterItem[] }) 
   }));
 
   return (
-    <section className={`glass table-card ${styles.card}`} aria-labelledby="roster-heading">
-      <h2 id="roster-heading">Katılımcılar</h2>
-      <p className={styles.counts}>
+    <>
+      <ul className={styles.counts} aria-label="Katılım durumları">
         {counts.map(({ status, count }) => (
-          <span key={status} className={styles[status]}>
-            {STATUS_LABEL[status]}: {count}
-          </span>
+          <li key={status} className={styles.countCard} data-status={status}>
+            <span className={styles.countLabel}>{STATUS_LABEL[status]}</span>
+            <strong>{count}</strong>
+            <span className={styles.countMeter} aria-hidden="true">
+              <i style={{ width: `${roster.length === 0 ? 0 : (count / roster.length) * 100}%` }} />
+            </span>
+          </li>
         ))}
-      </p>
-      {roster.length === 0 ? (
-        <p>Etkinlik gününde ekiplerde aktif katılımcı yok.</p>
-      ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th scope="col">Katılımcı</th>
-                <th scope="col">Ekip</th>
-                <th scope="col">Durum</th>
-                <th scope="col">Ayrıntı</th>
-                <th scope="col">İşlem</th>
-              </tr>
-            </thead>
-            <tbody>
-              {roster.map((row) => (
-                <tr key={row.userId}>
-                  <td>{row.name}</td>
-                  <td>{row.squadName}</td>
-                  <td>
-                    <span className={styles[row.status]}>{STATUS_LABEL[row.status]}</span>
-                  </td>
-                  <td className={styles.detail}>
-                    {row.source === "qr" && row.checkedInAt ? `QR · ${formatEventTime(row.checkedInAt)}` : null}
-                    {row.source === "manual" ? `Elle${row.markedByName ? ` · ${row.markedByName}` : ""}` : null}
-                  </td>
-                  <td>
-                    <RosterActions eventId={eventId} userId={row.userId} name={row.name} status={row.status} />
-                  </td>
+      </ul>
+
+      <section className={`${styles.card} ${styles.rosterCard}`} aria-labelledby="roster-heading">
+        <header className={styles.rosterHead}>
+          <h2 id="roster-heading" className={styles.cardTitle}>
+            Katılımcılar
+          </h2>
+          <span className={styles.badge}>{roster.length}</span>
+        </header>
+        {roster.length === 0 ? (
+          <p className={styles.empty}>Etkinlik gününde ekiplerde aktif katılımcı yok.</p>
+        ) : (
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">Katılımcı</th>
+                  <th scope="col">Ekip</th>
+                  <th scope="col">Durum</th>
+                  <th scope="col">Ayrıntı</th>
+                  <th scope="col">İşlem</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
+              </thead>
+              <tbody>
+                {roster.map((row) => (
+                  <tr key={row.userId}>
+                    <td>
+                      <span className={styles.person}>
+                        <Avatar name={row.name} />
+                        <span className={styles.personName}>{row.name}</span>
+                      </span>
+                    </td>
+                    <td className={styles.squad}>{row.squadName}</td>
+                    <td>
+                      <span className={styles.status} data-status={row.status}>
+                        {STATUS_LABEL[row.status]}
+                      </span>
+                    </td>
+                    <td className={styles.detail}>
+                      {row.source === "qr" && row.checkedInAt ? `QR · ${formatEventTime(row.checkedInAt)}` : null}
+                      {row.source === "manual" ? `Elle${row.markedByName ? ` · ${row.markedByName}` : ""}` : null}
+                    </td>
+                    <td>
+                      <RosterActions eventId={eventId} userId={row.userId} name={row.name} status={row.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
   );
 }

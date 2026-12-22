@@ -19,6 +19,8 @@
 }
 
 .avatar {
+  position: relative;
+  overflow: hidden;
   flex: none;
   display: grid;
   place-items: center;
@@ -26,9 +28,9 @@
   height: 36px;
   border-radius: 50%;
   background: var(--amber);
-  color: #212121;
+  color: #221f1c;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .message .avatar {
@@ -48,9 +50,9 @@
 .badge {
   margin-left: 8px;
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   background: var(--ok-bg);
   color: var(--ok-text);
 }

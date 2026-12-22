@@ -1,4 +1,90 @@
-/* Talep ayarları: varsayılan gruplar bölümü (GNL-8.1-T2) */
+/* Talep ayarları · Varsayılan gruplar paneli (GNL-8.1-T2). Panel: başlık, sütun adları, tür satırları.
+   Tür satırı hizalı: ad | → varsayılan grup. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: visible;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+  box-shadow: var(--surface-hi);
+  animation: slot var(--mech-base) var(--mech-out) 60ms both;
+}
+
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.head {
+  padding: 18px 20px 14px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.title h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 800;
+}
+
+.count {
+  padding: 2px 8px;
+  border-radius: var(--r-xs);
+  background: var(--tray-fill);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.headWarn {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Sütun adları: satırdaki denetimlerin genişliğiyle hizalı. */
+.columns {
+  display: flex;
+  gap: 12px;
+  padding: 8px 20px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.columns span:first-child {
+  flex: 1;
+}
+
+.columns span:nth-child(2) {
+  width: 266px;
+}
+
 .list {
   margin: 0;
   padding: 0;
@@ -6,50 +92,122 @@
 }
 
 .item {
-  margin-bottom: 16px;
-  padding: 12px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass-bg);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
-  border-radius: 6px;
+  position: relative;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
 }
 
-.missing {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
+.item:last-child {
+  border-bottom: 0;
 }
 
-.routing {
+.item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: transparent;
+}
+
+.item[data-warn]::before {
+  background: var(--danger-text);
+}
+
+.row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  font-size: 14px;
 }
 
-.routingLabel {
-  min-width: 120px;
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.missing {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: 13px;
   font-weight: 600;
 }
 
-.routing select {
-  min-height: 36px;
-  padding: 4px 8px;
-  font: inherit;
+.routing {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 266px;
 }
 
-.warning {
-  padding: 2px 8px;
-  border: 1px solid var(--warn-text);
-  border-radius: 4px;
-  color: var(--warn-text);
-  background: var(--warn-bg);
-  font-size: 13px;
+.routing[data-pending] {
+  opacity: 0.6;
+}
+
+.arrow {
+  color: var(--faint);
+  font-weight: 700;
+}
+
+.select {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field-bg);
+}
+
+.select[data-warn] {
+  border-style: dashed;
+  border-color: var(--danger-text);
+  background: color-mix(in srgb, var(--danger-bg) 50%, var(--field-bg));
+}
+
+.select[data-warn] [role="combobox"] {
+  color: var(--danger-text);
+  font-weight: 700;
+}
+
+.select [role="combobox"] {
+  min-height: 34px;
+  font-size: 14px;
+}
+
+.select [role="listbox"] {
+  top: calc(100% + 6px);
+  left: -11px;
+  min-width: calc(100% + 20px);
 }
 
 .error {
   flex-basis: 100%;
   margin: 0;
   color: var(--danger-text);
+  font-size: 12px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .columns {
+    display: none;
+  }
+
+  .routing {
+    width: 100%;
+  }
 }

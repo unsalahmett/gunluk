@@ -6,16 +6,18 @@
 }
 
 .label {
-  font-weight: 600;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
 }
 
+/* §7.11 çok satırlı alan: köşe 16, 2 px ink kenar, odakta accent. */
 .textarea {
   width: 100%;
-  padding: 8px 12px;
-  font: inherit;
-  border: 1px solid var(--field-border);
-  min-height: 88px;
-  border-radius: 14px;
+  min-height: 96px;
+  padding: 14px 16px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-sm);
   resize: vertical;
 }
 
@@ -24,16 +26,19 @@
   color: var(--danger-text);
 }
 
+/* §7.6 birincil (amber, yazı ink): ekranın tek ana eylemi. */
 .button {
   align-self: flex-end;
   min-width: 110px;
-  background: var(--amber);
-  color: #212121;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #221f1c;
+  box-shadow: var(--shadow-accent);
 }
 
 .button:disabled {
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: 0.45;
 }
 
 .textarea[readonly] {

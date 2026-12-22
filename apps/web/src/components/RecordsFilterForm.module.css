@@ -1,45 +1,134 @@
+/* Kayıt filtreleri (21 Aralık, sade): aramanın yanında tek satır. Her filtre aramayla aynı yükseklikte ince kenarlı
+   alan: solda küçük etiket, yanında değer. Değer seçiliyse kenar amber. Sağda sade "Uygula". */
+/* position + z-index: açılır listenin alttaki akışın üstünde kalması için form bir üst katmanda durur. */
 .form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+  position: relative;
+  z-index: 3;
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: 14px;
 }
 
-.form label {
+.filters {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
-/* Arama alanı kalan genişliği alır; simge solda. */
-.query {
+.cell {
   position: relative;
-  flex: 1 1 260px;
-}
-
-.query svg {
-  position: absolute;
-  top: 50%;
-  left: 14px;
-  color: var(--muted);
-  transform: translateY(-50%);
-  z-index: 1;
-  pointer-events: none;
-}
-
-.query input {
-  min-height: 40px;
-  padding-left: 38px;
-  border-radius: 999px;
-}
-
-.actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  min-width: 0;
+  height: 42px;
+  margin: 0;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-pop);
+  transition: border-color var(--mech-fast) var(--mech);
 }
 
-.actions button {
-  min-height: 40px;
+.cell:hover {
+  border-color: var(--faint);
+}
+
+.cell:focus-within {
+  border-color: var(--accent);
+}
+
+.cell[data-active] {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--line));
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.label {
+  flex: none;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Seçim listeleri: içerik kadar geniş, ama sınırlı. */
+.field > :not(.label):not(.rangeInputs) {
+  width: 150px;
+  min-width: 0;
+}
+
+.cell [role="combobox"] {
+  min-height: 0;
+  height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cell [role="listbox"] {
+  top: calc(100% + 8px);
+}
+
+.rangeInputs {
+  display: grid;
+  grid-template-columns: 100px auto 100px;
+  align-items: center;
+  gap: 6px;
+}
+
+.rangeInputs > :not(.arrow) {
+  display: block;
+  min-width: 0;
+}
+
+.rangeInputs input {
+  font-size: 14px;
+}
+
+.arrow {
+  color: var(--faint);
+  font-size: 13px;
+}
+
+.apply {
+  display: flex;
+}
+
+.submit.submit {
+  min-height: 0;
+  height: 42px;
+  padding: 0 18px;
+  border: 1px solid var(--text);
+  border-radius: var(--r-sm);
+  background: var(--text);
+  color: var(--card);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.submit.submit:hover {
+  background: color-mix(in srgb, var(--text) 85%, var(--card));
+}
+
+@media (max-width: 900px) {
+  .form {
+    flex-basis: 100%;
+  }
+
+  .cell {
+    flex: 1 1 200px;
+  }
+
+  .field > :not(.label):not(.rangeInputs) {
+    width: auto;
+    flex: 1;
+  }
 }

@@ -12,6 +12,8 @@ type Props = {
   onChange?: (iso: string) => void;
   /** Verilirse seçim bu adla forma gizli alan olarak (YYYY-MM-DD) yazılır. */
   name?: string;
+  /** Kenarsız görünüm, simgesiz: çerçeveyi kapsayıcı çizer. */
+  bare?: boolean;
 };
 
 const MASK_LENGTH = 10;
@@ -32,7 +34,7 @@ function toIso(text: string): string | null {
 
 // Biçimlendirmeli tarih alanı: yalnız rakam yazılır, noktalar kendiliğinden gelir (gg.aa.yyyy).
 // Tamamlanıp geçerli olunca değer ISO tarih olarak iletilir; yarım yazı odaktan çıkınca eski değere döner.
-export default function DateField({ label, value, defaultValue = "", onChange, name }: Props) {
+export default function DateField({ label, value, defaultValue = "", onChange, name, bare = false }: Props) {
   const [inner, setInner] = useState(defaultValue);
   const iso = value ?? inner;
   const [draft, setDraft] = useState<string | null>(null);
@@ -59,8 +61,8 @@ export default function DateField({ label, value, defaultValue = "", onChange, n
   return (
     <>
       {name ? <input type="hidden" name={name} value={iso} /> : null}
-      <span className={styles.wrap}>
-        <Icon name="calendar" size={16} />
+      <span className={bare ? `${styles.wrap} ${styles.bare}` : styles.wrap}>
+        {bare ? null : <Icon name="calendar" size={16} />}
       <input
         type="text"
         className={styles.field}

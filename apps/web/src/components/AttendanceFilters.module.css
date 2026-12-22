@@ -1,21 +1,225 @@
-.filters {
+/* Katılım filtresi · çerçevesiz araç satırı (ekip karşılaştırmayla aynı dil). Dönem seçenekleri sekme:
+   hepsi görünür, tek tıkla seçilir; seçili aralık yanında açıkça yazar. Ekip seçimi sağda belirgin bir alan.
+   Alt çizgi sayfayı içerikten ayırır; güncellenirken bu çizgi üzerinde amber ışık akar. */
+.bar {
+  /* Açılır listeler alttaki tablonun üstünde kalsın (bkz. RecordsFilterForm.module.css). */
+  position: relative;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 16px;
-  margin-bottom: 16px;
+  gap: 0 24px;
+  min-height: 52px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  animation: slot var(--mech-base) var(--mech-out) both;
 }
 
-.field {
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.bar::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent) 40%, var(--accent) 60%, transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity var(--mech-fast) var(--mech);
+}
+
+.bar[aria-busy="true"]::after {
+  opacity: 1;
+  animation: flow 900ms linear infinite;
+}
+
+@keyframes flow {
+  from {
+    background-position: -100% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+.seg {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 600;
+  align-self: stretch;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
-.status {
-  font-size: 13px;
+.label {
   color: var(--muted);
-  padding-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+/* Dönem: sekmeler kendini anlatır; etiket yalnızca ekran okuyucuya. */
+.seg:first-child > .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Hazır aralıklar: sekme. Seçili olanın altında amber çizgi, alt çizginin üstüne oturur. */
+.toggle {
+  display: flex;
+  align-self: stretch;
+  gap: 22px;
+}
+
+.toggle button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0 0 -1px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+  transition:
+    color var(--mech-fast) var(--mech),
+    border-color var(--mech-fast) var(--mech);
+}
+
+.toggle button:hover:not([aria-checked="true"]) {
+  color: var(--text);
+  border-bottom-color: var(--line);
+}
+
+.toggle button[aria-checked="true"] {
+  color: var(--text);
+  font-weight: 700;
+  border-bottom-color: var(--accent);
+}
+
+.toggle button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+/* Seçili aralığın okunur hâli: ince ayraçtan sonra düz, belirgin metin. */
+.dates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+
+.dates::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: var(--muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 4h11v9.5h-11zM2.5 7h11M5.5 2v3M10.5 2v3' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 4h11v9.5h-11zM2.5 7h11M5.5 2v3M10.5 2v3' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* "Özel": tarih alanları, kutulu (yazılabilir olduğu görünsün). */
+.range {
+  display: grid;
+  grid-template-columns: 120px auto 120px;
+  align-items: center;
+  gap: 8px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+  animation: slot var(--mech-fast) var(--mech-out) both;
+}
+
+.range > span[aria-hidden] {
+  color: var(--faint);
+}
+
+.range > :not([aria-hidden]) {
+  display: block;
+  min-width: 0;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+/* Ekip: sağa yaslı, tıklanabilir olduğu belli bir alan. */
+.seg:last-child {
+  margin-left: auto;
+}
+
+.squad {
+  flex: none;
+  width: 240px;
+  padding: 2px 10px 2px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  transition: border-color var(--mech-fast) var(--mech);
+}
+
+/* Liste kutunun hizasında açılsın (bare listenin -16px kaydırması kutusuz çubuk içindi). */
+.squad [role="listbox"] {
+  top: calc(100% + 8px);
+  left: -13px;
+  min-width: calc(100% + 24px);
+}
+
+.squad:hover,
+.squad:focus-within {
+  border-color: var(--faint);
+}
+
+@media (max-width: 900px) {
+  .bar {
+    gap: 12px;
+    padding-bottom: 12px;
+  }
+
+  .toggle {
+    min-height: 44px;
+  }
+
+  .seg {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+
+  .seg:last-child {
+    margin-left: 0;
+  }
+
+  .squad {
+    flex: 1;
+    width: auto;
+  }
 }

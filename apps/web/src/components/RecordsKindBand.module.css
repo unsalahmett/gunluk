@@ -1,0 +1,262 @@
+/* Kayıtlar · tür bandı. Dört kart: Tüm kayıtlar + üç tür. Kart hem özet hem tür süzgecidir.
+   Her kartın kimlik rengi (--c, --c-bg) türün rengidir; seçili kartta kenar ve zemin bu renge döner.
+   Hareket mekanik: kartlar sırayla (--i) yerine oturur, şeritler soldan dolar. */
+.band {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.card {
+  --c: var(--aink);
+  --c-bg: var(--yumusak);
+  --c-bar: var(--accent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  padding: 16px 18px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+  box-shadow: var(--surface-hi);
+  color: var(--text);
+  font-weight: 400;
+  text-decoration: none;
+  transition:
+    border-color var(--mech-fast) var(--mech),
+    background-color var(--mech-fast) var(--mech),
+    transform var(--mech-fast) var(--mech);
+  animation: slot var(--mech-base) var(--mech-out) both;
+  animation-delay: calc(var(--i, 0) * var(--mech-stagger));
+}
+
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.card[data-tone="interaction"] {
+  --c: var(--kind-interaction);
+  --c-bg: var(--kind-interaction-bg);
+  --c-bar: var(--kind-interaction);
+}
+
+.card[data-tone="experience"] {
+  --c: var(--kind-experience);
+  --c-bg: var(--kind-experience-bg);
+  --c-bar: var(--kind-experience);
+}
+
+.card[data-tone="work_done"] {
+  --c: var(--kind-work);
+  --c-bg: var(--kind-work-bg);
+  --c-bar: var(--kind-work);
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--c) 45%, var(--line));
+  transform: translateY(-2px);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* Seçili tür: kenar türün renginde, zemine türün yumuşak rengi karışır, sağ üstte onay işareti. */
+.card[aria-current="page"] {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c-bg) 55%, var(--surface));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+  color: var(--c);
+  transition: transform var(--mech-base) var(--mech-out);
+}
+
+.card:hover .tile {
+  transform: rotate(-6deg) scale(1.06);
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card[aria-current="page"] .label {
+  color: var(--text);
+}
+
+.check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--card);
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity var(--mech-fast) var(--mech),
+    transform var(--mech-base) var(--mech-out);
+}
+
+.card[aria-current="page"] .check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 14px 0 10px;
+}
+
+.value strong {
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.na {
+  color: var(--faint);
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 700;
+}
+
+/* Türün toplamdaki payı: ince şerit, soldan dolar. */
+.meter {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--tray-fill);
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--c-bar);
+  transform: scaleX(var(--w, 0));
+  transform-origin: left;
+  animation: fill var(--mech-slow) var(--mech-out) both;
+  animation-delay: calc(240ms + var(--i, 0) * var(--mech-stagger));
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Tüm kayıtlar kartı: üç türün payı tek şeritte yan yana. */
+.mix {
+  display: flex;
+  gap: 2px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--tray-fill);
+  animation: grow var(--mech-slow) var(--mech-out) 240ms both;
+  transform-origin: left;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.mix i {
+  flex: var(--w, 0) 1 0;
+  min-width: 0;
+}
+
+.mix i[data-kind="interaction"] {
+  background: var(--kind-interaction);
+}
+
+.mix i[data-kind="experience"] {
+  background: var(--kind-experience);
+}
+
+.mix i[data-kind="work_done"] {
+  background: var(--kind-work);
+}
+
+.foot {
+  min-height: 18px;
+  margin-top: 10px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.today {
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  background: var(--ok-bg);
+  color: var(--ok-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1000px) {
+  .band {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .meter i,
+  .mix {
+    animation: none;
+  }
+
+  .card:hover {
+    transform: none;
+  }
+}

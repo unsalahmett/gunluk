@@ -1,45 +1,164 @@
+/* ---------- Sütun grafiği ---------- */
+.barChart {
+  display: flex;
+  gap: 10px;
+  height: auto;
+  min-height: 260px;
+}
+
+.axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 26px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.axis span {
+  transform: translateY(-50%);
+}
+
+.axis span:last-child {
+  transform: translateY(50%);
+}
+
+.plot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.grid {
+  position: absolute;
+  inset: 0 0 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.grid i {
+  border-top: 1px dashed var(--line);
+}
+
+.grid i:last-child {
+  border-top-style: solid;
+}
+
 .bars {
+  position: relative;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: 8px;
-  height: 240px;
+  gap: 6px;
+  height: 100%;
 }
 
 .col {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 
 .col span {
+  height: 16px;
   color: var(--muted);
   font-size: 12px;
+  line-height: 16px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
+/* Üzerine gelinen sütunun arkasında hafif şerit (referanstaki vurgulu ay bandı). */
 .barTrack {
+  position: relative;
   flex: 1;
   display: flex;
   align-items: flex-end;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  transition: background-color 200ms;
 }
 
-.bar,
-.barNow {
-  width: 100%;
-  min-height: 6px;
-  border-radius: 6px;
-  transform-origin: bottom;
-  animation: grow 700ms var(--spring) both;
+.col:hover .barTrack {
+  background: var(--tray-fill);
 }
 
 .bar {
-  background: color-mix(in srgb, var(--muted) 45%, transparent);
+  position: relative;
+  width: min(100%, 26px);
+  min-height: 8px;
+  border-radius: var(--r-xs) var(--r-xs) 0 0;
+  background: var(--bar-rest, color-mix(in srgb, var(--accent) 38%, var(--card)));
+  transform-origin: bottom;
+  animation: grow var(--mech-slow) var(--mech) both;
+  transition: background-color 200ms;
 }
 
-.barNow {
-  background: var(--amber);
+.col:hover .bar {
+  background: var(--bar-hover, color-mix(in srgb, var(--accent) 70%, var(--card)));
+}
+
+.now .bar,
+.now:hover .bar {
+  background: var(--accent);
+}
+
+.now span {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* Değer balonu: ink zemin, card yazı; bugünkü sütunda hep açık, diğerlerinde üzerine gelince. */
+.bubble {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 2;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--card);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translate(-50%, 4px) scale(0.9);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--mech-fast), transform var(--mech-fast) var(--mech);
+}
+
+.bubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  border: 5px solid transparent;
+  border-top-color: var(--ink);
+  transform: translateX(-50%);
+}
+
+.col:hover .bubble,
+.now .bubble {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+/* Bugünün balonu amber, yazı ink (accent üstünde yalnız ink). */
+.now .bubble {
+  background: var(--accent);
+  color: #221f1c;
+}
+
+.now .bubble::after {
+  border-top-color: var(--accent);
 }
 
 @keyframes grow {
@@ -48,7 +167,9 @@
   }
 }
 
-.donutWrap {
+/* ---------- Halka grafik ---------- */
+.donutWrap,
+.ringsWrap {
   display: flex;
   align-items: center;
   gap: 28px;
@@ -56,37 +177,67 @@
 }
 
 .donut {
-  display: grid;
-  place-items: center;
+  position: relative;
   flex: none;
-  width: 130px;
-  height: 130px;
-  border-radius: 50%;
+  width: 168px;
+  height: 168px;
 }
 
-.donut > div {
+.donut svg,
+.rings svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.track {
+  fill: none;
+  stroke: var(--tray-fill);
+  stroke-width: 14;
+}
+
+.slice {
+  fill: none;
+  stroke-width: 14;
+  stroke-linecap: round;
+  animation: draw 900ms var(--flow) both;
+}
+
+@keyframes draw {
+  from {
+    opacity: 0;
+    stroke-dasharray: 0 400;
+  }
+}
+
+.donutCenter,
+.ringsCenter {
+  position: absolute;
+  inset: 0;
   display: grid;
-  place-items: center;
-  width: 98px;
-  height: 98px;
-  border-radius: 50%;
-  background: var(--card);
-}
-
-.donut strong {
-  font-size: 28px;
-  line-height: 1;
-}
-
-.donut small {
-  color: var(--muted);
-  font-size: 11px;
+  place-content: center;
   text-align: center;
+}
+
+.donutCenter strong,
+.ringsCenter strong {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.donutCenter small,
+.ringsCenter small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .legend {
   flex: 1;
-  min-width: 150px;
+  min-width: 170px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -96,19 +247,60 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 5px 0;
+  padding: 8px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.legend li + li {
+  border-top: 1px solid var(--line);
 }
 
 .legend i {
+  flex: none;
   width: 10px;
   height: 10px;
-  border-radius: 3px;
+  border-radius: 50%;
 }
 
 .legend span {
   flex: 1;
+  min-width: 0;
 }
 
+.legend b {
+  font-variant-numeric: tabular-nums;
+}
+
+.legend em {
+  min-width: 40px;
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- İç içe halkalar (ekip kayıt oranı) ---------- */
+.rings {
+  position: relative;
+  flex: none;
+  width: 200px;
+  height: 200px;
+}
+
+.ringTrack {
+  fill: none;
+  stroke: var(--tray-fill);
+}
+
+.ring {
+  fill: none;
+  stroke-linecap: butt;
+  animation: draw var(--mech-slow) var(--mech) both;
+}
+
+/* Beşten çok ekipte yedek görünüm: yatay çubuklar. */
 .rates {
   display: flex;
   flex-direction: column;
@@ -122,26 +314,136 @@
   display: flex;
   justify-content: space-between;
   margin-bottom: 6px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .rail {
   height: 8px;
   overflow: hidden;
-  border-radius: 999px;
-  background: var(--line);
+  border-radius: var(--r-pill);
+  background: var(--tray-fill);
 }
 
 .rail > div {
   height: 100%;
   border-radius: inherit;
-  background: var(--amber);
   transform-origin: left;
-  animation: fill 800ms var(--flow) both;
+  animation: fill var(--mech-slow) var(--mech) both;
 }
 
 @keyframes fill {
   from {
     transform: scaleX(0);
+  }
+}
+
+/* Halkaların ortası dar: statSmall 20/25. */
+.ringsCenter strong {
+  font-size: 20px;
+  line-height: 25px;
+  letter-spacing: 0;
+}
+
+.ringsCenter small {
+  font-size: 11px;
+  line-height: 14px;
+}
+
+/* ---------- Talep durumu şeridi ---------- */
+@property --n {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.radial svg {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  overflow: visible;
+}
+
+.radialTrack {
+  fill: none;
+  stroke: var(--tray-fill);
+}
+
+.radialBar {
+  fill: none;
+  stroke-dasharray: 1 1;
+  animation: radialDraw 900ms var(--mech-out) both;
+}
+
+@keyframes radialDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.radialRing {
+  cursor: default;
+  transition: opacity 160ms;
+}
+
+.radialRow text {
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+
+.radialName {
+  fill: var(--text);
+  font-size: 11px;
+}
+
+.radialValue {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 800;
+  text-anchor: end;
+}
+
+.radialShare {
+  fill: var(--muted);
+  font-size: 10px;
+  text-anchor: end;
+}
+
+.radialHole {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.radialTotal {
+  fill: var(--text);
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+
+.radialCaption {
+  fill: var(--muted);
+  font-size: 7px;
+  letter-spacing: 0.14em;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* Bir halkaya ya da satırına gelince diğerleri söner. */
+.radial:has([data-k]:hover) [data-k] {
+  opacity: 0.25;
+}
+
+.radial:has([data-k]:hover) [data-k]:hover {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radialBar {
+    animation: none;
   }
 }

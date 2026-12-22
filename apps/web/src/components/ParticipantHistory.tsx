@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { DateRange } from "@/lib/attendance-query";
 import { groupByDay } from "@/lib/participant-history";
 import { HISTORY_LIMIT, type ParticipantHistory as History } from "@/lib/participant-history-query";
-import { bodyPreview, kindLabel } from "@/lib/record-format";
+import { bodyPreview, kindShortLabel } from "@/lib/record-format";
+import Avatar from "./Avatar";
 import styles from "./ParticipantHistory.module.css";
 
 type Props = {
@@ -26,9 +27,12 @@ export default function ParticipantHistory({ name, range, history, closeHref, se
   return (
     <aside className={styles.panel} aria-labelledby="participant-history-title">
       <div className={styles.header}>
-        <h2 id="participant-history-title" className={styles.title}>
-          {name}
-        </h2>
+        <div className={styles.who}>
+          <Avatar name={name} size={40} />
+          <h2 id="participant-history-title" className={styles.title}>
+            {name}
+          </h2>
+        </div>
         <Link href={closeHref} scroll={false} className={styles.close} aria-label={`${name} panelini kapat`}>
           Kapat
         </Link>
@@ -62,7 +66,7 @@ export default function ParticipantHistory({ name, range, history, closeHref, se
                       aria-current={entry.id === selectedEntryId ? "true" : undefined}
                     >
                       <div className={styles.meta}>
-                        <span className={styles.kind}>{kindLabel(entry.kind)}</span>
+                        <span className={styles.kind}>{kindShortLabel(entry.kind)}</span>
                         <time dateTime={entry.created_at}>{formatTime(entry.created_at)}</time>
                         {entry.removed_at ? <span className={styles.removed}>Kaldırıldı</span> : null}
                       </div>

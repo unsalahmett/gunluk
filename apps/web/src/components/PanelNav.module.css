@@ -13,9 +13,10 @@
 .label {
   padding: 0 14px 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.4px;
   text-transform: uppercase;
 }
 
@@ -23,23 +24,35 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  position: relative;
   min-height: 44px;
   padding: 0 14px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   color: var(--muted);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
-  transition: background-color 250ms, color 250ms, transform 420ms var(--spring);
+  transition:
+    background-color var(--mech-fast) var(--mech),
+    color var(--mech-fast) var(--mech);
 }
 
 .section a:hover {
   background: var(--hover);
   color: var(--text);
-  transform: translateX(3px);
 }
 
+.section a:active {
+  opacity: 0.7;
+}
+
+/* Seçili: yumuşak zemin + ink yazı; simge aink. */
 .section a[aria-current="page"] {
   background: var(--selected);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.section a[aria-current="page"] svg {
   color: var(--link);
 }
 
@@ -48,12 +61,12 @@
 }
 
 .badge {
-  min-width: 24px;
-  padding: 1px 8px;
-  border-radius: 999px;
+  min-width: 22px;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
   background: var(--amber);
-  color: #212121;
+  color: var(--primary-text, #221f1c);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   text-align: center;
 }

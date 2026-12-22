@@ -3,36 +3,33 @@
   min-width: 150px;
 }
 
-/* Genel düğme stilinden ayrılır: cam alan görünümü. */
+/* §7.11 form alanı görünümü (aynı satırdaki girdilerle eş): köşe 14, 1,5 faint kenar, 52 yükseklik,
+   yazı 16/22 400 ink; açıkken kenar accent. */
 .trigger {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  min-height: 38px;
-  padding: 6px 12px;
-  border: 1px solid var(--field-border);
-  border-radius: 10px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1.5px solid var(--field-border);
+  border-radius: var(--r-sm);
   background: var(--field-bg);
   color: var(--text);
-  font-weight: 500;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 400;
   text-align: left;
   box-shadow: none;
 }
 
-.trigger:not(:disabled):hover {
-  transform: none;
-  border-color: var(--text);
-}
-
 .trigger:not(:disabled):active {
-  transform: scale(0.98);
+  transform: none;
 }
 
 .trigger[aria-expanded="true"] {
-  border-color: var(--amber);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 40%, transparent);
+  border-color: var(--accent);
 }
 
 .text {
@@ -43,8 +40,9 @@
 
 .chevron {
   flex: none;
-  width: 12px;
-  height: 12px;
+  width: 20px;
+  height: 20px;
+  color: var(--soft);
   transition: transform 350ms var(--spring);
 }
 
@@ -52,53 +50,99 @@
   transform: rotate(180deg);
 }
 
+/* §7.9 menü: cam clear köşe 22, padding 8, gap 2; açılış ölçek 0,92 → 1 yaylı. */
 .list {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   left: 0;
   z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 100%;
-  max-height: 280px;
+  max-height: 320px;
   margin: 0;
-  padding: 6px;
+  padding: 8px;
   overflow-y: auto;
   list-style: none;
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  background: var(--card);
-  box-shadow: var(--glass-shadow);
+  /* Opak zemin: alttaki tablo yazıları listenin içinden görünmesin. */
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-pop);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+  box-shadow: 0 10px 24px rgba(30, 34, 40, 0.16);
   transform-origin: top left;
   animation: open 280ms var(--spring) both;
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .list {
-    background: color-mix(in srgb, var(--card) 82%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(170%);
-    backdrop-filter: blur(16px) saturate(170%);
-  }
-}
-
+/* Seçenek: en az 48, köşe 16, 16/22 400 ink; seçili 700 + amber %22 zemin + sağda accent ✓. */
 .list li {
-  padding: 8px 12px;
-  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: var(--r-soft-sm);
+  font-size: 16px;
+  line-height: 22px;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .list li[data-active] {
-  background: var(--hover);
+  opacity: 0.7;
 }
 
 .list li[aria-selected="true"] {
-  background: var(--selected);
-  color: var(--link);
+  background: rgba(250, 183, 88, 0.22);
+  color: var(--ink);
   font-weight: 700;
+}
+
+.list li[aria-selected="true"]::after {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 7px;
+  margin-top: -3px;
+  border-left: 2.4px solid var(--accent);
+  border-bottom: 2.4px solid var(--accent);
+  transform: rotate(-45deg);
 }
 
 @keyframes open {
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.96);
+    transform: scale(0.92);
   }
+}
+
+/* Kenarsız görünüm: çerçeveyi kapsayıcı çizer. Seçim yapılmışsa (ilk seçenek değilse) yazı kalın. */
+.bare {
+  min-width: 0;
+}
+
+.bare .trigger {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 15px;
+}
+
+.bare[data-chosen] .trigger {
+  font-weight: 700;
+}
+
+.bare .chevron {
+  width: 16px;
+  height: 16px;
+}
+
+.bare .list {
+  top: calc(100% + 14px);
+  left: -16px;
+  min-width: calc(100% + 32px);
 }

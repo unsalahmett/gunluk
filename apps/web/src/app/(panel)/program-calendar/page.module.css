@@ -1,3 +1,72 @@
+/* Program takvimi · yeni arayüz. Sekmeler Katılım ekranının dönem sekmeleriyle aynı dil: alt çizgili satır,
+   seçili sekmenin altında amber çizgi; yanında o sekmedeki kayıt sayısı. */
 .page {
-  max-width: 1000px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1100px;
+}
+
+.tabs {
+  display: flex;
+  gap: 22px;
+  min-height: 52px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  animation: slot var(--mech-base) var(--mech-out) both;
+}
+
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.tabs a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: -1px;
+  padding: 0 2px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color var(--mech-fast) var(--mech),
+    border-color var(--mech-fast) var(--mech);
+}
+
+.tabs a:hover:not([aria-current="page"]) {
+  color: var(--text);
+  border-bottom-color: var(--line);
+}
+
+.tabs a[aria-current="page"] {
+  color: var(--text);
+  font-weight: 700;
+  border-bottom-color: var(--accent);
+}
+
+.tabs a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+.tabCount {
+  padding: 1px 7px;
+  border-radius: var(--r-xs);
+  background: var(--tray-fill);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabs a[aria-current="page"] .tabCount {
+  background: var(--yumusak);
+  color: var(--aink);
 }

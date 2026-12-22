@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import AccessDenied from "@/components/AccessDenied";
-import LensNav from "@/components/LensNav";
 import ProgramCalendar, { type CalendarTab } from "@/components/ProgramCalendar";
 import { checkProgramCalendarAccess } from "@/lib/panel-access";
 import { fetchProgramCalendar } from "@/lib/program-calendar-query";
@@ -14,6 +13,7 @@ export const metadata: Metadata = {
 
 // 08 · GNL-8.5-T1 · Program takvimi: iterasyon, sprint ve etkinlik ekleme / düzenleme. Yalnız Program ekibi.
 // Seçili sekme adreste durur (?tab=); ilk sekme (iterations) adrese yazılmaz.
+// Yeni arayüz: başlık ve açıklama üst çubukta; sekmeler Katılım ekranındaki gibi alt çizgili.
 // Oturum ve ?tab isteğe bağlı olduğu için Suspense içinde okunur (cacheComponents).
 export default function ProgramCalendarPage({ searchParams }: PageProps<"/program-calendar">) {
   return (
@@ -41,16 +41,14 @@ async function ProgramCalendarContent({ searchParams }: Pick<PageProps<"/program
 
   return (
     <main className={styles.page}>
-      <div className="page-head">
-        <h1>Program takvimi</h1>
-      </div>
-      <LensNav label="Takvim sekmeleri">
+      <nav className={styles.tabs} aria-label="Takvim sekmeleri">
         {(Object.keys(TABS) as CalendarTab[]).map((key) => (
           <Link key={key} href={TABS[key].href} aria-current={key === tab ? "page" : undefined}>
             {TABS[key].label}
+            <span className={styles.tabCount}>{data[key].length}</span>
           </Link>
         ))}
-      </LensNav>
+      </nav>
       {/* key: sekme değişince açık form ve taslak diğer sekmeye taşınmaz. */}
       <ProgramCalendar key={tab} tab={tab} {...data} />
     </main>

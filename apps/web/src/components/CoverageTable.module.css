@@ -1,3 +1,140 @@
+/* Ekip karşılaştırma · orana göre sıralı tablo (görünüm sekmeleri, sıralanabilir başlıklar). Sert köşe, mekanik giriş. */
+
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------- Tablo kartı ---------- */
+.board {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card);
+  animation: slot var(--mech-base) var(--mech-out) 80ms both;
+}
+
+.boardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding: 0 20px 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Görünüm sekmeleri: Tümü / Ortalamanın altı / Dikkat isteyen; seçili sekmede ink alt çizgi. */
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.views button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.views button span {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-xs);
+  background: var(--tray-fill);
+  color: var(--text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.views button::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  bottom: -1px;
+  left: 12px;
+  height: 3px;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--mech-base) var(--mech);
+}
+
+.views button:hover:not(:disabled),
+.views button[aria-pressed="true"] {
+  color: var(--text);
+}
+
+.views button[aria-pressed="true"]::after {
+  transform: scaleX(1);
+}
+
+.views button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+  list-style: none;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend li::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--lv);
+}
+
+.legend li[data-avg]::before {
+  width: 0;
+  height: 12px;
+  border-left: 2px dashed var(--text);
+  background: none;
+}
+
+.legend [data-level="good"],
+.table [data-level="good"] {
+  --lv: var(--ok);
+}
+
+.legend [data-level="mid"],
+.table [data-level="mid"] {
+  --lv: var(--accent);
+}
+
+.legend [data-level="low"],
+.table [data-level="low"] {
+  --lv: var(--err);
+}
+
 .scroll {
   overflow-x: auto;
 }
@@ -9,24 +146,217 @@
   font-size: 14px;
 }
 
-.table th,
-.table td {
-  padding: 14px 16px;
+.table thead th {
+  padding: 10px 20px;
   border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
-.table thead th,
-.rate {
-  font-weight: 600;
+.table td,
+.table tbody th {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table tbody tr {
+  animation: slot var(--mech-base) var(--mech-out) both;
+  animation-delay: calc(260ms + var(--r, 0) * 40ms);
+  transition: background-color var(--mech-fast) var(--mech);
+}
+
+.table tbody tr:hover {
+  background: var(--hover);
 }
 
 .table tbody th {
-  font-weight: 400;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
-.rate,
-.number {
-  text-align: right;
+.rank {
+  width: 44px;
+  color: var(--faint);
   font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+}
+
+.table thead .rank {
+  text-align: right;
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dot {
+  flex: none;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+}
+
+.rateCell {
+  width: 42%;
+  min-width: 260px;
+}
+
+.rate {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.rate b {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.track {
+  position: relative;
+  height: 10px;
+  background: var(--tray-fill);
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--w) * 100%);
+  background: var(--lv);
+  transform-origin: left;
+  animation: grow var(--mech-slow) var(--mech) both;
+  animation-delay: calc(320ms + var(--r, 0) * 40ms);
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Program ortalaması: her çubukta aynı yerde kesikli dikey çizgi. */
+.avg {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: calc(var(--avg) * 100%);
+  border-left: 2px dashed var(--text);
+}
+
+.num {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table thead .num {
+  text-align: right;
+}
+
+/* Sıralanabilir başlık: düğme; seçili sütunda ok ink. */
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.sort span {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.sort:hover,
+.sort[data-active] {
+  color: var(--text);
+}
+
+.sort[data-active] span {
+  color: var(--text);
+}
+
+.num .sort {
+  flex-direction: row-reverse;
+}
+
+/* Satırdan katılım tablosuna geçiş: satırın üzerine gelince belirginleşir. */
+.go {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.go a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  opacity: 0.55;
+  transition:
+    opacity var(--mech-fast) var(--mech),
+    border-color var(--mech-fast) var(--mech);
+}
+
+.table tbody tr:hover .go a,
+.go a:focus-visible {
+  border-color: var(--line);
+  opacity: 1;
+}
+
+.go a:hover svg {
+  transform: translateX(3px);
+}
+
+.go svg {
+  transition: transform var(--mech-fast) var(--mech);
+}
+
+/* Üyesi olmayan ekipler: tek satır, sönük. */
+.none td {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.noneLabel {
+  margin-right: 10px;
+  color: var(--text);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board,
+  .table tbody tr,
+  .fill {
+    animation: none;
+  }
 }

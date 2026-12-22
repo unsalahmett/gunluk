@@ -1,113 +1,400 @@
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 14px;
+/* Talep kutusu · güne göre gruplanmış liste. Gün başlığı yapışıktır (üst çubuğun hemen altında); satırın tamamı
+   tıklanır, üzerine gelince solda amber çubuk ve sağda ok belirir. Satır ızgarası: avatar | başlık | atanan | durum |
+   saat. Dar ekranda atanan ve durum başlığın altına iner. */
+.inbox {
+  display: flex;
+  flex-direction: column;
 }
 
-.table th,
-.table td {
-  padding: 14px 16px;
+.group + .group {
+  border-top: 1px solid var(--line);
+}
+
+/* Gün başlığı: kaydırırken üst çubuğun altında kalır; zemini kartla aynı, buzlu. */
+.dayHead {
+  position: sticky;
+  top: 72px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 20px;
   border-bottom: 1px solid var(--line);
-  vertical-align: top;
+  background: var(--surface-pop);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+  font-size: 13px;
+  line-height: 18px;
 }
 
-.table th {
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.table td:not(.title) {
-  white-space: nowrap;
-}
-
-.title {
-  width: 100%;
-  overflow-wrap: anywhere;
-}
-
-.title a {
-  color: inherit;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.title a:hover {
-  text-decoration: underline;
-}
-
-/* AC5: panelde henüz açılmamış talep */
-.unopened td {
+.dayName {
   font-weight: 700;
 }
 
-/* AC4: grubu olmayan talep */
-.unassigned {
+/* Bugün: adın önünde amber kare. */
+.dayHead[data-today] .dayName::before {
+  content: "";
   display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--warn-bg);
-  color: var(--warn-text);
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 2px;
+  background: var(--accent);
+  vertical-align: 1px;
 }
 
-/* GNL-8.3-T1: 2 iş günü içinde ilk yanıtı gelmeyen açık talep */
-.overdue {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 2px 8px;
-  border-radius: 999px;
+.dayCount {
+  color: var(--muted);
   font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.dayNew {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--yumusak);
+  color: var(--aink);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Satır ---------- */
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(120px, 180px) minmax(150px, auto) 76px;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  cursor: pointer;
+  animation: row var(--mech-base) var(--mech-out) both;
+  animation-delay: calc(360ms + var(--n) * 24ms);
+  transition:
+    background-color var(--mech-fast) var(--mech),
+    box-shadow var(--mech-fast) var(--mech);
+}
+
+.row + .row {
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+@keyframes row {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+.row:hover {
+  background: var(--hover);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.rowLink {
+  display: block;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.rowLink:focus-visible {
+  outline: none;
+}
+
+.row:has(.rowLink:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+/* İleride satıra eklenecek bağımsız düğmeler katmanın üstünde durur. */
+.action {
+  position: relative;
+  z-index: 1;
+}
+
+/* Avatar ve açılmamış noktası (AC5). */
+.who {
+  position: relative;
+  display: inline-flex;
+}
+
+.newDot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  border: 2px solid var(--surface-pop);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+/* AC5: panelde henüz açılmamış talep kalın. */
+.unopened .rowLink {
+  font-weight: 700;
+}
+
+.unopened {
+  background: color-mix(in srgb, var(--yumusak) 28%, transparent);
+}
+
+.unopened:hover {
+  background: color-mix(in srgb, var(--yumusak) 45%, var(--hover));
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.owner {
+  color: var(--text);
   font-weight: 600;
-  background: var(--danger-bg);
-  color: var(--danger-text);
 }
 
 .no {
-  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Durum etiketi */
-.status {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--hover);
-  font-size: 12px;
+.assignee {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assigned {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+
+.assigned::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+/* AC4: grubu olmayan talep: kırmızı yazı, önünde kesik çizgili boş kare. */
+.unassigned {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--danger-text);
   font-weight: 700;
 }
 
+.unassigned::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1.5px dashed currentColor;
+}
+
+.statusCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* Durum etiketi: solda durum renginde kare. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 8px;
+  border-radius: var(--r-pill);
+  background: var(--hover);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+.status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+}
+
 .status_open {
-  background: var(--warn-bg);
-  color: var(--warn-text);
+  background: var(--st-open-bg);
+  color: var(--st-open);
 }
 
-.status_claimed {
-  background: #dcecf6;
-  color: #1f6a93;
-}
-
+.status_claimed,
 .status_answered {
-  background: var(--ok-bg);
-  color: var(--ok-text);
+  background: var(--st-progress-bg);
+  color: var(--st-progress);
 }
 
-.status_closed,
+/* Yanıtlandı, Üstlenildi ile aynı renk; şekil ayırır: içi boş kare. */
+.status_answered::before {
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  background: transparent;
+}
+
+.status_closed {
+  background: var(--st-closed-bg);
+  color: var(--st-closed);
+}
+
 .status_cancelled {
-  background: var(--line);
-  color: var(--muted);
+  background: var(--st-cancelled-bg);
+  color: var(--st-cancelled);
 }
 
-:global(:root[data-theme="dark"]) .status_claimed {
-  background: #1b3345;
-  color: #8cc8e8;
-}
-
-/* Atama bekliyor: kırmızı yazı (rozet değil) */
-.unassigned {
-  background: none;
-  padding: 0;
+/* GNL-8.3-T1: 2 iş günü içinde ilk yanıtı gelmeyen açık talep. */
+.overdue {
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  background: var(--danger-bg);
   color: var(--danger-text);
-  font-size: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+.when {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ok yeri hep ayrılır, yalnız görünürlüğü değişir (sütun kaymasın). */
+.chev {
+  display: inline-block;
+  width: 1em;
+  margin-left: 10px;
+  color: var(--link);
+  font-weight: 700;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity var(--mech-fast) var(--mech),
+    transform var(--mech-fast) var(--mech);
+}
+
+.row:hover .chev,
+.row:has(.rowLink:focus-visible) .chev {
+  opacity: 1;
+  transform: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Orta genişlik: atanan ve durum başlığın altına iner. */
+@media (max-width: 1240px) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "who main when"
+      "who tags when";
+    row-gap: 8px;
+  }
+
+  .who {
+    grid-area: who;
+    align-self: start;
+  }
+
+  .main {
+    grid-area: main;
+  }
+
+  .when {
+    grid-area: when;
+    align-self: start;
+  }
+
+  .assignee,
+  .statusCell {
+    grid-area: tags;
+  }
+
+  /* Atanan ve durum aynı hücrede yan yana: durum sağa kayar. */
+  .statusCell {
+    justify-self: end;
+  }
+
+  .assignee {
+    max-width: calc(100% - 180px);
+  }
+}
+
+@media (max-width: 860px) {
+  .dayHead {
+    top: 64px;
+  }
+}
+
+@media (max-width: 640px) {
+  .row {
+    padding: 12px 14px;
+    gap: 12px;
+  }
+
+  .dayHead {
+    padding: 10px 14px;
+  }
+
+  .rowLink {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }

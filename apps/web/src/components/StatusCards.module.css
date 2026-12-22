@@ -1,38 +1,272 @@
-.cards {
+/* Talep kutusunun sol sütunu: tek kart; üstte büyük toplam ve oran çubuğu, ortada dikey durum listesi, altta son
+   14 günün sütunları. Geniş ekranda sayfa kaydırılırken üst çubuğun altında sabit durur.
+   Seçili durum: yumuşak zemin, solda amber çubuk, sayı amber. */
+.menu {
+  position: sticky;
+  top: 88px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+  box-shadow: var(--surface-hi);
+  animation: slot var(--mech-base) var(--mech-out) both;
+  animation-delay: calc(4 * var(--mech-stagger));
+}
+
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.summary {
+  padding: 18px 20px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.kicker {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 4px 0 14px;
+}
+
+.total strong {
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 700;
+  letter-spacing: -1.2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.total span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Oran çubuğu: her parça sayısı kadar yer kaplar (flex-grow), parçalar sırayla soldan açılır. */
+.ratio {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--tray-fill);
+}
+
+.ratio i {
+  flex: var(--w) 1 0;
+  min-width: 3px;
+  background: var(--dot);
+  transform-origin: left;
+  animation: grow var(--mech-slow) var(--mech) both;
+  animation-delay: calc(380ms + var(--k) * 60ms);
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Durum renkleri (tablodaki durum etiketleriyle aynı). Yanıtlandı, Üstlenildi ile aynı renktedir; şekil ayırır. */
+.menu [data-status="open"] {
+  --dot: var(--st-open);
+}
+
+.menu [data-status="claimed"],
+.menu [data-status="answered"] {
+  --dot: var(--st-progress);
+}
+
+.menu [data-status="closed"] {
+  --dot: var(--st-closed);
+}
+
+.menu [data-status="cancelled"] {
+  --dot: var(--st-cancelled);
+}
+
+/* Oran çubuğunda Yanıtlandı taralı çizilir (listede içi boş kare). */
+.ratio i[data-status="answered"] {
+  background: repeating-linear-gradient(135deg, var(--dot) 0 3px, color-mix(in srgb, var(--dot) 45%, transparent) 3px 6px);
+}
+
+/* ---------- Durum listesi ---------- */
+.list {
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+
+.list li {
+  animation: slot var(--mech-base) var(--mech-out) both;
+  animation-delay: calc(320ms + var(--k, 0) * 40ms);
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 14px;
+  text-decoration: none;
+  transition: background-color var(--mech-fast) var(--mech);
+}
+
+.item::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transition: transform var(--mech-base) var(--mech);
+}
+
+.item:hover {
+  background: var(--hover);
+}
+
+.item[aria-current="true"] {
+  background: var(--selected);
+  font-weight: 700;
+}
+
+.item[aria-current="true"]::before {
+  transform: scaleY(1);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.label {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* Durum renginde kare; Tümü'nde dört küçük kare yerine nötr kare. */
+.label::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--dot, var(--faint));
+}
+
+.item[data-status="answered"] .label::before {
+  border: 2px solid var(--dot);
+  background: transparent;
+}
+
+.share {
+  color: var(--faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.count {
+  min-width: 2.2em;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.item[aria-current="true"] .count {
+  color: var(--aink);
+}
+
+/* ---------- Son 14 gün ---------- */
+.trend {
+  margin: 0;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.trend figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.trend figcaption b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.bars {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 16px;
-  margin: 0 0 20px;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: end;
+  gap: 4px;
+  height: 44px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.cards a {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 14px 18px;
-  color: var(--text);
-  text-decoration: none;
-  transition: transform 420ms var(--spring), border-color 200ms;
+.bars li {
+  height: max(3px, calc(var(--h) * 100%));
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--faint) 55%, transparent);
+  transform-origin: bottom;
+  animation: rise var(--mech-base) var(--mech-out) both;
+  animation-delay: calc(500ms + var(--k) * 25ms);
 }
 
-.cards a:hover {
-  transform: translateY(-3px);
+.bars li[data-today] {
+  background: var(--accent);
 }
 
-.cards strong {
-  font-size: 26px;
-  line-height: 1.1;
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
 }
 
-.cards span {
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-}
+/* Dar ekran: menü yapışmaz; durumlar iki sütuna dizilir. */
+@media (max-width: 1000px) {
+  .menu {
+    position: static;
+  }
 
-.active {
-  border-color: var(--amber) !important;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--amber) 45%, transparent), var(--glass-shadow) !important;
+  .list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+  }
 }

@@ -29,7 +29,7 @@
   place-items: center;
   width: 56px;
   height: 56px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: var(--selected);
   color: var(--link);
 }

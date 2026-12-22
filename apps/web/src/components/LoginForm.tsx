@@ -3,8 +3,9 @@
 import { useActionState, useEffect, useState } from "react";
 import { type SendCodeState, type VerifyCodeState, sendLoginCode, verifyLoginCode } from "@/app/login/actions";
 import { CODE_LENGTH, RESEND_SECONDS, isCompleteCode, isValidEmail, normalizeCode } from "@/lib/login-errors";
-import Brand from "./Brand";
-import ThemeToggle from "./ThemeToggle";
+import AuthShell from "./auth/AuthShell";
+import Button, { ArrowIcon } from "./ui/Button";
+import Field from "./ui/Field";
 import styles from "./LoginForm.module.css";
 
 // 28 · GNL-3.1-T5 · Panel girişi: önce e-posta, sonra e-postaya gelen kod. Şifre yok, hesap açılmaz.
@@ -18,6 +19,18 @@ type Step = "email" | "code";
 function secondsLeft(sentAt: number | null, now: number): number {
   if (sentAt === null) return 0;
   return Math.max(0, RESEND_SECONDS - Math.floor((now - sentAt) / 1000));
+}
+
+function StepLabel({ step }: { step: 1 | 2 }) {
+  return (
+    <p className={styles.step}>
+      <span className={styles.stepBars} aria-hidden="true">
+        <i data-on />
+        <i data-on={step === 2 || undefined} />
+      </span>
+      Adım {step} / 2
+    </p>
+  );
 }
 
 export default function LoginForm() {
@@ -62,46 +75,47 @@ export default function LoginForm() {
 
   if (step === "email") {
     return (
-      <main className={styles.page}>
-        <div className={styles.theme}>
-          <ThemeToggle />
-        </div>
-        <div className={styles.logo}>
-          <Brand variant="dikey" />
-        </div>
-        <form action={sendAction} className={styles.card}>
+      <AuthShell>
+        <form action={sendAction} className={styles.form}>
+          <StepLabel step={1} />
           <h1 className={styles.title}>Panele giriş</h1>
           <p className={styles.text}>
-            Divizyon&apos;a kayıtlı e-posta adresinizi yazın. Size {CODE_LENGTH} haneli bir giriş kodu gönderelim.
+            Divizyon&apos;a kayıtlı e-posta adresinizi yazın; size {CODE_LENGTH} haneli, tek kullanımlık bir giriş kodu
+            gönderelim.
           </p>
-          <label htmlFor="login-email" className={styles.label}>
-            E-posta
-          </label>
-          <input
-            id="login-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            autoFocus
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            readOnly={sending}
-            aria-invalid={sendError !== null}
-            aria-describedby={sendError ? "login-email-error" : undefined}
-            className={styles.input}
-          />
-          {sendError && (
-            <p id="login-email-error" role="alert" className={styles.error}>
-              {sendError}
-            </p>
-          )}
-          <button type="submit" disabled={sending || !isValidEmail(email)} className={styles.button} data-busy={sending}>
+          <Field id="login-email" label="E-posta" error={sendError}>
+            <input
+              id="login-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="ad@ornek.com"
+              required
+              autoFocus
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              readOnly={sending}
+              aria-invalid={sendError !== null}
+              aria-describedby={sendError ? "login-email-error" : undefined}
+              className={Field.inputClass}
+            />
+          </Field>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            block
+            busy={sending}
+            disabled={!isValidEmail(email)}
+            trailingIcon={<ArrowIcon />}
+          >
             {sending ? "Kod gönderiliyor…" : "Kod gönder"}
-            <span className={styles.arrow} aria-hidden="true">→</span>
-          </button>
+          </Button>
+          <p className={styles.note}>
+            <LockIcon /> Şifre yok. Her girişte e-postanıza yeni bir kod gelir.
+          </p>
         </form>
-      </main>
+      </AuthShell>
     );
   }
 
@@ -110,69 +124,91 @@ export default function LoginForm() {
   const error = verifyError ?? sendError;
 
   return (
-    <main className={styles.page}>
-        <div className={styles.theme}>
-          <ThemeToggle />
-        </div>
-        <div className={styles.logo}>
-          <Brand variant="dikey" />
-        </div>
-      <div className={styles.card}>
-        <form action={verifyAction} className={styles.stack}>
+    <AuthShell>
+      <div className={styles.form}>
+        <form action={verifyAction} className={styles.form}>
+          <StepLabel step={2} />
           <h1 className={styles.title}>Kodu girin</h1>
           <p className={styles.text}>
-            <strong>{email}</strong> adresine {CODE_LENGTH} haneli bir kod gönderdik.
+            <strong className={styles.email}>{email}</strong> adresine {CODE_LENGTH} haneli bir kod gönderdik.
           </p>
           <input type="hidden" name="email" value={email} />
-          <label htmlFor="login-code" className={styles.label}>
-            {CODE_LENGTH} haneli kod
-          </label>
-          <input
+          <Field
             id="login-code"
-            name="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            autoFocus
-            maxLength={CODE_LENGTH}
-            value={code}
-            onChange={(event) => setCode(normalizeCode(event.target.value))}
-            readOnly={verifying}
-            aria-invalid={error !== null}
-            aria-describedby={error ? "login-code-error" : undefined}
-            className={`${styles.input} ${styles.code}`}
-          />
-          {error ? (
-            <p id="login-code-error" role="alert" className={styles.error}>
-              {error}
-            </p>
-          ) : (
-            <p className={styles.hint}>Kodu e-postanızdan kopyalayıp yapıştırabilirsiniz.</p>
-          )}
-          <button type="submit" disabled={verifying || !isCompleteCode(code)} className={styles.button} data-busy={verifying}>
+            label={`${CODE_LENGTH} haneli kod`}
+            error={error}
+            hint="Kodu e-postanızdan kopyalayıp yapıştırabilirsiniz."
+          >
+            <div className={styles.code}>
+              <input
+                id="login-code"
+                name="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                maxLength={CODE_LENGTH}
+                value={code}
+                onChange={(event) => setCode(normalizeCode(event.target.value))}
+                readOnly={verifying}
+                aria-invalid={error !== null}
+                aria-describedby={error ? "login-code-error" : "login-code-hint"}
+                className={styles.codeInput}
+              />
+              <div className={styles.boxes} aria-hidden="true" data-invalid={error !== null || undefined}>
+                {Array.from({ length: CODE_LENGTH }, (_, index) => (
+                  <span
+                    key={index}
+                    className={styles.box}
+                    data-filled={index < code.length || undefined}
+                    data-current={index === Math.min(code.length, CODE_LENGTH - 1) || undefined}
+                  >
+                    {code[index] ?? ""}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </Field>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            block
+            busy={verifying}
+            disabled={!isCompleteCode(code)}
+            trailingIcon={<ArrowIcon />}
+          >
             {verifying ? "Giriş yapılıyor…" : "Giriş yap"}
-            <span className={styles.arrow} aria-hidden="true">→</span>
-          </button>
+          </Button>
         </form>
 
         <div className={styles.row}>
           <form action={sendAction}>
             <input type="hidden" name="email" value={email} />
-            <button type="submit" disabled={sending || resendIn > 0} className={styles.link}>
-              {resendIn > 0 ? `Kodu tekrar gönder (${resendIn} sn)` : sending ? "Gönderiliyor…" : "Kodu tekrar gönder"}
-            </button>
+            <Button type="submit" variant="ghost" disabled={sending || resendIn > 0}>
+              {resendIn > 0 ? `Kodu tekrar gönder · ${resendIn} sn` : sending ? "Gönderiliyor…" : "Kodu tekrar gönder"}
+            </Button>
           </form>
-          <button
+          <Button
             type="button"
-            className={styles.link}
+            variant="ghost"
             onClick={() => {
               setStep("email");
               setCode("");
             }}
           >
             E-postayı değiştir
-          </button>
+          </Button>
         </div>
       </div>
-    </main>
+    </AuthShell>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <rect x="3" y="7" width="10" height="7" rx="1" />
+      <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+    </svg>
   );
 }

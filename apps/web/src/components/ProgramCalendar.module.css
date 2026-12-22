@@ -1,25 +1,54 @@
-/* Program takvimi (GNL-8.5-T1). Kartlarda backdrop-filter yok: açılır listeler sonraki kartın altında kalmasın. */
+/* Program takvimi (GNL-8.5-T1) · yeni arayüz. İki panel: üstte ekleme formu, altında liste.
+   Panellerde backdrop-filter yok: açılır listeler sonraki panelin altında kalmasın (blur yeni katman açar). */
 .card {
   margin-bottom: 16px;
-  padding: 14px 18px;
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  background: var(--glass-bg);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card);
+  box-shadow: var(--surface-hi);
+  animation: slot var(--mech-base) var(--mech-out) both;
 }
 
+.card + .card {
+  animation-delay: 60ms;
+}
+
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Panel başlığı: üstte, altında ince çizgi (Talep ayarları panelleriyle aynı). */
 .formTitle {
-  margin: 0 0 12px;
-  font-size: 16px;
+  margin: 0;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 800;
+}
+
+.form {
+  margin: 0;
+}
+
+.form .fields,
+.form .actions,
+.form .error {
+  margin-right: 20px;
+  margin-left: 20px;
 }
 
 .fields {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 10px 12px;
+  gap: 14px 16px;
   min-width: 0;
-  margin: 0 0 12px;
+  margin-top: 16px;
+  margin-bottom: 16px;
   padding: 0;
   border: 0;
 }
@@ -27,27 +56,29 @@
 .group {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 12px;
+  gap: 14px 16px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
 }
 
-.field input {
-  min-height: 40px;
-  font: inherit;
+/* Denetimler tasarımın ortak alan yüksekliğini (52 px) kullanır: metin, seçim, tarih ve saat alanı tek hizada.
+   Etiketin büyük harf biçimi alanın içine geçmesin. */
+.field input,
+.field [role="combobox"] {
+  color: var(--text);
   font-weight: 400;
-}
-
-.field input[type="text"]:not([inputmode]),
-.field input[type="time"] {
-  padding: 4px 10px;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .wide {
@@ -61,6 +92,7 @@
 
 .select li {
   white-space: normal;
+  text-transform: none;
 }
 
 .hint {
@@ -83,25 +115,58 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  transition: background-color var(--mech-fast) var(--mech);
 }
 
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row:not(.editing):hover {
+  background: var(--hover);
+}
+
+/* Düzenlenen satır: solda amber çizgi, form satırın içinde açılır. */
 .editing {
   z-index: 2;
   display: block;
+  padding: 0;
+  background: color-mix(in srgb, var(--hover) 60%, transparent);
+}
+
+.editing::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--accent);
+}
+
+.editing .formTitle {
+  padding-top: 14px;
+  border-bottom: 0;
+  font-size: 14px;
 }
 
 .summary {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .details {
   color: var(--muted);
   font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .actions {
@@ -111,27 +176,49 @@
   gap: 8px 12px;
 }
 
+.form .actions {
+  margin-bottom: 18px;
+}
+
 .actions a {
   color: var(--link);
   font-size: 14px;
+  font-weight: 700;
+}
+
+/* Ana eylem (Ekle / Kaydet) amber; ikincil eylemler (Düzenle / Vazgeç) çerçeveli ve küçük. */
+.actions button[type="submit"] {
+  border-color: var(--accent);
+  background: var(--primary-bg);
+  color: var(--primary-text);
 }
 
 .actions .secondary {
-  background: var(--field-bg);
+  min-height: 36px;
+  padding: 0 14px;
+  border-color: var(--line);
+  background: transparent;
   color: var(--text);
+  font-size: 14px;
+}
+
+.actions .secondary:hover:not(:disabled) {
+  border-color: var(--faint);
 }
 
 .empty {
   margin: 0;
+  padding: 18px 20px 20px;
   color: var(--muted);
 }
 
 .error {
-  margin: 8px 0 0;
+  margin: 0 0 16px;
   color: var(--danger-text);
+  font-size: 13px;
 }
 
-/* Ekleme formunun açılır listesi alttaki liste kartının üstünde kalsın. */
+/* Ekleme formunun açılır listesi alttaki liste panelinin üstünde kalsın. */
 .addCard {
   position: relative;
   z-index: 3;

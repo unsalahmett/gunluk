@@ -1,0 +1,94 @@
+/* Kayıt satırındaki küçük görsel önizlemeleri · sert köşe, satırın tıklama katmanının üstünde. */
+.strip {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+.thumb {
+  position: relative;
+}
+
+.open {
+  position: relative;
+  display: block;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--disabled);
+  cursor: zoom-in;
+}
+
+.open img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.open:hover {
+  border-color: var(--text);
+}
+
+.open:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* Satırda gösterilmeyen görsel sayısı: son küçük resmin üstünde. */
+.more {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ink) 60%, transparent);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Kaldırma çarpısı: sağ üst köşede, her zaman görünür; üzerine gelince kırmızılaşır. */
+.remove {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--card);
+  border-radius: var(--r-sm);
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.remove svg {
+  width: 7px;
+  height: 7px;
+}
+
+/* Hareket yok: yalnız renk değişir. */
+.remove:hover,
+.remove:focus-visible {
+  background: var(--err);
+}
+
+/* Dokunmatikte küçük çarpıya basmak kolay olsun: görünmez tıklama alanı büyütülür. */
+.remove::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.remove:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}

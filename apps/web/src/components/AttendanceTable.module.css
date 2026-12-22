@@ -1,4 +1,4 @@
-/* Gün sayısı arttıkça tablo yatayda kayar; sayfa taşmaz. */
+/* Katılım tablosu · ekip başlıklarıyla gruplu (ekip renginde hafif zemin), mekanik giriş. Gün sayısı artınca yatayda kayar. */
 .scroll {
   overflow-x: auto;
 }
@@ -10,110 +10,392 @@
   font-size: 14px;
 }
 
-.table th,
-.table td {
-  padding: 14px 16px;
+.table thead th {
+  padding: 12px 12px 10px;
   border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--tray-fill) 55%, transparent);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
-.table thead th {
+.table thead th.person {
+  padding-left: 20px;
+}
+
+.day {
+  width: 64px;
+  text-align: center;
+}
+
+.day small,
+.day time {
+  display: block;
+}
+
+.day small {
+  color: var(--faint);
+  font-size: 10px;
+}
+
+.day time {
+  color: var(--text);
+}
+
+.table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+/* Ekip başlığı: ekip renginde hafif zemin, ekip adı renkli etikette; yanında kişi sayısı, doluluk rayı ve oranı. */
+.group th {
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--squad, var(--accent)) 7%, transparent);
+  text-align: left;
+}
+
+.groupInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 20px;
+}
+
+.groupName {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px 3px 8px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--squad, var(--accent)) 16%, transparent);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.groupName::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--squad, var(--accent));
+}
+
+.groupCount,
+.groupRate {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.groupMeter {
+  display: block;
+  width: 96px;
+  height: 5px;
+  margin-left: auto;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--tray-fill);
+}
+
+.groupMeter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--squad, var(--accent));
+  transform-origin: left;
+  animation: grow var(--mech-slow) var(--mech) 300ms both;
+}
+
+.groupRate {
+  min-width: 82px;
+  color: var(--text);
+  font-weight: 700;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Satırın tamamı tıklanır: addaki bağlantı satırı kaplayan görünmez bir katman açar. */
+.row {
+  position: relative;
+  animation: row var(--mech-base) var(--mech-out) both;
+  animation-delay: calc(var(--n) * 22ms);
+  transition: background-color var(--mech-fast) var(--mech);
+}
+
+@keyframes row {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+.row:hover {
+  background: var(--hover);
 }
 
 .person {
+  position: relative;
+  padding: 10px 12px 10px 20px;
+  border-bottom: 1px solid var(--line);
   font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
 }
 
-.table thead .person {
-  font-weight: 600;
+/* Seçili satır (geçmiş paneli açık): solda amber çubuk. */
+.row .person::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transition: transform var(--mech-base) var(--mech);
 }
 
-.person a {
-  color: inherit;
-}
-
-/* Kayıt geçmişi paneli açık olan katılımcının satırı. */
 .selected {
   background: var(--selected);
 }
 
-.day,
+.selected .person::before {
+  transform: scaleY(1);
+}
+
+.rowLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.rowLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.rowLink:focus-visible {
+  outline: none;
+}
+
+.row:has(.rowLink:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.row:hover .name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Son 7 program gününde 4+ gün kayıt: adın yanında küçük amber etiket. */
+.fire {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--primary-text);
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
 .cell {
   text-align: center;
 }
 
+/* İşaretler · kabarcık matrisi: anlam yalnız renge dayanmaz; boyut ve dolgu da ayrıdır.
+   Kayıt var: büyük dolu amber daire + dışında ince hale. Kayıt yok: küçük boş halka.
+   Ekipte değil: minik soluk nokta. Girdi, kaldırıldı: kırmızı halka + çapraz çizgi. */
 .filled,
-.empty {
+.empty,
+.removed,
+.none {
+  position: relative;
   display: inline-block;
-  width: 14px;
-  height: 14px;
+  box-sizing: border-box;
   border-radius: 50%;
   vertical-align: middle;
 }
 
-/* Dolu: kayıt var. Boş: kayıt yok (yalnız çerçeve). Renk dışında doluluk farkıyla da ayrılır. */
 .filled {
-  background: var(--link);
+  width: 18px;
+  height: 18px;
+  background: var(--accent);
+  outline: 1.5px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 3px;
 }
 
 .empty {
-  border: 2px solid var(--field-border);
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--faint);
+  opacity: 0.75;
 }
 
 .none {
-  display: inline-block;
-  width: 14px;
+  width: 5px;
+  height: 5px;
+  background: var(--line);
 }
 
-/* 04 · GNL-8.2-T2: girdi ama yayından kaldırıldı. Kırmızı çerçeve ve çapraz çizgi: renk dışında biçimle de ayrılır. */
 .removed {
-  display: inline-block;
   width: 14px;
   height: 14px;
-  border: 2px solid #a11b1b;
-  border-radius: 50%;
-  vertical-align: middle;
-  background: linear-gradient(45deg, transparent 42%, #a11b1b 42%, #a11b1b 58%, transparent 58%);
+  border: 1.5px solid var(--err);
 }
 
-/* Yanan çerçeve: dönen konik degrade, kısık parlaklıkta (dikkat çeker ama okumayı bozmaz). */
-@property --fire-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
+.removed::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  background: var(--err);
+  transform: translateY(-50%) rotate(-45deg);
 }
 
-.fire {
+/* Kabarcıklar satırla birlikte sırayla büyüyerek yerine oturur. */
+.cell > span {
+  animation: bubble var(--mech-base) var(--mech-out) both;
+  animation-delay: calc(var(--n) * 22ms + var(--i) * 30ms + 120ms);
+}
+
+@keyframes bubble {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* Üzerine gelince: gün ve durum yazan küçük bilgi kartı. */
+.cell {
   position: relative;
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 8px;
-  isolation: isolate;
 }
 
-.fire::before {
-  content: "";
+.cell[data-tip]:hover::after {
+  content: attr(data-tip);
   position: absolute;
-  inset: -1.5px;
-  z-index: -2;
-  border-radius: inherit;
-  background: conic-gradient(from var(--fire-angle), #fab758, #e2532b, transparent 35%, #fab758 60%, #e2532b 80%, #fab758);
-  opacity: 0.55;
-  animation: fire-spin 4s linear infinite;
+  bottom: calc(100% - 6px);
+  left: 50%;
+  z-index: 2;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-pop);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+  box-shadow: var(--shadow-2);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: tip var(--mech-fast) var(--mech-out) both;
 }
 
-.fire::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: var(--card);
+@keyframes tip {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
 }
 
-@keyframes fire-spin {
-  to {
-    --fire-angle: 360deg;
+.cell:hover > span {
+  transform: scale(1.15);
+  transition: transform var(--mech-fast) var(--mech);
+}
+
+/* Toplam: halka + oran, altında kayıt bırakılan gün / ekipte olunan gün. */
+.table thead th.totalCol {
+  padding-right: 20px;
+  text-align: right;
+}
+
+.total {
+  width: 1%;
+  padding-right: 20px !important;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.totalInner {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.totalText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+}
+
+.totalText b {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.totalText small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.ring {
+  flex: none;
+  transform: rotate(-90deg);
+}
+
+.ringTrack,
+.ringBar {
+  fill: none;
+  stroke-width: 4;
+}
+
+.ringTrack {
+  stroke: var(--tray-fill);
+}
+
+.ringBar {
+  stroke: var(--squad, var(--accent));
+  stroke-linecap: round;
+  animation: ring var(--mech-slow) var(--mech) both;
+  animation-delay: calc(var(--n) * 22ms + 260ms);
+}
+
+@keyframes ring {
+  from {
+    stroke-dasharray: 0 100;
   }
 }

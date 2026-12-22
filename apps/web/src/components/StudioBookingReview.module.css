@@ -1,4 +1,5 @@
-/* Panelde stüdyo rezervasyon onayı (R-25). */
+/* Panelde stüdyo rezervasyon onayı (R-25) · yeni arayüz. Onayla amber (satırın ana eylemi), Reddet çerçeveli;
+   ret notu açılınca Reddet kırmızı dolgulu olur (geri alınamaz eylem). */
 .form {
   display: flex;
   flex: 0 1 320px;
@@ -7,56 +8,66 @@
 }
 
 .label {
-  font-weight: 600;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
 }
 
 .textarea {
   width: 100%;
-  padding: 8px;
-  font: inherit;
+  min-height: 0;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 20px;
   resize: vertical;
 }
 
 .hint {
   margin: 0;
-  font-size: 13px;
   color: var(--muted);
+  font-size: 12px;
 }
 
 .error {
   margin: 0;
   color: var(--danger-text);
+  font-size: 13px;
 }
 
 .actions {
   display: flex;
+  justify-content: flex-end;
   gap: 8px;
 }
 
 .button,
 .primary,
 .danger {
-  min-height: 36px;
-  padding: 8px 16px;
-  border-radius: 4px;
-  font: inherit;
-  cursor: pointer;
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.button {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--text);
+}
+
+.button:hover:not(:disabled) {
+  border-color: var(--faint);
 }
 
 .primary {
-  border: 1px solid currentColor;
-  font-weight: 600;
+  border-color: var(--accent);
+  background: var(--primary-bg);
+  color: var(--primary-text);
 }
 
 .danger {
-  border: 1px solid var(--danger-text);
+  border-color: var(--danger-text);
   background: var(--danger-text);
   color: #fff;
-}
-
-.button:disabled,
-.primary:disabled,
-.danger:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
 }

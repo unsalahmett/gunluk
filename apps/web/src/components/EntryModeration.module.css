@@ -6,13 +6,18 @@
 }
 
 .label {
-  font-weight: 600;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
 }
 
+/* §7.11 çok satırlı alan: köşe 16, 2 px ink kenar, odakta accent. */
 .textarea {
   width: 100%;
-  padding: 8px;
-  font: inherit;
+  min-height: 96px;
+  padding: 14px 16px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-sm);
   resize: vertical;
 }
 
@@ -35,21 +40,20 @@
 .button,
 .danger {
   align-self: flex-start;
-  min-height: 36px;
-  padding: 8px 16px;
-  font: inherit;
+  min-height: 44px;
+  padding: 0 20px;
   cursor: pointer;
 }
 
+/* §7.6 tehlikeli: err zemin, #FFFFFF yazı. */
 .danger {
-  border: 1px solid var(--danger-text);
-  border-radius: 4px;
-  background: var(--danger-text);
-  color: #fff;
+  border-color: var(--err);
+  background: var(--err);
+  color: #ffffff;
 }
 
 .button:disabled,
 .danger:disabled {
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: 0.45;
 }

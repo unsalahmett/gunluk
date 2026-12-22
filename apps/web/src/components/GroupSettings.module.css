@@ -1,78 +1,243 @@
-/* Talep ayarları: gruplar bölümü (GNL-8.1-T2) */
-.list {
+/* Talep ayarları · Gruplar paneli (GNL-8.1-T2). Her grup kendi kartında: ad + anahtar, sorumlu olduğu konular,
+   avatarlı üye etiketleri, kişi seçip ekleme. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+  box-shadow: var(--surface-hi);
+  animation: slot var(--mech-base) var(--mech-out) 120ms both;
+}
+
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.head {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.title h2 {
   margin: 0;
-  padding: 0;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 800;
+}
+
+.count {
+  padding: 2px 8px;
+  border-radius: var(--r-xs);
+  background: var(--tray-fill);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.empty {
+  margin: 0;
+  padding: 32px 20px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 14px;
   list-style: none;
 }
 
 .group {
-  margin-bottom: 16px;
-  padding: 12px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass-bg);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
-  border-radius: 6px;
+  padding: 2px 14px 14px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
 }
 
+.foot {
+  padding: 0 14px 18px;
+}
+
+/* Sorumlu olduğu konular. */
+.owns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px 10px;
+}
+
+.topicTag {
+  padding: 3px 8px;
+  border-radius: var(--r-xs);
+  background: var(--yumusak);
+  color: var(--aink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.none {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+/* ---------- Üyeler ---------- */
 .members {
-  margin-left: 24px;
-  padding-left: 12px;
-  border-left: 2px solid var(--line);
+  margin-left: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.members[data-pending] {
+  opacity: 0.6;
 }
 
 .subheading {
-  margin: 4px 0;
-  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
 }
 
-.empty {
-  margin: 4px 0;
-  color: var(--muted);
-  font-size: 14px;
+.subheading span {
+  color: var(--text);
+}
+
+.noMembers {
+  margin: 0 0 10px;
+  color: var(--danger-text);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .memberList {
-  margin: 0 0 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
   padding: 0;
   list-style: none;
 }
 
 .member {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 2px 0;
+  gap: 6px;
+  height: 32px;
+  padding: 0 4px 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.memberName {
+  white-space: nowrap;
+}
+
+.passive {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.passive small {
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.remove.remove {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  min-height: 0;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.remove.remove:hover:not(:disabled) {
+  background: var(--danger-bg);
+  color: var(--danger-text);
 }
 
 .add {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
+  gap: 8px;
 }
 
-.label {
+.picker {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field-bg);
+}
+
+.picker [role="combobox"] {
+  min-height: 34px;
   font-size: 14px;
-  font-weight: 600;
 }
 
-.members select,
-.members button {
-  min-height: 36px;
-  padding: 4px 12px;
-  font: inherit;
+.picker [role="listbox"] {
+  top: calc(100% + 6px);
+  left: -11px;
+  min-width: calc(100% + 20px);
 }
 
-.members button {
-  cursor: pointer;
+.addButton.addButton {
+  min-height: 0;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
 }
 
-.members button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
+.addButton.addButton:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #221f1c;
 }
 
 .error {
   margin: 8px 0 0;
   color: var(--danger-text);
+  font-size: 13px;
 }

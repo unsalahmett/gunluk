@@ -15,17 +15,33 @@
 .title {
   margin: 0;
   font-size: clamp(24px, 4vw, 48px);
+  line-height: 1.15;
+  font-weight: 800;
+}
+
+/* Başlığın altında kısa amber çizgi (yeni arayüzün vurgu rengi). */
+.title::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin: 14px auto 0;
+  border-radius: 2px;
+  background: #ffb347;
 }
 
 .time {
   margin: 0;
   font-size: clamp(16px, 2vw, 24px);
-  color: #60697b;
+  color: #6b6258;
 }
 
 .qr {
-  width: min(70vh, 80vw);
-  height: min(70vh, 80vw);
+  width: min(66vh, 80vw);
+  height: min(66vh, 80vw);
+  padding: 12px;
+  border: 1px solid #e6e1d8;
+  border-radius: 10px;
 }
 
 .qr svg {
@@ -37,16 +53,18 @@
 .hint {
   margin: 0;
   font-size: clamp(14px, 1.6vw, 20px);
-  color: #60697b;
+  color: #6b6258;
 }
 
 .button {
-  padding: 8px 14px;
-  border: 1px solid #8c93a1;
-  border-radius: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1.5px solid #8c8173;
+  border-radius: 6px;
   background: transparent;
   color: #212121;
   font: inherit;
+  font-weight: 700;
   cursor: pointer;
 }
 

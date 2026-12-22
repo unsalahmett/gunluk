@@ -1,25 +1,37 @@
 /* Katılım tablosunun yanında açılan katılımcı kayıt geçmişi paneli. */
+/* §5.2 kâğıt kart: card zemin, köşe 18, Gölge 1, kenar yok. */
 .panel {
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 0;
+  border-radius: var(--r-md);
   padding: 16px;
   font-size: 14px;
+  line-height: 20px;
   text-align: left;
-  background: var(--glass-bg);
+  background: var(--surface-pop);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+  box-shadow: var(--shadow-1);
   animation: rise 460ms var(--flow) both;
 }
 
 .header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
 .title {
   margin: 0;
   font-size: 18px;
-  line-height: 1.3;
+  line-height: 24px;
 }
 
 .close {
@@ -32,10 +44,11 @@
   color: var(--muted);
 }
 
+/* §7.22 bilgi kutusu: köşe 14, padding 14, 14/20. */
 .notice {
   margin: 0 0 16px;
-  padding: 8px 12px;
-  border-radius: 6px;
+  padding: 14px;
+  border-radius: var(--r-sm);
   background: var(--warn-bg);
 }
 
@@ -58,7 +71,7 @@
 .day {
   margin: 0 0 8px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .entry {
@@ -70,7 +83,7 @@
   display: block;
   margin: 0 -8px;
   padding: 8px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   color: inherit;
   text-decoration: none;
 }
@@ -95,22 +108,23 @@
 }
 
 .kind {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text);
 }
 
 .body {
   margin: 4px 0 0;
-  line-height: 1.45;
+  line-height: 20px;
   overflow-wrap: anywhere;
 }
 
 /* 04 · GNL-8.2-T2: yayından kaldırılan kayıt etiketi. */
 .removed {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: #a11b1b;
-  color: #fff;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--err);
+  color: #ffffff;
   font-size: 12px;
+  line-height: 16px;
   font-weight: 700;
 }

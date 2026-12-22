@@ -1,0 +1,80 @@
+/* Kayıt satırında hızlı kaldırma · satırın tıklama katmanının üstünde, hareketsiz. */
+.trigger,
+.restoreForm {
+  position: relative;
+  z-index: 2;
+}
+
+.trigger {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-soft-sm);
+  background: transparent;
+  color: var(--muted);
+  transition:
+    color var(--mech-fast) var(--mech),
+    background-color var(--mech-fast) var(--mech),
+    border-color var(--mech-fast) var(--mech);
+}
+
+.trigger:hover,
+.trigger:focus-visible {
+  border-color: color-mix(in srgb, var(--err) 35%, transparent);
+  background: color-mix(in srgb, var(--err) 10%, transparent);
+  color: var(--err);
+}
+
+.restoreForm {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.restore {
+  min-height: 28px;
+  padding: 0 10px;
+  border-width: 1px;
+  border-radius: var(--r-soft-sm);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.restoreError {
+  max-width: 160px;
+  color: var(--danger-text);
+  font-size: 11px;
+  line-height: 14px;
+  white-space: normal;
+}
+
+/* Pencere metni. */
+.title {
+  margin: 0 0 4px;
+  font-size: 20px;
+  line-height: 26px;
+}
+
+.summary {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: var(--r-soft-sm);
+  background: var(--hover);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}

@@ -1,9 +1,19 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { UYGULAMA_ADI } from "@gunluk/shared";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-jakarta", display: "swap" });
+// Marka fontu: THICCCBOI (divizyon.org ile aynı). SIL Open Font License 1.1; lisans: ./fonts/thicccboi/OFL.txt
+const brandFont = localFont({
+  src: [
+    { path: "./fonts/thicccboi/THICCCBOI-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/thicccboi/THICCCBOI-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/thicccboi/THICCCBOI-Bold.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/thicccboi/THICCCBOI-Black.woff2", weight: "900", style: "normal" },
+  ],
+  variable: "--font-brand",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: `${UYGULAMA_ADI} · Panel`,
@@ -14,7 +24,7 @@ const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("panel-tema");i
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="tr" className={jakarta.variable} suppressHydrationWarning>
+    <html lang="tr" className={brandFont.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

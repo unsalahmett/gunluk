@@ -1,4 +1,8 @@
+/* Katılım · üstte filtreler, altında özet kartları ve grafikler, en altta gruplu tablo (Genel bakış dili). */
 .page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   max-width: 1200px;
 }
 
@@ -26,4 +30,92 @@
     max-height: calc(100vh - 48px);
     overflow-y: auto;
   }
+}
+
+/* Tablo panosu: başlıkta ad, katılımcı sayısı ve işaret açıklaması; altında gruplu tablo. */
+.results {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+  box-shadow: var(--surface-hi);
+  animation: slot var(--mech-base) var(--mech-out) both;
+  animation-delay: calc(7 * var(--mech-stagger));
+}
+
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.resultsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 18px 20px 16px;
+}
+
+.resultsTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.resultsTitle h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
+}
+
+.countChip {
+  padding: 2px 9px;
+  border-radius: var(--r-pill);
+  background: var(--yumusak);
+  color: var(--aink);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Boş durum: ortada ikon kutusu ve kısa yönlendirme; kesik çizgili hafif çerçeve. */
+.emptyCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 56px 20px;
+  border: 1.5px dashed var(--line);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  color: var(--muted);
+  text-align: center;
+  animation: slot var(--mech-base) var(--mech-out) 80ms both;
+}
+
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 16px;
+  border-radius: var(--r-md);
+  background: var(--yumusak);
+  color: var(--aink);
+}
+
+.emptyCard p {
+  margin: 0 0 6px;
+}
+
+.emptyTitle {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
 }

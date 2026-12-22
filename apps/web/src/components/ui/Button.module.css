@@ -1,0 +1,112 @@
+/* Web paneli bileşen seti · Düğme. Sert köşe (--r-pill), net kenar, kısa basma geri bildirimi. */
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1.5px solid transparent;
+  border-radius: var(--r-pill);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  letter-spacing: 0.1px;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color 160ms, border-color 160ms, color 160ms, transform 90ms ease-out;
+}
+
+.button:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.button[data-busy] {
+  opacity: 1;
+  cursor: progress;
+}
+
+.lg {
+  min-height: 52px;
+  padding: 0 24px;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.block {
+  width: 100%;
+}
+
+.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #221f1c;
+}
+
+.primary:not(:disabled):hover {
+  border-color: #f5a42e;
+  background: #f5a42e;
+}
+
+.secondary {
+  border-color: var(--faint);
+  background: transparent;
+  color: var(--ink);
+}
+
+.secondary:not(:disabled):hover {
+  border-color: var(--ink);
+}
+
+.ghost {
+  min-height: 44px;
+  padding: 0 4px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.ghost:not(:disabled):hover {
+  color: var(--aink);
+}
+
+.danger {
+  border-color: var(--err);
+  background: var(--err);
+  color: #ffffff;
+}
+
+/* Sağdaki ok: hover'da hafif ileri kayar. */
+.icon {
+  display: inline-grid;
+  place-items: center;
+  transition: transform 200ms var(--flow);
+}
+
+.button:not(:disabled):hover .icon {
+  transform: translateX(3px);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

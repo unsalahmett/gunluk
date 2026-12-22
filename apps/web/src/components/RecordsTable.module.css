@@ -1,48 +1,273 @@
-.scroll {
-  overflow-x: auto;
+/* Kayıt akışı · gün gün paneller; her panelde başlık (gün adı, tür dağılımı) ve kayıt satırları.
+   Satırın rengi türünden gelir (--k, --k-bg): avatar rozeti, tür etiketi, seçili çubuk.
+   Hareket mekanik: paneller sırayla (--g), satırlar sırayla (--n) yerine oturur. */
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 14px;
+.day {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+  box-shadow: var(--surface-hi);
+  animation: slot var(--mech-base) var(--mech-out) both;
+  animation-delay: calc(var(--g, 0) * var(--mech-stagger));
 }
 
-.table th,
-.table td {
-  padding: 14px 16px;
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ---------- Gün başlığı ---------- */
+.dayHead {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 16px 20px 14px;
   border-bottom: 1px solid var(--line);
-  vertical-align: top;
 }
 
-.table th {
+.dayTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+
+.dayTitle small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.dayMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.dayKinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Günün tür sayıları: türün renginde küçük etiket. */
+.dayKind {
+  --k: var(--muted);
+  --k-bg: var(--tray-fill);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--k-bg);
+  color: var(--k);
+  font-size: 12px;
+  line-height: 18px;
   font-weight: 600;
-  white-space: nowrap;
 }
 
-.table td:not(.body) {
-  white-space: nowrap;
+.dayKind b {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
-.body {
-  width: 100%;
-  /* Dar ekranda metin sütunu birkaç harfe sıkışmasın; tablo genişler, kutu kaydırılır. */
-  min-width: 16rem;
-  overflow-wrap: anywhere;
+.dayCount {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dayCount b {
+  color: var(--text);
+  font-size: 15px;
+}
+
+/* Başlığın altındaki ince şerit: günün tür dağılımı, soldan dolar. */
+.dayBar {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  display: flex;
+  height: 2px;
+  transform-origin: left;
+  animation: grow var(--mech-slow) var(--mech-out) both;
+  animation-delay: calc(160ms + var(--g, 0) * var(--mech-stagger));
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.dayBarPart {
+  flex: var(--w, 1) 1 0;
+  background: var(--k);
+}
+
+/* Tür renkleri: satır, gün etiketi ve şerit parçası aynı kuralı kullanır. */
+.row[data-kind="interaction"],
+.dayKind[data-kind="interaction"],
+.dayBarPart[data-kind="interaction"] {
+  --k: var(--kind-interaction);
+  --k-bg: var(--kind-interaction-bg);
+}
+
+.row[data-kind="experience"],
+.dayKind[data-kind="experience"],
+.dayBarPart[data-kind="experience"] {
+  --k: var(--kind-experience);
+  --k-bg: var(--kind-experience-bg);
+}
+
+.row[data-kind="work_done"],
+.dayKind[data-kind="work_done"],
+.dayBarPart[data-kind="work_done"] {
+  --k: var(--kind-work);
+  --k-bg: var(--kind-work-bg);
+}
+
+/* ---------- Satırlar ---------- */
+.list {
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
 }
 
 /* Satırın tamamı tıklanır: metin bağlantısı (rowLink) satırı kaplayan görünmez bir katman açar. */
 .row {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 8px;
+  padding: 12px 12px;
+  border-radius: var(--r-sm);
+  animation: row var(--mech-base) var(--mech-out) both;
+  animation-delay: calc(120ms + var(--n) * 28ms);
+  transition: background-color var(--mech-fast) var(--mech);
+}
+
+.row + .row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 12px;
+  left: 66px;
+  height: 1px;
+  background: var(--line);
+  transition: opacity var(--mech-fast) var(--mech);
+}
+
+@keyframes row {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
 }
 
 .row:hover {
   background: var(--hover);
 }
 
+/* Seçili satır (detay paneli açık): solda türün renginde çubuk, zemin yumuşak amber. */
+.row::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: -8px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent);
+  transform: scaleY(0);
+  transition: transform var(--mech-base) var(--mech);
+}
+
+.selected {
+  background: var(--selected);
+}
+
+.selected::after {
+  transform: scaleY(1);
+}
+
+.row:hover + .row::before,
+.row:hover::before,
+.selected::before,
+.selected + .row::before {
+  opacity: 0;
+}
+
+/* Avatar: ekip renginde halka ve zemin, sağ altta türün rozeti. */
+.avatar {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 42px;
+}
+
+.face {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--tint);
+  box-shadow: 0 0 0 2px var(--surface-pop), 0 0 0 3.5px color-mix(in srgb, var(--ring) 55%, transparent);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mark {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--k-bg);
+  color: var(--k);
+}
+
 .rowLink {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   color: inherit;
+  font-weight: 400;
   text-decoration: none;
 }
 
@@ -50,6 +275,7 @@
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: inherit;
 }
 
 .rowLink:focus-visible {
@@ -61,109 +287,150 @@
   outline-offset: -2px;
 }
 
-/* Detay paneli açık olan kayıt. */
-.selected {
-  background: var(--selected);
+/* Üst satır: ad (kalın), ekip, tür etiketi, sağda saat. */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.squad {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.squad::before {
+  content: "·";
+  margin-right: 10px;
+  color: var(--faint);
+}
+
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--k-bg);
+  color: var(--k);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.kind::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.time {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Metin en çok iki satır; tam metin detay panelinde. */
+.excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--text) 86%, var(--muted));
+  font-size: 14px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.row[data-removed] .excerpt {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--err) 60%, transparent);
+}
+
+.row[data-removed] .face {
+  filter: grayscale(1);
+  opacity: 0.7;
 }
 
 /* 04 · GNL-8.2-T2: yayından kaldırılan kayıt etiketi. */
 .removed {
   display: inline-block;
   margin-right: 6px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: #a11b1b;
-  color: #fff;
-  font-size: 12px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--err);
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 18px;
   font-weight: 700;
+  text-decoration: none;
+  vertical-align: 1px;
 }
 
-/* Katılımcı: baş harfli yuvarlak + ad */
-.person {
-  display: inline-flex;
+/* Sağ uç: görseller, hızlı kaldırma ve ok. */
+.side {
+  display: flex;
+  flex: none;
   align-items: center;
-  gap: 10px;
-  font-weight: 600;
+  gap: 12px;
 }
 
-.person i {
+/* Ok yeri hep ayrılır, yalnız görünürlüğü değişir: genişlik değişseydi görseller kayardı. */
+.chev {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--selected);
+  width: 16px;
   color: var(--link);
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 800;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity var(--mech-fast) var(--mech),
+    transform var(--mech-fast) var(--mech);
 }
 
-/* Tür etiketi */
-.kind {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--hover);
-  font-size: 12px;
-  font-weight: 700;
+.row:hover .chev,
+.selected .chev {
+  opacity: 1;
+  transform: none;
 }
 
-.kind_work_done {
-  background: #ece7fb;
-  color: #5a3fc0;
+@media (max-width: 640px) {
+  .row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .side {
+    width: 100%;
+    padding-left: 56px;
+  }
+
+  .side:not(:has(button, a, img)) {
+    display: none;
+  }
+
+  .chev {
+    display: none;
+  }
 }
 
-.kind_learning {
-  background: #def5ea;
-  color: #1f7a50;
-}
-
-.kind_interaction {
-  background: #fbe3ec;
-  color: #b0305f;
-}
-
-.kind_experience {
-  background: #e7f3d3;
-  color: #52751a;
-}
-
-.kind_memory {
-  background: #fdebd5;
-  color: #a85d0b;
-}
-
-:global(:root[data-theme="dark"]) .kind_work_done {
-  background: #2f2750;
-  color: #c8b8ff;
-}
-
-:global(:root[data-theme="dark"]) .kind_learning {
-  background: #163a2a;
-  color: #8fe0b6;
-}
-
-:global(:root[data-theme="dark"]) .kind_interaction {
-  background: #402030;
-  color: #f4a6c3;
-}
-
-:global(:root[data-theme="dark"]) .kind_experience {
-  background: #2c3a16;
-  color: #bfe07a;
-}
-
-:global(:root[data-theme="dark"]) .kind_memory {
-  background: #433017;
-  color: #f6c981;
-}
-
-/* Metin tek satırda kesilir; tam metin detay panelinde. */
-.excerpt {
-  display: block;
-  max-width: 36ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+@media (prefers-reduced-motion: reduce) {
+  .day,
+  .row,
+  .dayBar {
+    animation: none;
+  }
 }

@@ -1,97 +1,228 @@
-/* Panel tasarım sistemi: renk değişkenleri, cam yüzeyler ve temel öğeler.
-   Tema <html data-theme="light|dark"> ile seçilir (layout.tsx'teki betik); komponent CSS'leri renk yerine bu değişkenleri kullanır. */
+/* Panel tasarım sistemi · Divizyon Günlüğü tasarım kuralları v2'ye göre (mobil ile aynı dil: defter hissi).
+   Tema <html data-theme="light|dark"> ile seçilir (layout.tsx'teki betik); komponent CSS'leri renk yerine bu değişkenleri kullanır.
+   Renk, yazı, ölçü ve köşe değerleri kurallardaki tokenlardır; yeni değer icat edilmez. */
 :root {
   color-scheme: light;
-  --bg: #edeff4;
-  --card: #fff;
-  --text: #212121;
-  --muted: #60697b;
-  --line: #dfe3eb;
-  --field-border: #8c93a1;
-  --field-bg: #fff;
-  --hover: #f6f7fa;
-  --selected: #fff1dc;
-  --amber: #fab758;
-  --link: #8a5300;
-  --danger-text: #b3261e;
-  --danger-bg: #fdecec;
-  --warn-text: #7a5200;
-  --warn-bg: #fff4d6;
-  --ok-text: #1f6b3a;
-  --ok-bg: #e3f4e8;
-  --primary-bg: #212121;
-  --primary-text: #fefefe;
-  --glass-bg: rgba(255, 255, 255, 0.58);
-  --glass-border: rgba(0, 0, 0, 0.1);
-  --glass-hi: rgba(255, 255, 255, 0.75);
-  --glass-shadow: 0 1px 2px rgba(30, 34, 40, 0.06), 0 10px 30px rgba(30, 34, 40, 0.07);
-  --side-bg: #fff;
+
+  /* §2.1 ana tokenlar */
+  /* Web paneli: ciddi, düz zemin; renkler §2.1 paletinden (zemin = disabled tonu #E6DCCB, kart = card). */
+  --paper: #f3f1ec;
+  --card-c: #ffffff;
+  --rule: #e6e1d8;
+  --ink: #221f1c;
+  --soft: #6b6259;
+  --faint: #8c8173;
+  --accent: #ffb347;
+  --aink: #a85600;
+  --yumusak: #ffefd6;
+  --tape: #f3dc93;
+  --ok: #1f8455;
+  --err: #c8442f;
+  --hata-zemin: #f8e1dc;
+  --disabled: #efe7d9;
+
+  /* §2.2 yarı saydamlar */
+  --scrim: rgba(30, 34, 40, 0.32);
+  --chip-fill: rgba(255, 255, 255, 0.75);
+  --chip-border: rgba(17, 24, 39, 0.08);
+  --tray-fill: rgba(33, 33, 33, 0.06);
+  --hairline: rgba(33, 33, 33, 0.12);
+  --btn2-bg: #ffffff;
+  --sheet-fill: rgba(255, 255, 255, 0.78);
+  --field-fill: rgba(255, 255, 255, 0.92);
+
+  /* §2.3 kayıt türleri (KIND_STYLES) */
+  --kind-interaction: #6a3fb2;
+  --kind-interaction-bg: #efe7fb;
+  --kind-experience: #1e7a49;
+  --kind-experience-bg: #e2f5e8;
+  --kind-work: #9a5a00;
+  --kind-work-bg: #fff0d9;
+
+  /* §2.4 squad renkleri */
+  --squad-gunluk: #e0701a;
+  --squad-gunluk-bg: #ffebd6;
+  --squad-360: #7e4fc0;
+  --squad-360-bg: #efe7fb;
+  --squad-market: #23955a;
+  --squad-market-bg: #e2f5e8;
+  --squad-izleme: #2f7fd0;
+  --squad-izleme-bg: #e3effc;
+
+  /* §2.5 talep durumu */
+  --st-open: #2f57a8;
+  --st-open-bg: #e7eefb;
+  --st-progress: #8a5300;
+  --st-progress-bg: #fdebcb;
+  --st-closed: #1f7a5e;
+  --st-closed-bg: #e3f6f0;
+  --st-cancelled: #4a5262;
+  --st-cancelled-bg: #edeff4;
+
+  /* §4.3 köşe ölçeği */
+  /* Web paneli: ciddi ama sert olmayan, hafif yumuşak köşeler (mobildeki 10–28'den küçük). */
+  --r-xs: 3px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 12px;
+  --r-xl: 14px;
+  --r-pill: 6px;
+  /* İç yumuşaklık: dış bloklar köşeli kalır; açılır pencereler ve içlerindeki öğeler hafif yuvarlak. */
+  --r-soft-sm: 6px;
+  --r-soft: 10px;
+  --r-soft-lg: 14px;
+
+  /* §5.4 gölge düzeyleri */
+  --shadow-1: 0 5px 17px rgba(30, 34, 40, 0.07);
+  --shadow-2: 0 6px 14px rgba(30, 34, 40, 0.12);
+  --shadow-3: 0 8px 18px rgba(30, 34, 40, 0.18);
+  --shadow-accent: 0 4px 6px rgba(60, 40, 20, 0.1);
+
+  /* Komponentlerin okuduğu anlamsal adlar (eski adlar korunur, değerleri yeni tokenlar). */
+  --bg: var(--paper);
+  --card: var(--card-c);
+  --text: var(--ink);
+  --muted: var(--soft);
+  --line: var(--rule);
+  --field-border: var(--faint);
+  --field-bg: var(--field-fill);
+  --hover: color-mix(in srgb, var(--yumusak) 45%, var(--card-c));
+  --selected: var(--yumusak);
+  --amber: var(--accent);
+  --link: var(--aink);
+  --danger-text: var(--err);
+  --danger-bg: var(--hata-zemin);
+  --warn-text: var(--aink);
+  --warn-bg: var(--yumusak);
+  --ok-text: var(--ok);
+  --ok-bg: #e2f4ea;
+  --primary-bg: var(--accent);
+  --primary-text: var(--ink);
+  --glass-bg: var(--chip-fill);
+  --glass-border: var(--chip-border);
+  --glass-hi: rgba(255, 255, 255, 0.8);
+  --glass-shadow: var(--shadow-1);
+  --side-bg: color-mix(in srgb, var(--card-c) 72%, transparent);
+
+  /* Çok hafif cam yüzey: kart zemini biraz saydam, arkası bulanık, üst kenarda ince ışık. Okunurluk için
+     saydamlık düşük tutulur; açılır pencereler daha opak (--surface-pop). */
+  --surface: color-mix(in srgb, var(--card-c) 80%, transparent);
+  --surface-pop: color-mix(in srgb, var(--card-c) 92%, transparent);
+  --surface-blur: blur(16px) saturate(140%);
+  --surface-hi: inset 0 1px 0 var(--glass-hi);
+  /* Zemindeki çok soluk sıcak lekeler: camın arkasında kırılacak bir şey olsun diye. */
+  --bg-glow-1: color-mix(in srgb, var(--accent) 9%, transparent);
+  --bg-glow-2: color-mix(in srgb, var(--st-open) 7%, transparent);
+
+  /* §6 hareket */
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --flow: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Web paneli · mekanik hareket dili: yaylanma yok; keskin ivme, net duruş, sıralı adımlar. */
+  --mech: cubic-bezier(0.7, 0, 0.2, 1);
+  --mech-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --mech-fast: 160ms;
+  --mech-base: 320ms;
+  --mech-slow: 640ms;
+  --mech-stagger: 70ms;
+
+  /* İkinci vurgu: Divizyon Hub moru (amberin yanında, az ve bilinçli). */
+  --violet: #7e4fc0;
+  --violet-soft: #efe7fb;
 }
 
+/* Gece defteri: aynı sıcak palet, koyu kâğıt. Accent ve tür renkleri aynı kalır. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #16171a;
-  --card: #212121;
-  --text: #f5f5f5;
-  --muted: #aab0bc;
-  --line: #2c2e33;
-  --field-border: #5a5f69;
-  --field-bg: #2a2b2f;
-  --hover: #2a2b2f;
-  --selected: #3a2e1c;
-  --link: #fab758;
-  --danger-text: #f2a3a8;
-  --danger-bg: #3a1d20;
-  --warn-text: #f6c981;
-  --warn-bg: #3a2e1c;
-  --ok-text: #7fd6a4;
-  --ok-bg: #16301f;
-  --primary-bg: #fab758;
-  --primary-text: #212121;
-  --glass-bg: rgba(255, 255, 255, 0.07);
-  --glass-border: rgba(255, 255, 255, 0.15);
-  --glass-hi: rgba(255, 255, 255, 0.18);
-  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.35);
-  --side-bg: #212121;
+  --paper: #221f1c;
+  --card-c: #2b2824;
+  --rule: #3a3631;
+  --ink: #f1efeb;
+  --soft: #a9a6a0;
+  --faint: #74716b;
+  --yumusak: #3a2c1a;
+  --aink: #ffb347;
+  --hata-zemin: #3a1f1a;
+  --err: #f08a76;
+  --ok: #6fd3a0;
+  --disabled: #34302b;
+  --chip-fill: rgba(255, 255, 255, 0.05);
+  --chip-border: rgba(255, 255, 255, 0.1);
+  --tray-fill: rgba(255, 255, 255, 0.07);
+  --sheet-fill: rgba(36, 32, 28, 0.8);
+  --field-fill: rgba(255, 255, 255, 0.04);
+
+  --kind-interaction: #c8b0f2;
+  --kind-interaction-bg: #2e2540;
+  --kind-experience: #8fdcae;
+  --kind-experience-bg: #1a3324;
+  --kind-work: #ffc77a;
+  --kind-work-bg: #3a2c1a;
+  --squad-gunluk-bg: #3a2616;
+  --squad-360-bg: #2e2540;
+  --squad-market-bg: #1a3324;
+  --squad-izleme-bg: #1b2c40;
+  --st-open: #9dbaf0;
+  --st-open-bg: #1f2a40;
+  --st-progress: #ffc77a;
+  --st-progress-bg: #3a2c1a;
+  --st-closed: #8fdcc0;
+  --st-closed-bg: #173029;
+  --st-cancelled: #b9bfcc;
+  --st-cancelled-bg: #2a2d33;
+
+  --shadow-1: 0 5px 17px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 6px 14px rgba(0, 0, 0, 0.4);
+  --shadow-3: 0 8px 18px rgba(0, 0, 0, 0.5);
+
+  --ok-bg: #1a3324;
+  --primary-bg: var(--accent);
+  --primary-text: #221f1c;
+  --btn2-bg: var(--card-c);
+  --hairline: rgba(255, 255, 255, 0.1);
+  --glass-hi: rgba(255, 255, 255, 0.06);
 }
 
 * {
   box-sizing: border-box;
 }
 
+/* Zemin: düz paper rengi. Sayfa görselleri sayfanın kendi bileşenlerindedir. */
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font-brand), system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 15px;
-  line-height: 1.47;
+  line-height: 22px;
   color: var(--text);
-  background:
-    radial-gradient(900px 520px at 85% -8%, rgba(250, 183, 88, 0.28), transparent 60%),
-    radial-gradient(800px 600px at 10% 105%, rgba(63, 143, 181, 0.2), transparent 60%),
-    var(--bg);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(60vw 50vh at 85% -10%, var(--bg-glow-1), transparent 70%),
+    radial-gradient(50vw 50vh at 10% 110%, var(--bg-glow-2), transparent 70%);
   background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
 }
 
-:root[data-theme="dark"] body {
-  background:
-    radial-gradient(900px 520px at 85% -8%, rgba(250, 183, 88, 0.16), transparent 60%),
-    radial-gradient(800px 600px at 10% 105%, rgba(63, 143, 181, 0.14), transparent 60%),
-    var(--bg);
-  background-attachment: fixed;
-}
 
+/* §3.2 screenTitle */
 h1 {
   margin: 0 0 12px;
-  font-size: 26px;
-  line-height: 32px;
-  letter-spacing: -0.01em;
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.96px;
+}
+
+/* §3.2 sectionTitle */
+h2 {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
 }
 
 a {
   color: var(--link);
+  font-weight: 700;
 }
 
 button,
@@ -102,89 +233,115 @@ textarea {
   color: inherit;
 }
 
+/* §7.11 form alanı: köşe 14, 1,5 faint kenar, fieldFill zemin; girdi 16/22. */
 input,
 select,
 textarea {
-  padding: 8px 12px;
-  border: 1px solid var(--field-border);
-  border-radius: 8px;
+  min-height: 52px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--field-border);
+  border-radius: var(--r-sm);
   background: var(--field-bg);
+  font-size: 16px;
+  line-height: 22px;
   transition: border-color 200ms, box-shadow 250ms;
 }
 
-/* Metin alanları cam: arama, filtre, form (prototipteki .gara / .sel ile aynı malzeme). */
-input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
-textarea {
-  border-color: var(--glass-border);
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(14px) saturate(170%);
-  backdrop-filter: blur(14px) saturate(170%);
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgba(30, 34, 40, 0.08);
+input[type="checkbox"],
+input[type="radio"] {
+  min-height: 0;
+  accent-color: var(--accent);
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):focus-visible,
-textarea:focus-visible {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 45%, transparent);
+input::placeholder,
+textarea::placeholder {
+  color: var(--soft);
 }
 
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 45%, transparent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
+/* §7.6 düğme: hap. Varsayılan "ikincil düz" (#FFFFFF zemin, 1,5 faint kenar, ink yazı).
+   Amber birincil (.btn-primary, yazı ink) yalnız ekranın tek ana eyleminde; tehlikeli eylem .btn-danger. */
 button {
-  padding: 8px 18px;
-  border: 1px solid var(--glass-border);
-  border-radius: 999px;
-  background: var(--primary-bg);
-  color: var(--primary-text);
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1.5px solid var(--faint);
+  border-radius: var(--r-pill);
+  background: var(--btn2-bg);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 20px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 8px rgba(30, 34, 40, 0.12);
-  transition: transform 420ms var(--spring), box-shadow 250ms;
-}
-
-button:not(:disabled):hover {
-  transform: scale(1.04);
+  transition: transform 90ms ease-out, opacity 200ms;
 }
 
 button:not(:disabled):active {
-  transform: scale(0.95);
-  transition-duration: 120ms;
+  transform: scale(0.94);
+}
+
+button:not(:disabled):not(:active) {
+  transition: transform 420ms var(--spring), opacity 200ms;
 }
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.45;
+}
+
+.btn-primary {
+  border-color: var(--accent);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  box-shadow: var(--shadow-accent);
+}
+
+.btn-danger {
+  border-color: var(--err);
+  background: var(--err);
+  color: #ffffff;
 }
 
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid var(--amber);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
+/* Tablo başlığı: eyebrow (12/16 700, 0.4, büyük harf). */
 thead th {
-  background: var(--hover);
+  background: transparent;
+  border-bottom: 1px solid var(--line);
   color: var(--muted);
   font-size: 12px;
-  letter-spacing: 0.02em;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
 }
 
 tbody tr {
   transition: background-color 200ms;
 }
 
-/* Cam yüzey: kart, panel ve açılır katmanlar. */
+tbody tr:hover {
+  background: var(--hover);
+}
+
+/* Kart yüzeyi: çok hafif cam (saydam zemin + bulanık arka + üstte ince ışık), ince kenar. */
 .glass {
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  -webkit-backdrop-filter: blur(16px) saturate(170%);
-  backdrop-filter: blur(16px) saturate(170%);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--surface-hi);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
 }
 
 /* Sayfa başlığı ve kart yardımcıları (sayfalar className ile kullanır). */
@@ -210,8 +367,10 @@ tbody tr {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 18px;
+  padding: 16px 20px;
   border-bottom: 1px solid var(--line);
+  font-size: 17px;
+  line-height: 22px;
   font-weight: 700;
 }
 
@@ -231,8 +390,7 @@ tbody tr {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.985);
-    filter: blur(5px);
+    transform: translateY(12px);
   }
 }
 

@@ -7,6 +7,8 @@
 }
 
 .avatar {
+  position: relative;
+  overflow: hidden;
   flex: none;
   display: grid;
   place-items: center;
@@ -14,9 +16,9 @@
   height: 36px;
   border-radius: 50%;
   background: var(--amber);
-  color: #212121;
+  color: #221f1c;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .who {

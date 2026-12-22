@@ -15,10 +15,12 @@ type Props = {
   onChange?: (value: string) => void;
   /** Verilirse seçim bu adla forma gizli alan olarak yazılır (native select gibi). */
   name?: string;
+  /** Kenarsız görünüm: çerçeveyi kapsayıcı çizer (ör. kayıt arama panelinin hücreleri). */
+  bare?: boolean;
 };
 
 // Native <select> yerine cam görünümlü seçim listesi. Klavye: Aşağı/Yukarı, Enter/Boşluk, Esc, Home/End.
-export default function GlassSelect({ label, options, value, defaultValue, onChange, name }: Props) {
+export default function GlassSelect({ label, options, value, defaultValue, onChange, name, bare = false }: Props) {
   const [inner, setInner] = useState(defaultValue ?? options[0]?.value ?? "");
   const current = value ?? inner;
   const [open, setOpen] = useState(false);
@@ -76,7 +78,7 @@ export default function GlassSelect({ label, options, value, defaultValue, onCha
   }
 
   return (
-    <div className={styles.root} ref={root}>
+    <div className={bare ? `${styles.root} ${styles.bare}` : styles.root} ref={root} data-chosen={current !== (options[0]?.value ?? "") || undefined}>
       {name ? <input type="hidden" name={name} value={current} /> : null}
       <button
         type="button"

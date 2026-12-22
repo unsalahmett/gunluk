@@ -17,10 +17,30 @@
   width: 150px;
   min-height: 40px;
   padding-left: 36px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-variant-numeric: tabular-nums;
 }
 
 .field[aria-invalid="true"] {
   border-color: var(--danger-text);
+}
+
+/* Kenarsız görünüm: çerçeveyi kapsayıcı çizer. */
+.bare .field {
+  width: 100%;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 15px;
+  box-shadow: none;
+}
+
+.bare .field:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.bare .field:not(:placeholder-shown) {
+  font-weight: 700;
 }

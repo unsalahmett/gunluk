@@ -1,15 +1,73 @@
+/* Talepler · üstte nabız kartları, altında gelen kutusu (solda durum menüsü, sağda sonuç kartı).
+   Sayfa bütün genişliği kullanır (sağda boşluk kalmaz). */
 .page {
-  max-width: 1200px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
 }
 
-.limitNote {
-  margin-top: 12px;
-  font-size: 13px;
-  color: var(--muted);
+.inbox {
+  display: grid;
+  grid-template-columns: minmax(220px, 240px) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+@media (max-width: 1000px) {
+  .inbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* overflow: clip (hidden değil): kaydırma kabı oluşturmaz, gün başlıkları sayfaya göre yapışabilir. */
+.results {
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+  box-shadow: var(--surface-hi);
+  animation: slot var(--mech-base) var(--mech-out) both;
+  animation-delay: calc(5 * var(--mech-stagger));
+}
+
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 .empty {
-  margin: 0;
-  padding: 24px 18px;
+  padding: 56px 20px;
   color: var(--muted);
+  text-align: center;
+}
+
+.empty p {
+  margin: 0 0 6px;
+}
+
+.emptyTitle {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.clear {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 0 20px;
+  border: 1.5px solid var(--faint);
+  border-radius: var(--r-sm);
+  background: var(--btn2-bg);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
 }

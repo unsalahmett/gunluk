@@ -1,113 +1,235 @@
+/* Genel bakış · Divizyon marka dili: beyaz kart, ince kenar, sert köşe; amber ana vurgu, mor ikinci vurgu.
+   Hareket mekanik: her kart sırasıyla (--i) yerine oturur. */
 .page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   max-width: 1200px;
 }
 
-.head p {
-  margin: -4px 0 20px;
-  color: var(--muted);
+.card {
+  position: relative;
+  min-width: 0;
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+  box-shadow: var(--surface-hi);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  animation: slot var(--mech-base) var(--mech-out) both;
+  animation-delay: calc(var(--i, 0) * var(--mech-stagger));
 }
 
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Özet kartları: dört sütun (1100px altında iki, 1000px altında tek). */
 .kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-  margin-bottom: 16px;
 }
 
-.kpis section {
-  min-width: 0;
-  padding: 16px 16px;
-  transition: transform 420ms var(--spring);
+/* "Talepler", "Karşılaştır" gibi bağlantılarda ok üzerine gelince kayar. */
+.more svg {
+  transition: transform var(--mech-fast) var(--mech);
 }
 
-.kpis section:hover {
-  transform: translateY(-3px);
+.more:hover svg {
+  transform: translateX(3px);
 }
 
-.kpis h2,
-.grid2 h2 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+.kpi {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px 16px;
+  transition: border-color var(--mech-fast) var(--mech);
 }
 
-.kpis h2 {
-  color: var(--muted);
+.kpi:hover {
+  border-color: var(--faint);
 }
 
-.value {
-  margin: 8px 0;
-}
-
-.value strong {
-  font-size: 30px;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.value span {
-  color: var(--muted);
-}
-
-.delta {
-  white-space: nowrap;
+.kpiHead {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
+}
+
+.kpiHead h2 {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   color: var(--muted);
   font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
 }
 
-.delta svg {
-  margin-left: auto;
+/* İkon kutusu: kartın kimlik rengi (yumuşak zemin + koyu çizgi). */
+.tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-sm);
+}
+
+.tile[data-tone="amber"] {
+  background: var(--yumusak);
+  color: var(--aink);
+}
+
+.tile[data-tone="violet"] {
+  background: var(--kind-interaction-bg);
+  color: var(--kind-interaction);
+}
+
+.tile[data-tone="blue"] {
+  background: var(--st-open-bg);
+  color: var(--st-open);
+}
+
+.tile[data-tone="green"] {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 16px 0 10px;
+}
+
+.value strong {
+  font-size: 34px;
+  line-height: 38px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.value > span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.delta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin: auto 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.up,
+.flag {
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .up {
+  background: var(--ok-bg);
   color: var(--ok-text);
+}
+
+.flag {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.delta .more svg {
+  margin-left: 0;
 }
 
 /* Geçici örnek veriyle çizilen kartların etiketi (lib/overview-sample.ts). */
 .sample {
-  white-space: nowrap;
-  margin-left: 4px;
+  flex: none;
+  margin-left: 6px;
   padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--warn-bg);
-  color: var(--warn-text);
+  border: 1px dashed var(--aink);
+  border-radius: var(--r-pill);
+  color: var(--aink);
   font-size: 11px;
   font-style: normal;
   font-weight: 700;
-  vertical-align: 1px;
+  vertical-align: 2px;
 }
 
+/* ---------- Panolar ---------- */
 .grid2 {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 16px;
-  margin-bottom: 16px;
 }
 
-.grid2:last-child {
-  grid-template-columns: 1fr 1fr;
+.grid2.even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.grid2 section {
-  padding: 18px 20px 20px;
+.panel {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px 22px;
 }
 
-.grid2 header {
+/* Yan yana iki pano aynı satırda aynı boya uzar; içerik (grafik) bu boyu doldurur, altta boşluk kalmaz. */
+.panel:not([data-flush]) > :last-child {
+  flex: 1 1 auto;
+}
+
+.panel[data-flush] {
+  padding: 0;
+}
+
+.panelHead {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 18px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
 }
 
-.grid2 header small {
+.panel[data-flush] .panelHead {
+  margin: 0;
+  padding: 20px 22px 16px;
+}
+
+.panelHead h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
+}
+
+.panelHead small {
   color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
 }
 
 .empty {
@@ -115,58 +237,144 @@
   color: var(--muted);
 }
 
-.attention {
+.allTeams {
+  display: block;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pad {
+  padding: 0 22px 22px;
+}
+
+/* ---------- Yanıt bekleyenler tablosu ---------- */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  padding: 10px 22px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.table th:last-child,
+.table td:last-child {
+  width: 132px;
+}
+
+.table td {
+  padding: 12px 22px;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.table tbody tr {
+  animation: slot var(--mech-base) var(--mech-out) both;
+  animation-delay: calc(640ms + var(--r) * var(--mech-stagger));
+}
+
+.reqLink {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.attention a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px;
-  border-radius: 12px;
+  min-width: 0;
   color: var(--text);
-  font-weight: 600;
   text-decoration: none;
-  transition: background-color 200ms;
 }
 
-.attention a:hover {
-  background: var(--hover);
+.reqLink:hover .reqTitle {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.attention small {
-  display: block;
+.trk {
   color: var(--muted);
-  font-weight: 400;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  font-variant-numeric: tabular-nums;
 }
 
-.mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: var(--selected);
-  color: var(--link);
-  font-weight: 800;
+.reqTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 700;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
 }
 
+.pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pill[data-status="open"] {
+  background: var(--st-open-bg);
+  color: var(--st-open);
+}
+
+.pill[data-status="claimed"] {
+  background: var(--st-progress-bg);
+  color: var(--st-progress);
+}
+
+/* Bekleme süresi: gün + 30 güne oranlı çubuk; 7 gün ve üstü amber, 14 gün ve üstü kırmızı. */
+.age {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.age i {
+  display: block;
+  height: 4px;
+  background: linear-gradient(var(--bar), var(--bar)) left / calc(var(--w) * 100%) 100% no-repeat, var(--tray-fill);
+  animation: bar var(--mech-slow) var(--mech) both;
+  animation-delay: calc(760ms + var(--r) * var(--mech-stagger));
+}
+
+.age[data-level="low"] {
+  --bar: var(--faint);
+}
+
+.age[data-level="mid"] {
+  --bar: var(--accent);
+}
+
+.age[data-level="high"] {
+  --bar: var(--err);
+  color: var(--danger-text);
+}
+
+@keyframes bar {
+  from {
+    background-size: 0% 100%, auto;
+  }
+}
+
+/* ---------- Dar ekran ---------- */
 @media (max-width: 1100px) {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
 }
 
 @media (max-width: 1000px) {
   .grid2,
-  .grid2:last-child {
+  .grid2.even {
     grid-template-columns: 1fr;
   }
 }

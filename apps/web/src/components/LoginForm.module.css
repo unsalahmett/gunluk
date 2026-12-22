@@ -1,160 +1,171 @@
-.page {
-  min-height: 100vh;
+/* Panel girişi · form tarafı (iskelet: auth/AuthShell). */
+.form {
   display: flex;
   flex-direction: column;
+  gap: 20px;
+}
+
+/* Adım göstergesi: iki ince çubuk + "Adım 1 / 2". */
+.step {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 24px;
-  padding: 24px;
+  gap: 12px;
+  margin: 0;
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
 }
 
-.logo {
-  width: 200px;
-  max-width: 60vw;
-}
-
-.card {
+.stepBars {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: min(400px, 100%);
-  padding: 28px 28px 24px;
-  text-align: left;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  box-shadow: 0 12px 40px rgba(30, 34, 40, 0.1);
-  animation: rise 560ms var(--flow) both;
+  gap: 4px;
+}
+
+.stepBars i {
+  display: block;
+  width: 24px;
+  height: 3px;
+  background: var(--rule);
+}
+
+.stepBars i[data-on] {
+  background: var(--accent);
 }
 
 .title {
-  margin: 0 0 4px;
+  margin: -6px 0 0;
+  font-size: 46px;
+  line-height: 52px;
+  font-weight: 700;
+  letter-spacing: -1.2px;
 }
 
-.text,
-.hint {
-  margin: 0;
+.text {
+  margin: -8px 0 4px;
+  color: var(--soft);
+  font-size: 16px;
+  line-height: 24px;
 }
 
-.hint {
-  color: var(--muted);
-  font-size: 0.9em;
+.email {
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
-.label {
-  margin-top: 8px;
-  font-weight: 600;
-}
-
-.stack {
+.note {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 8px;
+  margin: 0;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 18px;
 }
 
-.page .input {
+/* Kod: tek gerçek girdi, üstünde 8 görünür kutu (yapıştırma ve otomatik doldurma tek girdide çalışır). */
+.code {
+  position: relative;
+}
+
+.codeInput {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   width: 100%;
-  padding: 8px 12px;
-  font: inherit;
-  height: 48px;
-  border: 1px solid var(--field-border);
-  border-radius: 8px;
-  background: var(--field-bg);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  letter-spacing: 0;
+  box-shadow: none;
+  cursor: text;
+}
+
+.codeInput:focus-visible {
+  outline: none;
   box-shadow: none;
 }
 
-.page .input[aria-invalid="true"] {
-  border-color: var(--danger-text);
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
 }
 
-.page .input[readonly] {
-  background: var(--hover);
-}
-
-.page .code {
-  height: 52px;
-  border: 2px solid var(--text);
+.box {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border: 1.5px solid var(--faint);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--ink);
   font-size: 22px;
+  line-height: 28px;
   font-weight: 700;
-  letter-spacing: 0.25em;
   font-variant-numeric: tabular-nums;
+  transition: border-color 120ms;
 }
 
-.error {
-  margin: 0;
-  color: var(--danger-text);
+.box[data-filled] {
+  border-color: var(--ink);
 }
 
-.button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: 48px;
-  margin-top: 12px;
-  background: var(--amber);
-  color: #212121;
-  font-size: 16px;
+.code:focus-within .box[data-current] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
-.button:disabled,
-.link:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
+.boxes[data-invalid] .box {
+  border-color: var(--err);
 }
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
   margin-top: 8px;
 }
 
-.link {
-  padding: 0;
-  font: inherit;
-  color: var(--link);
-  background: none;
-  border: none;
-  text-decoration: underline;
-  cursor: pointer;
+/* ---------- Mekanik giriş: form öğeleri sırayla yerine oturur ---------- */
+form.form > * {
+  animation: slot var(--mech-base) var(--mech-out) both;
 }
 
-/* İşlem sürerken düğmede dönen gösterge; metin de değişir (LoginForm.tsx). */
-.button[data-busy="true"]::before {
-  content: "";
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  margin-right: 8px;
-  vertical-align: -2px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 700ms linear infinite;
-}
+form.form > :nth-child(1) { animation-delay: calc(var(--mech-stagger) * 0 + 700ms); }
+form.form > :nth-child(2) { animation-delay: calc(var(--mech-stagger) * 1 + 700ms); }
+form.form > :nth-child(3) { animation-delay: calc(var(--mech-stagger) * 2 + 700ms); }
+form.form > :nth-child(4) { animation-delay: calc(var(--mech-stagger) * 3 + 700ms); }
+form.form > :nth-child(5) { animation-delay: calc(var(--mech-stagger) * 4 + 700ms); }
+form.form > :nth-child(6) { animation-delay: calc(var(--mech-stagger) * 5 + 700ms); }
+form.form > :nth-child(n + 7) { animation-delay: calc(var(--mech-stagger) * 6 + 700ms); }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
   }
 }
 
-.arrow {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: rgba(33, 33, 33, 0.18);
-  font-size: 15px;
+/* Etkin adım çubuğu soldan sağa dolar. */
+.stepBars i[data-on] {
+  background: linear-gradient(var(--accent), var(--accent)) left / 100% 100% no-repeat, var(--rule);
+  animation: fill var(--mech-slow) var(--mech) 900ms both;
 }
 
-.theme {
-  position: absolute;
-  top: 24px;
-  right: 32px;
-  width: 190px;
+.stepBars i[data-on] + i[data-on] {
+  background-image: linear-gradient(var(--violet), var(--violet));
+}
+
+@keyframes fill {
+  from {
+    background-size: 0% 100%;
+  }
 }

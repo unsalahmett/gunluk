@@ -1,0 +1,342 @@
+/* Günlük kapsama eğrisi · kart, sert köşe. Seri renkleri doğrulanmış 3'lü palet (açık/koyu ayrı adımlar,
+   dataviz doğrulayıcısı: bütün çiftler renk körlüğünde ayırt edilir). Yazılar her zaman metin renginde. */
+.card {
+  --s0: #257de0;
+  --s1: #f47230;
+  --s2: #00b894;
+
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card);
+  animation: slot var(--mech-base) var(--mech-out) 60ms both;
+}
+
+:global(:root[data-theme="dark"]) .card {
+  --s0: #338ced;
+  --s1: #e76624;
+  --s2: #00a888;
+}
+
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.card [data-slot="0"] {
+  --c: var(--s0);
+}
+
+.card [data-slot="1"] {
+  --c: var(--s1);
+}
+
+.card [data-slot="2"] {
+  --c: var(--s2);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 18px 20px 6px;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
+}
+
+.head p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  list-style: none;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Çizgi anahtarı: kısa çizgi (lejant işareti çizgiyi taklit eder). */
+.legend i,
+.tip i {
+  flex: none;
+  width: 14px;
+  height: 0;
+  border-top: 2px solid var(--c);
+}
+
+.legend li[data-avg] i,
+.tip li[data-avg] i {
+  border-top: 1.5px dashed var(--muted);
+}
+
+.legend li[data-context] {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.legend li[data-context] i {
+  border-top: 1px solid var(--context);
+}
+
+.legend button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  min-width: 0;
+  min-height: 0;
+  box-shadow: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: var(--tray-fill);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.legend button:hover {
+  background: var(--err);
+  color: #ffffff;
+}
+
+.add {
+  min-width: 150px;
+  padding: 2px 10px;
+  border: 1px dashed var(--faint);
+  border-radius: var(--r-sm);
+}
+
+.plot {
+  position: relative;
+  padding: 0 4px;
+  --context: color-mix(in srgb, var(--text) 16%, transparent);
+}
+
+.plot svg {
+  display: block;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.tick {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.context {
+  fill: none;
+  stroke: var(--context);
+  stroke-width: 1.25;
+}
+
+.avg {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.series path {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: draw 900ms var(--mech-out) both;
+  stroke-dasharray: 3000;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 3000;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Uç noktası ve işaretler: dolgu seri rengi, 2px yüzey halkası. */
+.series circle,
+.cross circle {
+  fill: var(--c);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+
+.label line {
+  stroke: var(--c);
+  stroke-width: 2;
+}
+
+.label[data-avg] line {
+  stroke: var(--muted);
+  stroke-dasharray: 3 2;
+}
+
+.label text {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+.labelValue {
+  fill: var(--text);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.leader {
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1;
+}
+
+.cross line {
+  stroke: var(--text);
+  stroke-width: 1;
+  opacity: 0.35;
+}
+
+.hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.tip {
+  position: absolute;
+  top: 12px;
+  z-index: 2;
+  min-width: 200px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  box-shadow: var(--shadow-2);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.tipDate {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tip ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tip li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tip span {
+  flex: 1;
+}
+
+.tip b {
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  margin: 0;
+  padding: 24px 20px 28px;
+  color: var(--muted);
+}
+
+/* ---------- Tablo görünümü ---------- */
+.table {
+  border-top: 1px solid var(--line);
+}
+
+.table summary {
+  padding: 12px 20px;
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.scroll {
+  overflow-x: auto;
+  padding: 0 20px 16px;
+}
+
+.table table {
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table th[scope="row"],
+.table thead th:first-child {
+  text-align: left;
+}
+
+.table thead th {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.table tr[data-avg] {
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .series path {
+    animation: none;
+  }
+}

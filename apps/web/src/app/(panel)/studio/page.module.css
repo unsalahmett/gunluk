@@ -1,15 +1,61 @@
+/* Stüdyo onayı · yeni arayüz. Tek panel: başlıkta bekleyen sayısı, her istek avatarlı bir satır
+   (Talepler listesiyle aynı dil); Onayla / Reddet satırın sağında. */
 .page {
-  max-width: 1000px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1100px;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--surface-blur);
+  backdrop-filter: var(--surface-blur);
+  box-shadow: var(--surface-hi);
+  animation: slot var(--mech-base) var(--mech-out) both;
+}
+
+@keyframes slot {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 800;
+}
+
+.count {
+  padding: 2px 8px;
+  border-radius: var(--r-xs);
+  background: var(--yumusak);
+  color: var(--aink);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .empty {
+  margin: 0;
+  padding: 24px 20px 28px;
   color: var(--muted);
 }
 
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -19,11 +65,18 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px;
-  border: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
-  border-radius: 12px;
+  gap: 14px 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  transition: background-color var(--mech-fast) var(--mech);
+}
+
+.item:last-child {
+  border-bottom: 0;
+}
+
+.item:hover {
+  background: var(--hover);
 }
 
 .info {
@@ -39,15 +92,38 @@
 }
 
 .person {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.slot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 14px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.room {
+  padding: 1px 8px;
+  border-radius: var(--r-xs);
+  background: var(--yumusak);
+  color: var(--aink);
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .purpose {
+  color: var(--text);
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 
-.slot,
 .requested {
-  font-size: 14px;
   color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }

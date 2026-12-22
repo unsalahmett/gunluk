@@ -1,16 +1,29 @@
 import type { RecordKind } from "@/lib/records-filters";
 import type { PanelEntryRow } from "@/lib/records-query";
 
-// Kayıt listesinde ekrana yazılan değerler. Tür etiketleri GNL-1.3'teki adlar; mobildeki
-// record-labels.ts ve kayıt formu da aynı adları kullanıyor.
+// Kayıt listesinde ekrana yazılan değerler. Tür etiketleri mobildeki record-labels.ts ile aynı: ekranda üç tür,
+// eski Anı ve Öğrenme kayıtları gruplarının adıyla görünür.
 
 const KIND_LABELS: Record<RecordKind, string> = {
+  work_done: "Yapılan iş veya faaliyet",
+  experience: "Deneyim ve öğrenme",
+  interaction: "Etkileşim ve anı",
+  memory: "Etkileşim ve anı",
+  learning: "Deneyim ve öğrenme",
+};
+
+const KIND_SHORT_LABELS: Record<RecordKind, string> = {
   work_done: "Yapılan iş",
   experience: "Deneyim",
   interaction: "Etkileşim",
-  memory: "Anı",
-  learning: "Öğrenme",
+  memory: "Etkileşim",
+  learning: "Deneyim",
 };
+
+/** Dar yerler (tablo etiketi, geçmiş listesi) için kısa ad. */
+export function kindShortLabel(kind: string): string {
+  return KIND_SHORT_LABELS[kind as RecordKind] ?? kindLabel(kind);
+}
 
 export function kindLabel(kind: string): string {
   if (kind in KIND_LABELS) {

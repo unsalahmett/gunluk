@@ -1,6 +1,6 @@
 import "server-only";
 
-import { activeFilterOptions, createdAtBounds, type RequestFilters } from "@/lib/request-filters";
+import type { RequestFilters } from "@/lib/request-filters";
 import { createClient } from "@/lib/supabase/server";
 
 // 03 · GNL-3.6-T1 · Talep görme kuralını bağla ve "panelde ilk açılma" alanını doldur.
@@ -79,33 +79,23 @@ export async function markRequestOpenedInPanel(requestId: string): Promise<void>
 // ---------------------------------------------------------------------------------------------
 // 09 · GNL-3.6-T2 · Talep kutusu sayfası
 //
-// Üç sekme (AC1): Yanıt bekleyenler · Benim alanım · Tümü.
-// - Tümü: oturum açan kişinin görebildiği bütün talepler. Görünürlüğe yine yalnız RLS karar verir.
-// - Benim alanım: atanan grubu, kişinin üyesi olduğu gruplardan biri olan talepler (gunluk.group_members).
-// - Yanıt bekleyenler: sorumlunun cevabını bekleyen talepler, yani Açık ve Üstlenildi durumundakiler.
-//   Görev metninde tanımı yok; PR'da TL'ye soruldu. Tanım değişirse yalnız AWAITING_REPLY_STATUSES değişir.
+// 21 Aralık revizesi: sekmeler (Yanıt bekleyenler · Benim alanım · Tümü) ve filtre satırı kaldırıldı. Sayfa açılınca
+// kişinin görebildiği BÜTÜN talepler gelir; görünürlüğe yine yalnız RLS karar verir. Veritabanına giden sorguda
+// varsayılan bir durum süzmesi yoktur. Daraltma yalnız durum kartından (?status=) ve üst çubuk aramasından (?q=).
+// Liste sayfalanır (REQUESTS_PAGE_SIZE); eski 100 talep üst sınırı yerine bütün talepler sayfa sayfa erişilebilir.
 //
 // Durum adları gunluk.request_statuses tablosundan okunur, koda yazılmaz (kabul kriteri 4).
 // Talep sahibinin adı ortak.users'tan ayrı bir sorguyla okunur; PostgREST şemalar arası ilişkiyi birleştiremez.
 // ---------------------------------------------------------------------------------------------
 
-export const INBOX_TABS = ["awaiting", "mine", "all"] as const;
-export type InboxTab = (typeof INBOX_TABS)[number];
+/** Bir sayfada kaç talep gösterilir (en yeni önce). */
+export const REQUESTS_PAGE_SIZE = 50;
 
 /**
- * Bir sekmede en çok kaç talep gösterilir (en yeniler). Liste sınırsız büyümesin diye üst sınır; aşılırsa sayfa
- * bunu söyler. İnceleme önerisi (#52): sayfalama ya da üst sınır. Sayfalama gerekirse imleç buraya eklenir.
+ * Sorumlunun cevabını bekleyen durumlar (Açık, Üstlenildi). Talepler listesini artık süzmez; menüdeki bekleyen sayısı
+ * ve Genel bakış kullanır. Durum kodları iş kuralıdır; ekranda görünen ad tablodan gelir.
  */
-export const INBOX_LIMIT = 100;
-
-/** Durum kodları iş kuralıdır (geçiş tablosu da bu kodlara bağlı); ekranda görünen ad tablodan gelir. */
 export const AWAITING_REPLY_STATUSES = ["open", "claimed"];
-
-/** ?tab= değerini okur; tanınmayan ya da boş değer ilk sekmeyi verir. */
-export function parseInboxTab(value: string | string[] | undefined): InboxTab {
-  const raw = Array.isArray(value) ? value[0] : value;
-  return INBOX_TABS.find((tab) => tab === raw) ?? "awaiting";
-}
 
 /** Talep kutusunun bir satırı (AC2): takip no, tür, başlık, talep sahibi, atanan grup, durum, tarih. */
 export type InboxRow = {
@@ -139,60 +129,43 @@ const INBOX_COLUMNS =
   "id, tracking_no, title, status, created_at, first_opened_in_panel_at, user_id, assigned_group_id, " +
   "request_types(name), groups(name), is_overdue";
 
-/** Talep kutusunun bir sekmesi: en yeni INBOX_LIMIT talep; daha fazlası varsa `hasMore` true. */
-export type InboxPage = { rows: InboxRow[]; hasMore: boolean };
+/** Talep listesinin bir sayfası ve süzmeye uyan toplam talep sayısı. */
+export type InboxPage = { rows: InboxRow[]; total: number; page: number; pageCount: number };
 
 /**
- * Talep kutusunda seçili sekmenin talepleri, en yeni önce, en çok INBOX_LIMIT tane.
- * Filtreler (GNL-3.6-T3) sekmeyle "ve" ile birleşir: ikisine de uyan talepler gelir.
+ * Talepler, en yeni önce, istenen sayfa. Süzme yoksa kişinin görebildiği bütün talepler (RLS).
+ * İstenen sayfa son sayfadan büyükse boş satır ve gerçek sayfa sayısı döner; sayfa son sayfaya yönlendirir.
  */
-export async function fetchInbox(tab: InboxTab, userId: string, filters: RequestFilters): Promise<InboxPage> {
+export async function fetchInbox(filters: RequestFilters, page: number): Promise<InboxPage> {
   const supabase = await createClient();
+  const offset = (page - 1) * REQUESTS_PAGE_SIZE;
 
   let query = supabase
     .schema("gunluk")
     .from("requests")
-    .select(INBOX_COLUMNS)
+    .select(INBOX_COLUMNS, { count: "exact" })
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
-    // Bir fazlasını isteyip sınırın aşılıp aşılmadığını ek sorgu yapmadan anlarız.
-    .limit(INBOX_LIMIT + 1);
+    .range(offset, offset + REQUESTS_PAGE_SIZE - 1);
 
-  if (tab === "awaiting") {
-    query = query.in("status", AWAITING_REPLY_STATUSES);
-  } else if (tab === "mine") {
-    const groupIds = await fetchMyGroupIds(userId);
-    if (groupIds.length === 0) {
-      return { rows: [], hasMore: false };
-    }
-    query = query.in("assigned_group_id", groupIds);
-  }
-
-  // 10 · GNL-3.6-T3 · Filtreler (AC3). Görünürlüğe yine yalnız RLS karar verir; filtreler yalnız daraltır.
-  if (filters.typeId) query = query.eq("type_id", filters.typeId);
   if (filters.status) query = query.eq("status", filters.status);
-  if (filters.groupId) query = query.eq("assigned_group_id", filters.groupId);
-  // 27 · GNL-3.6-T4 · İterasyon: program_id boş olan (11 Aralık öncesi) talepler seçilince dışarıda kalır (PO kararı).
-  if (filters.iterationId) query = query.eq("program_id", filters.iterationId);
-  const createdAt = createdAtBounds(filters);
-  if (createdAt.gte) query = query.gte("created_at", createdAt.gte);
-  if (createdAt.lt) query = query.lt("created_at", createdAt.lt);
-  // 05 · GNL-8.3-T1 · Yalnız gecikenler (AC3). Süzme veritabanında: liste INBOX_LIMIT ile kesildiği için bellekte
-  // süzmek gecikenlerin bir kısmını kaçırırdı.
-  if (filters.overdue) query = query.eq("is_overdue", true);
+  // Arama: takip numarası ya da başlıkta geçen metin (büyük/küçük harf duyarsız). Metin parseRequestFilters'ta
+  // sözdizimi karakterlerinden arındırılmıştır.
+  if (filters.query) query = query.or(`tracking_no.ilike.*${filters.query}*,title.ilike.*${filters.query}*`);
 
-  const { data, error } = await query.overrideTypes<InboxRequestRow[], { merge: false }>();
+  const { data, error, count } = await query.overrideTypes<InboxRequestRow[], { merge: false }>();
 
-  if (error) {
-    console.error("Panel: talep kutusu okunamadı", { tab, filters, error });
+  // Son sayfadan büyük bir aralık istenince PostgREST 416 (PGRST103) döner: hata değil, boş sayfa.
+  if (error && error.code !== "PGRST103") {
+    console.error("Panel: talep kutusu okunamadı", { filters, page, error });
     throw new Error("Talepler yüklenemedi.");
   }
 
-  const fetched = data ?? [];
-  const hasMore = fetched.length > INBOX_LIMIT;
-  const rows = hasMore ? fetched.slice(0, INBOX_LIMIT) : fetched;
+  const total = count ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / REQUESTS_PAGE_SIZE));
+  const rows = error ? [] : (data ?? []);
   if (rows.length === 0) {
-    return { rows: [], hasMore: false };
+    return { rows: [], total, page, pageCount };
   }
 
   const [statusNames, ownerNames] = await Promise.all([
@@ -214,26 +187,7 @@ export async function fetchInbox(tab: InboxTab, userId: string, filters: Request
     overdue: row.is_overdue,
   }));
 
-  return { rows: inboxRows, hasMore };
-}
-
-/** Kişinin üyesi olduğu gruplar. RLS kişinin yalnız kendi üyelik satırlarını (admin ise hepsini) döndürür. */
-async function fetchMyGroupIds(userId: string): Promise<string[]> {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .schema("gunluk")
-    .from("group_members")
-    .select("group_id")
-    .eq("user_id", userId)
-    .overrideTypes<{ group_id: string }[], { merge: false }>();
-
-  if (error) {
-    console.error("Panel: grup üyeliği okunamadı", error);
-    throw new Error("Talepler yüklenemedi.");
-  }
-
-  return (data ?? []).map((row) => row.group_id);
+  return { rows: inboxRows, total, page, pageCount };
 }
 
 /** Durum kodu → ekranda görünen ad (gunluk.request_statuses.name). */
@@ -273,72 +227,4 @@ async function fetchUserNames(userIds: string[]): Promise<Map<string, string>> {
   return new Map(
     (data ?? []).map((row) => [row.id, `${row.name ?? ""} ${row.surname ?? ""}`.trim() || "—"]),
   );
-}
-
-// ---------------------------------------------------------------------------------------------
-// 10 · GNL-3.6-T3 · Filtre seçenekleri
-//
-// Tür, durum ve grup seçenekleri tablolardan okunur, koda yazılmaz (kabul kriteri 2). Pasif türler ve kapalı
-// (is_active = false) gruplar filtreden gizlenir (revize 20 Aralık: tür filtresi Destek ve Geri bildirim; GNL-8.1-T2);
-// yalnız adresteki filtre pasif bir türü ya da kapalı bir grubu gösteriyorsa o satır etiketle kalır
-// (activeFilterOptions, request-filters.ts).
-// Üç tablo da oturum açan herkese okunur (RLS "okur" politikaları).
-// 27 · GNL-3.6-T4 · İterasyon seçenekleri ortak.iterations adlarından, en yeni önce (RLS: oturum açan okur).
-// ---------------------------------------------------------------------------------------------
-
-export type FilterOption = { value: string; label: string };
-
-export type RequestFilterOptions = {
-  types: FilterOption[];
-  statuses: FilterOption[];
-  groups: FilterOption[];
-  iterations: FilterOption[];
-};
-
-export async function fetchRequestFilterOptions(
-  selectedGroupId: string | null = null,
-  selectedTypeId: string | null = null,
-): Promise<RequestFilterOptions> {
-  const supabase = await createClient();
-
-  const [typesResult, statusesResult, groupsResult, iterationsResult] = await Promise.all([
-    supabase
-      .schema("gunluk")
-      .from("request_types")
-      .select("id, name, is_active")
-      .order("sort_order")
-      .order("name")
-      .overrideTypes<{ id: string; name: string; is_active: boolean }[], { merge: false }>(),
-    supabase
-      .schema("gunluk")
-      .from("request_statuses")
-      .select("code, name")
-      .order("sort_order")
-      .overrideTypes<{ code: string; name: string }[], { merge: false }>(),
-    supabase
-      .schema("gunluk")
-      .from("groups")
-      .select("id, name, is_active")
-      .order("name")
-      .overrideTypes<{ id: string; name: string; is_active: boolean }[], { merge: false }>(),
-    supabase
-      .schema("ortak")
-      .from("iterations")
-      .select("id, name")
-      .order("starts_on", { ascending: false })
-      .overrideTypes<{ id: number; name: string }[], { merge: false }>(),
-  ]);
-
-  const failed = [typesResult, statusesResult, groupsResult, iterationsResult].find((result) => result.error);
-  if (failed?.error) {
-    console.error("Panel: filtre seçenekleri okunamadı", failed.error);
-    throw new Error("Talepler yüklenemedi.");
-  }
-
-  return {
-    types: activeFilterOptions(typesResult.data ?? [], selectedTypeId, "(pasif)"),
-    statuses: (statusesResult.data ?? []).map((s) => ({ value: s.code, label: s.name })),
-    groups: activeFilterOptions(groupsResult.data ?? [], selectedGroupId, "(kapalı)"),
-    iterations: (iterationsResult.data ?? []).map((i) => ({ value: String(i.id), label: i.name })),
-  };
 }
