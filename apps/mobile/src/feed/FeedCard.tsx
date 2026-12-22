@@ -22,7 +22,8 @@ type FeedCardProps = {
 };
 
 /**
- * Akıştaki kayıt kartı (tasarım: "Akış"): avatar, ad, "Squad · gün · saat", tür etiketi ve kayıt metni (en çok 4 satır).
+ * Akıştaki kayıt kartı (tasarım: "Akış"): avatar, ad, "Squad · iterasyon · gün · saat", tür etiketi ve kayıt metni
+ * (en çok 4 satır). Program dışı kayıtta iterasyon yazılmaz (04 · GNL-5.1-T4).
  * Karta dokununca kayıt detayı açılır; tepki yalnız detaydadır, kartta tepki görünmez (PO/kullanıcı isteği).
  * Okuma izni RLS'tedir: programdaki herkesin kaydının detayı açılır, "Düzenle" yalnız sahibine görünür.
  * Kartta tür etiketi, metin, etiketler (42 · GNL-1.14-T3) ve görseller var; yorum alanı ilgili task onaylanınca eklenecek.
@@ -34,7 +35,10 @@ export default function FeedCard({ entry, today }: FeedCardProps) {
   const isLive = entry.source === 'live';
   const when = formatEntryWhen(entry.createdAt, today);
   // Paylaşımda ad altında yalnız ekip durur; zaman fotoğrafın altındadır.
-  const meta = isLive ? (entry.squadName ?? '') : [entry.squadName, when].filter(Boolean).join(' · ');
+  const meta =
+    entry.source === 'live'
+      ? (entry.squadName ?? '')
+      : [entry.squadName, entry.iterationName, when].filter(Boolean).join(' · ');
   const content = (
     <>
       <View style={styles.header}>
@@ -49,7 +53,8 @@ export default function FeedCard({ entry, today }: FeedCardProps) {
             {entry.authorName ?? 'Katılımcı'}
           </Text>
           {meta ? (
-            <Text style={styles.meta} numberOfLines={1}>
+            // Uzun ekip ve iterasyon adında saat kesilmesin diye ikinci satıra geçebilir.
+            <Text style={styles.meta} numberOfLines={2}>
               {meta}
             </Text>
           ) : null}

@@ -42,6 +42,8 @@ export type FeedRecord = FeedItemBase & {
   images: FeedImages;
   /** Kaydın etiketleri, ada göre sıralı (42 · GNL-1.14-T3); kayıtla birlikte gelir, kart başına sorgu yok. */
   tags: string[];
+  /** Kaydın iterasyonunun adı, veritabanındaki gibi (04 · GNL-5.1-T4); sprinti olmayan (program dışı) kayıtta null. */
+  iterationName: string | null;
 };
 
 /** Anlık Akış paylaşımı; türü, etiketi ve kayıt detayı yoktur. */
@@ -90,6 +92,8 @@ type FeedRow = {
   image_height: number | null;
 };
 type UserRow = { id: string; name: string; surname: string; avatar_url: string | null };
+type EntrySprintRow = { id: string; sprint_id: number };
+type SprintRow = { id: number; iterations: { name: string } | null };
 type MembershipRow = {
   user_id: string;
   squad_id: number;
@@ -119,6 +123,46 @@ async function fetchMemberships(userIds: string[]): Promise<MembershipRow[]> {
     .overrideTypes<MembershipRow[], { merge: false }>();
   if (error) throw error;
   return data;
+}
+
+/**
+ * 04 · GNL-5.1-T4: kayıt id'sine göre iterasyon adları; kart başına değil, sayfa başına toplu okunur.
+ * community_feed sprint bilgisini döndürmez, PostgREST de gunluk → ortak ilişkisi kuramaz; bu yüzden önce kayıtların
+ * sprintleri, sonra sprintlerin iterasyonları alınır. Ad ikincil bilgidir: okunamazsa hata kaydedilir, liste
+ * bozulmaz ve kartta ad görünmez.
+ */
+async function fetchIterationNames(entryIds: string[]): Promise<Map<string, string>> {
+  if (entryIds.length === 0) return new Map();
+  const entrySprints = await supabase
+    .schema('gunluk')
+    .from('entries')
+    .select('id, sprint_id')
+    .in('id', entryIds)
+    .not('sprint_id', 'is', null)
+    .overrideTypes<EntrySprintRow[], { merge: false }>();
+  if (entrySprints.error) {
+    console.error('Topluluk: kayıtların sprinti okunamadı', entrySprints.error);
+    return new Map();
+  }
+  const sprintIds = [...new Set(entrySprints.data.map((entry) => entry.sprint_id))];
+  if (sprintIds.length === 0) return new Map();
+  const sprints = await supabase
+    .schema('ortak')
+    .from('sprints')
+    .select('id, iterations(name)')
+    .in('id', sprintIds)
+    .overrideTypes<SprintRow[], { merge: false }>();
+  if (sprints.error) {
+    console.error('Topluluk: iterasyon adları okunamadı', sprints.error);
+    return new Map();
+  }
+  const nameBySprint = new Map(sprints.data.map((sprint) => [sprint.id, sprint.iterations?.name]));
+  const names = new Map<string, string>();
+  for (const entry of entrySprints.data) {
+    const name = nameBySprint.get(entry.sprint_id);
+    if (name) names.set(entry.id, name);
+  }
+  return names;
 }
 
 /** Arama en az bu kadar karakterle başlar (08 · GNL-4.3-T2, AC2). */
@@ -201,7 +245,7 @@ export async function fetchFeed(
   // Tepki ve görsel yalnız kayıtlarda; paylaşımın fotoğrafı ayrı bucket'tan imzalanır.
   const entryIds = rows.filter((row) => row.source === 'entry').map((row) => row.id);
   const livePaths = rows.flatMap((row) => (row.source === 'live' && row.image_path ? [row.image_path] : []));
-  const [usersResult, memberships, reactions, images, livePhotos] = await Promise.all([
+  const [usersResult, memberships, reactions, images, iterationNames, livePhotos] = await Promise.all([
     supabase
       .schema('ortak')
       .from('users')
@@ -211,6 +255,7 @@ export async function fetchFeed(
     fetchMemberships(authorIds),
     fetchReactions(entryIds, me),
     fetchFeedImages(entryIds),
+    fetchIterationNames(entryIds),
     signLivePhotos(livePaths),
   ]);
   if (usersResult.error) throw usersResult.error;
@@ -256,6 +301,7 @@ export async function fetchFeed(
       reactions: reactions.get(row.id) ?? EMPTY_REACTIONS,
       images: images.get(row.id) ?? NO_IMAGES,
       tags: sortTagNames(row.tags),
+      iterationName: iterationNames.get(row.id) ?? null,
     });
   }
   return { entries, nextCursor };
