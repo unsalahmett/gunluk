@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
 import Text from './AppText';
+import HeaderActions, { HEADER_BUTTON_SIZE } from './HeaderActions';
 
 type ScreenHeaderProps = {
   title: string;
@@ -11,31 +12,41 @@ type ScreenHeaderProps = {
   /** Sağ üstteki eylemler (örn. önceki/sonraki ay). */
   right?: ReactNode;
   subtitleTestID?: string;
+  /** Başlık sığmazsa kaç satıra insin (Bugün'deki selamlama için 2). Düğmeler hep ilk satırla hizalı kalır. */
+  titleLines?: number;
 };
 
-/** Ana ekran başlığı: 32/36, -0.03em (tasarım sistemi display), altında 13/16 yardımcı metin. */
-export default function ScreenHeader({ title, subtitle, right, subtitleTestID }: ScreenHeaderProps) {
+/**
+ * Ana sekmelerin tek başlık satırı: 32/36, -0.03em (tasarım sistemi display), altında 13/16 yardımcı metin.
+ * Alt bardaki dört sekme (Bugün, Akış, Topluluk, Stüdyo) bunu kullanır; başlık boyu, satır yüksekliği ve sağdaki düğmeler her sekmede aynı kalsın
+ * diye ekranlar kendi başlık stilini yazmaz.
+ */
+export default function ScreenHeader({ title, subtitle, right, subtitleTestID, titleLines = 1 }: ScreenHeaderProps) {
   return (
-    <View style={styles.row}>
-      <View style={styles.text}>
-        <Text style={styles.title} accessibilityRole="header">
+    <View>
+      <View style={styles.row}>
+        <Text style={styles.title} accessibilityRole="header" numberOfLines={titleLines}>
           {title}
         </Text>
-        {subtitle ? (
-          <Text testID={subtitleTestID} style={styles.subtitle}>
-            {subtitle}
-          </Text>
-        ) : null}
+        {right}
+        <HeaderActions />
       </View>
-      {right}
+      {subtitle ? (
+        <Text testID={subtitleTestID} style={styles.subtitle}>
+          {subtitle}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  text: { flex: 1, minWidth: 0 },
+  // Düğmeler başlığın ilk satırıyla aynı hizada: başlık satırı (36) 44'lük düğme yüksekliğinde ortalanır.
+  row: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, minHeight: HEADER_BUTTON_SIZE },
   title: {
+    flex: 1,
+    minWidth: 0,
+    paddingTop: (HEADER_BUTTON_SIZE - 36) / 2,
     fontSize: 32,
     lineHeight: 36,
     fontWeight: '700',

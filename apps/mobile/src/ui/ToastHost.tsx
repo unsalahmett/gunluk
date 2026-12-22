@@ -7,13 +7,13 @@ import { useReducedMotion } from '../lib/use-reduced-motion';
 import { FONT } from '../theme/fonts';
 import Text from './AppText';
 import GlassView from './glass/GlassView';
-import { BOTTOM_BAR_SPACE } from './glass/layout';
+import { BOTTOM_BAR_HEIGHT, BOTTOM_BAR_OFFSET } from './glass/layout';
 import Icon from './Icon';
 import { getToast, subscribeToast } from './toast';
 
 /**
  * Bilgi mesajı (docs/tasarim/design-rules.md §6): cam toast, alttan yaylanarak çıkar. Kalış süresi toast.ts'te
- * (2,6 sn). Alt barın üstünde durur; ekran okuyucuya da okunur; dokunuşları engellemez.
+ * (2,6 sn). Alt barın hemen üstünde (8 pt) durur; barın konumu BottomNav'daki hesapla aynıdır; ekran okuyucuya da okunur; dokunuşları engellemez.
  */
 export default function ToastHost() {
   const toast = useSyncExternalStore(subscribeToast, getToast, getToast);
@@ -46,8 +46,9 @@ export default function ToastHost() {
   }, [toast, reduced, progress]);
 
   if (!current) return null;
+  const bottom = Math.max(insets.bottom, BOTTOM_BAR_OFFSET) + BOTTOM_BAR_HEIGHT + GAP_ABOVE_BAR;
   return (
-    <View pointerEvents="none" style={[styles.wrapper, { bottom: insets.bottom + BOTTOM_BAR_SPACE }]}>
+    <View pointerEvents="none" style={[styles.wrapper, { bottom }]}>
       <Animated.View
         style={{
           opacity: progress,
@@ -64,6 +65,8 @@ export default function ToastHost() {
     </View>
   );
 }
+
+const GAP_ABOVE_BAR = 8;
 
 const styles = StyleSheet.create({
   wrapper: { position: 'absolute', left: 16, right: 16, alignItems: 'stretch', zIndex: 40, elevation: 40 },
