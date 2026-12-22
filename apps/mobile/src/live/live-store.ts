@@ -118,6 +118,25 @@ export async function deleteLivePost(id: string): Promise<void> {
   notifyChange();
 }
 
+/**
+ * Paylaşım fotoğraflarını tek istekle imzalar (yol → adres). İmzalanamayan yol haritada yoktur; hata fırlatılmaz,
+ * kaydedilir.
+ */
+export async function signLivePhotos(paths: string[]): Promise<Map<string, string>> {
+  const signed = new Map<string, string>();
+  if (paths.length === 0) return signed;
+  const signing = await supabase.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
+  if (signing.error) {
+    console.error('Anlık paylaşım fotoğrafları imzalanamadı', signing.error);
+    return signed;
+  }
+  // createSignedUrls istek sırasını korur.
+  signing.data.forEach((item, index) => {
+    if (!item.error && item.signedUrl) signed.set(paths[index], item.signedUrl);
+  });
+  return signed;
+}
+
 export type LivePostPage = { posts: LivePost[]; hasMore: boolean };
 
 /** Sonraki sayfanın başlangıcı: önceki sayfanın son paylaşımı. */
@@ -155,20 +174,8 @@ export async function loadLivePostsOnDay(day: string, limit: number, after: Live
   const hasMore = rows.length > limit;
   const page = rows.slice(0, limit);
 
-  // Fotoğraflar tek istekle imzalanır; imzalanamayan paylaşım yine listelenir, yalnız fotoğrafı boş kalır.
-  const signed = new Map<string, string>();
-  if (page.length > 0) {
-    const paths = page.map((row) => row.image_path);
-    const signing = await supabase.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
-    if (signing.error) {
-      console.error('Anlık paylaşım fotoğrafları imzalanamadı', signing.error);
-    } else {
-      // createSignedUrls istek sırasını korur.
-      signing.data.forEach((item, index) => {
-        if (!item.error && item.signedUrl) signed.set(paths[index], item.signedUrl);
-      });
-    }
-  }
+  // İmzalanamayan paylaşım yine listelenir, yalnız fotoğrafı boş kalır.
+  const signed = await signLivePhotos(page.map((row) => row.image_path));
 
   const posts = page.map<LivePost>((row) => {
     const isMine = row.user_id === session.user.id;

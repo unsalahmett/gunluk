@@ -8,6 +8,11 @@ export const ENTRY_TAGS_SELECT = 'entry_tags(tags(name))';
 /** Satırdaki gömülü etiket alanı. RLS yüzünden `tags` null gelebilir (etiketin adı okunamıyorsa). */
 export type EntryTagsEmbed = { tags: { name: string } | null }[] | null | undefined;
 
+/** Etiket adlarını ada göre (tr) sıralar; verilen diziyi değiştirmez. */
+export function sortTagNames(names: readonly string[]): string[] {
+  return [...names].sort((a, b) => a.localeCompare(b, 'tr'));
+}
+
 /** Gömülü alanı ada göre (tr) sıralı etiket adlarına çevirir; okunamayan etiket atlanır. */
 export function tagNames(embed: EntryTagsEmbed): string[] {
   if (!embed) return [];
@@ -16,5 +21,5 @@ export function tagNames(embed: EntryTagsEmbed): string[] {
     const name = item.tags?.name;
     if (name) names.push(name);
   }
-  return names.sort((a, b) => a.localeCompare(b, 'tr'));
+  return sortTagNames(names);
 }

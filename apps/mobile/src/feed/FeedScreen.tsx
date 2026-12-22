@@ -103,7 +103,8 @@ const EMPTY_MESSAGES: Record<'all' | 'team' | 'mine', { title: string; body: str
 };
 
 /**
- * AKIŞ: programdaki kayıtlar yeniden eskiye listelenir. "Kimin kayıtları", tür süzgeci ve arama sorguyu sunucuda
+ * TOPLULUK: programdaki kayıtlar yeniden eskiye listelenir. Süzgeç ve arama yokken Anlık Akış paylaşımları da aynı
+ * sırada görünür (R · T-12); silinen paylaşım sekmeye dönünce yenilemeyle kalkar. "Kimin kayıtları", tür süzgeci ve arama sorguyu sunucuda
  * daraltır; üçü birlikte çalışır (34 · GNL-1.11-T1, 35 · GNL-1.11-T2, 08 · GNL-4.3-T2).
  * Tasarımdaki "Gün N", görsel küçük resimleri ve yorum sayısı için bu ekranda veri yok; eklenmedi.
  */

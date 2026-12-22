@@ -11,8 +11,9 @@ import { initialsOf } from '../lib/person-name';
 import { useTapGuard } from '../lib/use-tap-guard';
 import { formatEntryWhen } from './entry-time';
 import { PREVIEW_LIMIT } from './feed-images';
-import type { FeedEntry } from './feed-query';
+import type { FeedEntry, FeedLivePost } from './feed-query';
 import Text from '../ui/AppText';
+import Icon from '../ui/Icon';
 
 type FeedCardProps = {
   entry: FeedEntry;
@@ -25,10 +26,15 @@ type FeedCardProps = {
  * Karta dokununca kayıt detayı açılır; tepki yalnız detaydadır, kartta tepki görünmez (PO/kullanıcı isteği).
  * Okuma izni RLS'tedir: programdaki herkesin kaydının detayı açılır, "Düzenle" yalnız sahibine görünür.
  * Kartta tür etiketi, metin, etiketler (42 · GNL-1.14-T3) ve görseller var; yorum alanı ilgili task onaylanınca eklenecek.
+ * Anlık Akış paylaşımında (R · T-12) tür yerine "Akış'tan" rozeti, metnin altında fotoğraf ve en altta zaman durur;
+ * dokununca kayıt detayı değil Akış sekmesi açılır.
  */
 export default function FeedCard({ entry, today }: FeedCardProps) {
   const tap = useTapGuard();
-  const meta = [entry.squadName, formatEntryWhen(entry.createdAt, today)].filter(Boolean).join(' · ');
+  const isLive = entry.source === 'live';
+  const when = formatEntryWhen(entry.createdAt, today);
+  // Paylaşımda ad altında yalnız ekip durur; zaman fotoğrafın altındadır.
+  const meta = isLive ? (entry.squadName ?? '') : [entry.squadName, when].filter(Boolean).join(' · ');
   const content = (
     <>
       <View style={styles.header}>
@@ -42,33 +48,42 @@ export default function FeedCard({ entry, today }: FeedCardProps) {
           <Text style={styles.name} numberOfLines={1}>
             {entry.authorName ?? 'Katılımcı'}
           </Text>
-          <Text style={styles.meta} numberOfLines={1}>
-            {meta}
-          </Text>
+          {meta ? (
+            <Text style={styles.meta} numberOfLines={1}>
+              {meta}
+            </Text>
+          ) : null}
         </View>
+        {isLive ? <LiveBadge /> : null}
       </View>
-      <EntryKindBadge kind={entry.kind} />
-      <Text style={styles.body} numberOfLines={4}>
-        {entry.body}
-      </Text>
-      <TagList tags={entry.tags} />
-      {entry.images.previewUris.length > 0 ? (
-        <View style={styles.images} accessibilityLabel={`${entry.images.count} görsel`}>
-          {entry.images.previewUris.map((uri, index) => {
-            const extra = index === PREVIEW_LIMIT - 1 ? entry.images.count - PREVIEW_LIMIT : 0;
-            return (
-              <View key={uri} style={styles.imageBox}>
-                <Image source={{ uri }} style={styles.image} resizeMode="contain" />
-                {extra > 0 ? (
-                  <View style={styles.more}>
-                    <Text style={styles.moreText}>{`+${extra}`}</Text>
+      {entry.source === 'live' ? (
+        <LiveBody post={entry} when={when} />
+      ) : (
+        <>
+          <EntryKindBadge kind={entry.kind} />
+          <Text style={styles.body} numberOfLines={4}>
+            {entry.body}
+          </Text>
+          <TagList tags={entry.tags} />
+          {entry.images.previewUris.length > 0 ? (
+            <View style={styles.images} accessibilityLabel={`${entry.images.count} görsel`}>
+              {entry.images.previewUris.map((uri, index) => {
+                const extra = index === PREVIEW_LIMIT - 1 ? entry.images.count - PREVIEW_LIMIT : 0;
+                return (
+                  <View key={uri} style={styles.imageBox}>
+                    <Image source={{ uri }} style={styles.image} resizeMode="contain" />
+                    {extra > 0 ? (
+                      <View style={styles.more}>
+                        <Text style={styles.moreText}>{`+${extra}`}</Text>
+                      </View>
+                    ) : null}
                   </View>
-                ) : null}
-              </View>
-            );
-          })}
-        </View>
-      ) : null}
+                );
+              })}
+            </View>
+          ) : null}
+        </>
+      )}
     </>
   );
 
@@ -77,12 +92,50 @@ export default function FeedCard({ entry, today }: FeedCardProps) {
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       onTouchStart={tap.onTouchStart}
       onTouchMove={tap.onTouchMove}
-      onPress={tap.guard(() => router.push({ pathname: '/my-records/[id]', params: { id: entry.id } }))}
+      onPress={tap.guard(() =>
+        entry.source === 'live'
+          ? router.navigate('/live')
+          : router.push({ pathname: '/my-records/[id]', params: { id: entry.id } }),
+      )}
       accessibilityRole="button"
-      accessibilityHint="Kaydın detayını açar"
+      accessibilityHint={isLive ? "Akış'ı açar" : 'Kaydın detayını açar'}
     >
       {content}
     </Pressable>
+  );
+}
+
+/** Paylaşımın gövdesi: metin, fotoğraf, zaman. */
+function LiveBody({ post, when }: { post: FeedLivePost; when: string }) {
+  return (
+    <View style={styles.liveBody}>
+      {post.body ? <Text style={styles.body}>{post.body}</Text> : null}
+      <View style={[styles.livePhoto, { aspectRatio: liveAspect(post.live) }]}>
+        {/* Adres imzalanamadıysa görsel çizilmez, gri zemin kalır. */}
+        {post.live.uri ? (
+          <Image source={{ uri: post.live.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel="Paylaşılan fotoğraf" />
+        ) : null}
+      </View>
+      <Text style={styles.meta} numberOfLines={1}>
+        {when}
+      </Text>
+    </View>
+  );
+}
+
+/** Anlık Akış paylaşımının fotoğrafı: liste akışı bozulmasın diye en fazla kare, en az 5:4 yatay. */
+function liveAspect(live: FeedLivePost['live']): number {
+  const ratio = live.width > 0 && live.height > 0 ? Math.min(1, Math.max(0.8, live.height / live.width)) : 1;
+  return 1 / ratio;
+}
+
+/** Tür etiketinin yerinde: paylaşımın Anlık Akış'tan geldiğini söyler. */
+function LiveBadge() {
+  return (
+    <View style={styles.liveBadge}>
+      <Icon name="camera" color={RENK.turuncuUstu} size={12} bold />
+      <Text style={styles.liveBadgeText}>{"Akış'tan"}</Text>
+    </View>
   );
 }
 
@@ -106,4 +159,18 @@ const styles = StyleSheet.create({
   more: { position: 'absolute', right: 8, bottom: 8, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: 'rgba(33,33,33,0.72)' },
   moreText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: '#FFFFFF' },
   body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 23, color: RENK.metin },
+  liveBody: { gap: 10 },
+  livePhoto: { width: '100%', borderRadius: 14, overflow: 'hidden', backgroundColor: 'rgba(118,118,128,0.12)' },
+  liveBadge: {
+    alignSelf: 'flex-start',
+    flexShrink: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: RENK.yumusak,
+  },
+  liveBadgeText: { fontFamily: FONT.semibold, fontSize: 12, lineHeight: 16, color: RENK.turuncuUstu },
 });
