@@ -5,7 +5,7 @@
 // Saf fonksiyonlar: cihaz ve veritabanı gerekmez; birim testi own-requests-model.test.ts.
 //
 // Eda'nın kararıyla (21 Aralık) demodaki "Yanıt yaz / Not ekle" (mobilde talep sohbeti yok) ve "Okundu / Okunmadı"
-// yok. Geri bildirim durumları (Uygulanacak / Şimdilik değil) divizyon-veri #320 dev'e uygulanınca eklenecek.
+// yok. Geri bildirimde ekibin kararı (Uygulanacak / Şimdilik değil) panelden verilir, adı veritabanından gelir.
 
 /** Kapanan talebin yeniden açılabildiği süre (gün); request-outcome.ts ve veritabanıyla aynı. */
 export const REOPEN_WINDOW_DAYS = 30;
@@ -31,7 +31,18 @@ export type OwnRequest = {
   statusChangedAt: string;
   /** Talebi üstlenenlerin adları, üstlenme sırasıyla. */
   claimedBy: string[];
+  /** Ekibin geri bildirim kararı; yalnız geri bildirimde dolu, okunamazsa boş. */
+  feedbackStatus: FeedbackStatus | null;
 };
+
+/** gunluk.feedback_statuses satırı: evaluating, will_implement, not_now. Yeni geri bildirim evaluating ile açılır. */
+export type FeedbackStatus = { code: string; name: string };
+
+/** Ekip kararını verdiyse o karar; hâlâ değerlendiriliyorsa ya da talep geri bildirim değilse null. */
+export function feedbackDecision(request: Pick<OwnRequest, 'typeCode' | 'feedbackStatus'>): FeedbackStatus | null {
+  if (request.typeCode !== 'feedback' || request.feedbackStatus === null) return null;
+  return request.feedbackStatus.code === 'evaluating' ? null : request.feedbackStatus;
+}
 
 export type RequestTab = 'open' | 'closed';
 
@@ -123,11 +134,13 @@ function joinNames(names: readonly string[]): string | null {
 /**
  * Kart başlığının altındaki gri satır (35 · GNL-2.R3 durum metinleri):
  * - Destek: Alındı → "X ilgileniyor" → "Yanıtın var" → Çözüldü (Kapanan'da rozet).
- * - Geri bildirim: Alındı → Değerlendiriliyor → Uygulanacak / Şimdilik değil. Son iki karar geri bildirim
- *   durumları (divizyon-veri #320) dev'e uygulanınca eklenecek; o zamana kadar kapanan geri bildirim "Kapandı" der.
+ * - Geri bildirim: Alındı → Değerlendiriliyor → Uygulanacak / Şimdilik değil. Karar talebin durumundan ayrıdır:
+ *   ekip talep kapanmadan da verebilir, o yüzden verildiği an yazılır. Kapanan'da karar rozette durur.
  */
 export function metaLine(request: OwnRequest, now: number): string {
   const feedback = request.typeCode === 'feedback';
+  const decision = feedbackDecision(request);
+  if (decision && request.status !== 'closed') return decision.name;
   switch (request.status) {
     case 'open':
       return `Alındı · ${shortDate(request.createdAt, now)}`;
@@ -142,9 +155,10 @@ export function metaLine(request: OwnRequest, now: number): string {
   }
 }
 
-/** Kapanan sayfadaki kartın rozeti: destekte "Çözüldü"; geri bildirimde karar #320 ile gelecek, şimdilik "Kapandı". */
-export function closedBadge(request: Pick<OwnRequest, 'typeCode'>): string {
-  return request.typeCode === 'feedback' ? 'Kapandı' : 'Çözüldü';
+/** Kapanan sayfadaki kartın rozeti: destekte "Çözüldü"; geri bildirimde ekibin kararı, karar verilmediyse "Kapandı". */
+export function closedBadge(request: Pick<OwnRequest, 'typeCode' | 'feedbackStatus'>): string {
+  if (request.typeCode !== 'feedback') return 'Çözüldü';
+  return feedbackDecision(request)?.name ?? 'Kapandı';
 }
 
 /**
@@ -154,6 +168,9 @@ export function closedBadge(request: Pick<OwnRequest, 'typeCode'>): string {
  */
 export function hintText(request: OwnRequest, now: number, closedOn: string | null = null): string {
   const feedback = request.typeCode === 'feedback';
+  // Karar verildiyse "henüz kimse bakmadı" ya da "değerlendiriyor" yazmak yanlış olur.
+  const decision = feedbackDecision(request);
+  if (decision && request.status !== 'closed') return `Ekip geri bildirimini değerlendirdi: ${decision.name}.`;
   switch (request.status) {
     case 'open':
       return `${feedback ? 'Geri bildirimin ulaştı, teşekkürler!' : 'Talebin ulaştı. Biri ilgilenince haber vereceğiz.'} Henüz kimse bakmadığı için geri çekebilirsin.`;

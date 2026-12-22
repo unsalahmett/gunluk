@@ -9,6 +9,7 @@ import {
   ACTION_LABELS,
   canReopen,
   closedBadge,
+  feedbackDecision,
   hintText,
   isValidReason,
   metaLine,
@@ -44,6 +45,7 @@ export default function OwnRequestCard({ request, now, expanded, onToggle, onAct
   const colors = requestTypeColors(request.typeName);
   const progress = progressOf(request.status);
   const feedback = request.typeCode === 'feedback';
+  const notNow = feedbackDecision(request)?.code === 'not_now'; // rozet yeşil değil, nötr
   // 35 · GNL-2.R3: Yanıtlandı talepte "X gün içinde kendiliğinden kapanacak.", son gün turuncu.
   const autoClose = request.status === 'answered' ? autoCloseText(request.statusChangedAt, now) : null;
 
@@ -163,8 +165,8 @@ export default function OwnRequestCard({ request, now, expanded, onToggle, onAct
             </Text>
           </View>
           {request.status === 'closed' ? (
-            <View style={styles.solved}>
-              <Text style={styles.solvedText}>{closedBadge(request)}</Text>
+            <View style={[styles.solved, notNow && styles.notNow]}>
+              <Text style={[styles.solvedText, notNow && styles.notNowText]}>{closedBadge(request)}</Text>
             </View>
           ) : null}
         </Pressable>
@@ -345,6 +347,8 @@ const styles = StyleSheet.create({
   meta: { fontFamily: FONT.regular, fontSize: 12.5, lineHeight: 17, color: RENK.ikincil },
   solved: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: '#E2F3E8', marginTop: 2 },
   solvedText: { fontFamily: FONT.bold, fontSize: 11, color: '#1E7A43' },
+  notNow: { backgroundColor: '#F1ECE5' },
+  notNowText: { color: RENK.ikincil },
   bar: { height: 4, borderRadius: 2, backgroundColor: '#EDE6DD', marginHorizontal: 14, marginTop: -4, marginBottom: 12, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 2, backgroundColor: RENK.turuncuKoyu },
   body: { paddingHorizontal: 14, paddingBottom: 14, gap: 8 },

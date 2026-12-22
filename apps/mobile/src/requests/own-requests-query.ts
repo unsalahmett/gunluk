@@ -6,7 +6,7 @@
 // (hata kaydedilir); gerekirse imleçli sayfalama my-requests-query.ts'teki gibi eklenir.
 
 import { supabase } from '../lib/supabase';
-import type { OwnRequest } from './own-requests-model';
+import type { FeedbackStatus, OwnRequest } from './own-requests-model';
 import { formatUserName, type UserNameRow } from './request-assignment-query';
 
 export const OWN_REQUESTS_LIMIT = 200;
@@ -27,6 +27,7 @@ type OwnRequestRow = {
 };
 
 type ClaimRow = { request_id: string; user_id: string };
+type FeedbackRow = { id: string; feedback: FeedbackStatus | null };
 
 async function currentUserId(): Promise<string> {
   // Oturum yalnız "kendi taleplerim" filtresi için okunur; yetkiyi RLS korur.
@@ -38,7 +39,12 @@ async function currentUserId(): Promise<string> {
 }
 
 /** Satırlar, üstlenmeler ve adlardan kartların verisi. Türü okunamayan satır listeyi düşürmez, "Talep" yazılır. */
-export function toOwnRequests(rows: OwnRequestRow[], claims: ClaimRow[], users: UserNameRow[]): OwnRequest[] {
+export function toOwnRequests(
+  rows: OwnRequestRow[],
+  claims: ClaimRow[],
+  users: UserNameRow[],
+  feedback: FeedbackRow[],
+): OwnRequest[] {
   const nameOf = (userId: string) => {
     const user = users.find((candidate) => candidate.id === userId);
     return user ? formatUserName(user) : '—';
@@ -55,6 +61,7 @@ export function toOwnRequests(rows: OwnRequestRow[], claims: ClaimRow[], users: 
     closedAt: row.closed_at,
     statusChangedAt: row.status_changed_at,
     claimedBy: claims.filter((claim) => claim.request_id === row.id).map((claim) => nameOf(claim.user_id)),
+    feedbackStatus: feedback.find((candidate) => candidate.id === row.id)?.feedback ?? null,
   }));
 }
 
@@ -104,7 +111,24 @@ export async function fetchOwnRequests(): Promise<OwnRequest[]> {
       users = usersResult.data;
     }
   }
-  return toOwnRequests(data, claims, users);
+
+  // Geri bildirimde ekibin kararı; adı panelle aynı tablodan (feedback_statuses). Ayrı okunur: okunamazsa liste yine
+  // açılır, kart "Değerlendiriliyor" / "Kapandı" yazar.
+  let feedback: FeedbackRow[] = [];
+  const feedbackIds = data.filter((row) => row.type?.code === 'feedback').map((row) => row.id);
+  if (feedbackIds.length > 0) {
+    const feedbackResult = await gunluk
+      .from('requests')
+      .select('id, feedback:feedback_statuses(code, name)')
+      .in('id', feedbackIds)
+      .overrideTypes<FeedbackRow[], { merge: false }>();
+    if (feedbackResult.error) {
+      console.error('Geri bildirim durumları okunamadı', feedbackResult.error);
+    } else {
+      feedback = feedbackResult.data;
+    }
+  }
+  return toOwnRequests(data, claims, users, feedback);
 }
 
 /** Profil kartındaki sayı: kişinin sonuçlanmamış (Açık, Üstlenildi, Yanıtlandı) talepleri. */

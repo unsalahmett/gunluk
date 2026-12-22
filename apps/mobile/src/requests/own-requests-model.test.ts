@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import {
   canReopen,
   closedBadge,
+  feedbackDecision,
   hintText,
   isValidReason,
   metaLine,
@@ -33,6 +34,7 @@ function req(over: Partial<OwnRequest>): OwnRequest {
     closedAt: null,
     statusChangedAt: '2026-12-21T06:15:00Z',
     claimedBy: [],
+    feedbackStatus: null,
     ...over,
   };
 }
@@ -125,9 +127,36 @@ test('35 · durum metinleri: geri bildirim Alındı → Değerlendiriliyor', () 
   assert.equal(metaLine(req({ ...fb, status: 'answered' }), NOW), 'Değerlendiriliyor');
 });
 
-test('35 · Kapanan rozeti: destekte Çözüldü, geri bildirimde (#320 gelene kadar) Kapandı', () => {
-  assert.equal(closedBadge({ typeCode: 'support' }), 'Çözüldü');
-  assert.equal(closedBadge({ typeCode: 'feedback' }), 'Kapandı');
+const EVALUATING = { code: 'evaluating', name: 'Değerlendiriliyor' };
+const WILL = { code: 'will_implement', name: 'Uygulanacak' };
+const NOT_NOW = { code: 'not_now', name: 'Şimdilik değil' };
+
+test('35 · geri bildirim kararı: yalnız geri bildirimde ve karar verildiyse', () => {
+  assert.equal(feedbackDecision({ typeCode: 'feedback', feedbackStatus: EVALUATING }), null);
+  assert.equal(feedbackDecision({ typeCode: 'feedback', feedbackStatus: null }), null);
+  assert.equal(feedbackDecision({ typeCode: 'support', feedbackStatus: WILL }), null);
+  assert.deepEqual(feedbackDecision({ typeCode: 'feedback', feedbackStatus: WILL }), WILL);
+});
+
+test('35 · karar verilince gri satır ve kart metni kararı yazar, talep kapanmamış olsa da', () => {
+  for (const status of ['open', 'claimed', 'answered']) {
+    const will = req({ typeCode: 'feedback', status, feedbackStatus: WILL });
+    assert.equal(metaLine(will, NOW), 'Uygulanacak');
+    assert.equal(hintText(will, NOW), 'Ekip geri bildirimini değerlendirdi: Uygulanacak.');
+    assert.equal(metaLine(req({ typeCode: 'feedback', status, feedbackStatus: NOT_NOW }), NOW), 'Şimdilik değil');
+  }
+  // Yeni geri bildirim evaluating ile açılır; kimse üstlenmeden "Alındı" yazmaya devam eder.
+  assert.equal(metaLine(req({ typeCode: 'feedback', feedbackStatus: EVALUATING }), NOW), 'Alındı · Bugün 09:15');
+});
+
+test('35 · Kapanan: destekte Çözüldü, geri bildirimde karar, karar yoksa Kapandı; tarih gri satırda kalır', () => {
+  assert.equal(closedBadge({ typeCode: 'support', feedbackStatus: null }), 'Çözüldü');
+  assert.equal(closedBadge({ typeCode: 'feedback', feedbackStatus: WILL }), 'Uygulanacak');
+  assert.equal(closedBadge({ typeCode: 'feedback', feedbackStatus: NOT_NOW }), 'Şimdilik değil');
+  assert.equal(closedBadge({ typeCode: 'feedback', feedbackStatus: EVALUATING }), 'Kapandı');
+  assert.equal(closedBadge({ typeCode: 'feedback', feedbackStatus: null }), 'Kapandı');
+  const closed = req({ typeCode: 'feedback', status: 'closed', closedAt: '2026-12-12T10:00:00Z', feedbackStatus: WILL });
+  assert.equal(metaLine(closed, NOW), 'Kapandı · 12 Ara');
 });
 
 test('35 · üstlenilmiş talep geri çekilemez: kaydırınca da kartta da Geri çek yok', () => {
