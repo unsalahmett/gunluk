@@ -66,6 +66,8 @@ function Gezinti() {
         <Stack.Screen name="requests/new" />
         <Stack.Screen name="requests/[id]" />
         <Stack.Screen name="requests/edit/[id]" />
+        {/* Stüdyo rezervasyon isteği (R · T-18): plandaki boş dilimden açılır. */}
+        <Stack.Screen name="studio-booking" />
       </Stack.Protected>
       <Stack.Protected guard={!girisVar}>
         <Stack.Screen name="giris/index" />

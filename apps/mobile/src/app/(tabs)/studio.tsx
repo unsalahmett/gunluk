@@ -1,17 +1,4 @@
-import { SafeAreaView } from 'react-native-safe-area-context';
+import StudioScreen from '../../studio/StudioScreen';
 
-import PlaceholderScreen from '../../ui/PlaceholderScreen';
-import ScreenHeader from '../../ui/ScreenHeader';
-import TabScene from '../../ui/TabScene';
-
-// Stüdyo sekmesi: yer tutucu. İçi R · T-18'de dolar.
-export default function StudioTab() {
-  return (
-    <TabScene>
-      <SafeAreaView style={{ flex: 1, paddingHorizontal: 16, paddingTop: 16 }} edges={['top']}>
-        <ScreenHeader title="Stüdyo" />
-        <PlaceholderScreen title="Stüdyo" />
-      </SafeAreaView>
-    </TabScene>
-  );
-}
+// Stüdyo (revizyon 01, 23): Sprint Odası planı ve rezervasyon. Ekranın kendisi src/studio/StudioScreen.tsx'te.
+export default StudioScreen;
