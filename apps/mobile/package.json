@@ -9,7 +9,7 @@
     "ios": "expo start --ios",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --test src/avatar/avatar-crop.test.ts src/comments/comment-rules.test.ts src/gunluk/event-attendance-parse.test.ts src/notifications/reminder-plan.test.ts src/profile/day-counter-parse.test.ts src/summary/period-options.test.ts src/records/known-images.test.ts src/records/record-rules.test.ts src/studio/studio-slots.test.ts"
+    "test:unit": "node --test src/avatar/avatar-crop.test.ts src/comments/comment-rules.test.ts src/gunluk/event-attendance-parse.test.ts src/notifications/reminder-plan.test.ts src/profile/day-counter-parse.test.ts src/summary/period-options.test.ts src/records/known-images.test.ts src/records/record-rules.test.ts src/studio/studio-slots.test.ts src/lib/istanbul-time.test.ts"
   },
   "dependencies": {
     "@expo-google-fonts/nunito": "^0.4.2",

@@ -25,3 +25,12 @@ export function istanbulTimeOf(timestamp: string): string {
 export function istanbulMonthStartUtc(year: number, month: number): string {
   return new Date(Date.UTC(year, month - 1, 1) - ISTANBUL_OFFSET_MS).toISOString();
 }
+
+/** İstanbul'da bir günün başı ve ertesi günün başı, UTC ISO olarak ("2026-12-21" -> 20 Ara 21:00Z, 21 Ara 21:00Z). */
+export function istanbulDayRangeUtc(date: string): { from: string; to: string } {
+  const start = Date.parse(`${date}T00:00:00Z`) - ISTANBUL_OFFSET_MS;
+  if (Number.isNaN(start)) {
+    throw new Error('Tarih okunamadı.');
+  }
+  return { from: new Date(start).toISOString(), to: new Date(start + 24 * 60 * 60 * 1000).toISOString() };
+}
