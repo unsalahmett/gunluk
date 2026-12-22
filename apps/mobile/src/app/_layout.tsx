@@ -65,6 +65,7 @@ function Gezinti() {
         <Stack.Screen name="my-records/edit/[id]" />
         <Stack.Screen name="period-summary" />
         <Stack.Screen name="gains" />
+        <Stack.Screen name="day-tasks" />
         <Stack.Screen name="notifications" />
         <Stack.Screen name="notification-settings" />
         <Stack.Screen name="live-share" />
