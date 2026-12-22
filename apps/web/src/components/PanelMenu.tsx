@@ -26,6 +26,7 @@ function sections(role: PanelRole, awaiting: number): NavSection[] {
         { href: "/attendance", label: "Katılım", icon: "attendance" },
         { href: "/team-comparison", label: "Ekip karşılaştırma", icon: "compare" },
         { href: "/studio", label: "Stüdyo onayı", icon: "studio" },
+        { href: "/program-calendar", label: "Program takvimi", icon: "calendar" },
         { href: "/request-settings", label: "Talep ayarları", icon: "settings" },
       ],
     },

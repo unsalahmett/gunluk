@@ -9,6 +9,7 @@ const TITLES: Record<string, string> = {
   requests: "Talepler",
   attendance: "Katılım",
   "team-comparison": "Ekip karşılaştırma",
+  "program-calendar": "Program takvimi",
   "request-settings": "Talep ayarları",
 };
 

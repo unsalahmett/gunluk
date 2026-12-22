@@ -1,0 +1,138 @@
+/* Program takvimi (GNL-8.5-T1). Kartlarda backdrop-filter yok: açılır listeler sonraki kartın altında kalmasın. */
+.card {
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
+}
+
+.formTitle {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.field input {
+  min-height: 40px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.field input[type="text"]:not([inputmode]),
+.field input[type="time"] {
+  padding: 4px 10px;
+}
+
+.wide {
+  flex: 1 1 220px;
+}
+
+.select {
+  flex: 1 1 220px;
+  max-width: 100%;
+}
+
+.select li {
+  white-space: normal;
+}
+
+.hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.editing {
+  z-index: 2;
+  display: block;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.details {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.actions a {
+  color: var(--link);
+  font-size: 14px;
+}
+
+.actions .secondary {
+  background: var(--field-bg);
+  color: var(--text);
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.error {
+  margin: 8px 0 0;
+  color: var(--danger-text);
+}
+
+/* Ekleme formunun açılır listesi alttaki liste kartının üstünde kalsın. */
+.addCard {
+  position: relative;
+  z-index: 3;
+}

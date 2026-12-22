@@ -215,3 +215,37 @@ export const checkStudioReviewAccess = cache(async (): Promise<StudioReviewAcces
 
   return data === true ? { status: "allowed" } : { status: "denied" };
 });
+
+export type ProgramCalendarAccess = { status: "allowed" } | { status: "denied" };
+
+// Program takvimi ekranına (GNL-8.5-T1) kim girebilir? program / events / update izni olan: Program ekibi.
+// Asıl koruma RLS'tedir (program / iterations | sprints | events); bu kontrol yalnızca doğru ekranı göstermek içindir.
+export const checkProgramCalendarAccess = cache(async (): Promise<ProgramCalendarAccess> => {
+  const supabase = await createClient();
+
+  // Kimlik Supabase Auth'a doğrulatılır (getUser); çerezdeki oturuma güvenilmez.
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    if (userError && !isAuthSessionMissingError(userError)) {
+      console.error("Panel: kullanıcı doğrulanamadı", userError);
+    }
+    redirect(LOGIN_PATH);
+  }
+
+  const { data, error } = await supabase.schema("ortak").rpc("has_permission", {
+    p_app: "program",
+    p_resource: "events",
+    p_action: "update",
+  });
+
+  if (error) {
+    console.error("Panel: yetki kontrolü başarısız", error);
+    throw new Error("Yetki kontrolü yapılamadı.");
+  }
+
+  return data === true ? { status: "allowed" } : { status: "denied" };
+});
