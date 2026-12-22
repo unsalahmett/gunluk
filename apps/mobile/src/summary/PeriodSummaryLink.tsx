@@ -9,17 +9,18 @@ import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
 import { CARD_SHADOW } from '../ui/card-shadow';
 import Icon from '../ui/Icon';
-import { buildPeriods } from './period-options';
+import { ALL_PERIOD_KEY, buildPeriods } from './period-options';
 import { fetchStartedSprints, rangeParams, todayIstanbul } from './period-summary-query';
 import { countFeaturedInRange, summaryLinkSubtitle } from '../featured/featured';
 import { fetchFeatured } from '../featured/featured-api';
 
 type LinkInfo = { periodName: string; entryCount: number; featuredCount: number };
 
-/** Varsayılan dönemin (bu sprint) adı ve kayıt sayısı: kartın alt satırı ("Sprint 3 · 14 kayıt"). */
+/** Özetin kapsamı (revize 20 Aralık: programın tamamı) ve kayıt sayısı: kartın alt satırı ("Programın tamamı · 14 kayıt"). */
 async function fetchLinkInfo(): Promise<LinkInfo> {
   const today = todayIstanbul();
-  const period = buildPeriods(await fetchStartedSprints(today), today)[0];
+  const periods = buildPeriods(await fetchStartedSprints(today), today);
+  const period = periods.find((item) => item.key === ALL_PERIOD_KEY) ?? periods[0];
   const { data, error } = await supabase.schema('gunluk').rpc('my_period_summary', rangeParams(period));
   if (error) throw error;
   const rows = (data ?? []) as { entry_count: number }[];

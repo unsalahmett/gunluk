@@ -1,43 +1,49 @@
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
+import { squadIdentity } from '../feed/squad-identity';
 import { RENK } from '../giris/tema';
 import { useAsyncData } from '../lib/use-async-data';
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
 import RecordCard from '../records/RecordCard';
 import { kindLabel } from '../records/record-labels';
-import type { RecordSummary } from '../records/record-types';
+import { kindGroupOf, PICKABLE_KINDS, type PickableKind, type RecordSummary } from '../records/record-types';
 import { useRecordImages } from '../records/use-record-images';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
 import { CARD_SHADOW } from '../ui/card-shadow';
 import GlassButton from '../ui/glass/GlassButton';
-import GlassMenu, { type GlassMenuOption } from '../ui/glass/GlassMenu';
+import { fetchProfile } from '../profile/profile-query';
 import Icon from '../ui/Icon';
 import ScreenTopBar from '../ui/ScreenTopBar';
 import StackScene from '../ui/StackScene';
 import StatusMessage from '../ui/StatusMessage';
-import { buildPeriods, dayCounterSentence, type Period } from './period-options';
+import { ALL_PERIOD_KEY, buildPeriods } from './period-options';
 import { fetchPeriodSummary, fetchStartedSprints, todayIstanbul } from './period-summary-query';
-import { featuredBadge, splitFeatured } from '../featured/featured';
+import { featuredBadge } from '../featured/featured';
 import { fetchFeatured } from '../featured/featured-api';
 
+// Kişinin squad'ı okunamazsa uygulamanın turuncusu (Profil ile aynı).
+const FALLBACK_SQUAD = { color: RENK.turuncuKoyu, soft: RENK.yumusak };
+
 /**
- * 03 · GNL-9.1-T2 · KAZANIM ÖZETİ (tasarım: GNL-9/10-T0, Şamil). Profil'den açılır.
- * Üstte dönem seçici (varsayılan bu sprint; geçmiş sprintler ve programın tamamı), altında dönem adı, kayıt sayısı ve
- * "Program günlerinin X / Y'sinde kayıt bıraktın"; sonra tür grupları (başlıkta sayı) ve kayıt kartları.
- * Karta dokununca kayıt detayı açılır. Dönemde kayıt yoksa bilgi mesajı ve sağ üstte "Günlük" düğmesi.
- * 05 · GNL-9.2-T2: dönemin öne çıkan kayıtları özet kartı ile tür gruplarının arasında "Öne çıkanlar" bölümünde;
- * gruplarda tekrar edilmez (kaldırınca normal gruba döner). Öne çıkanlar okunamazsa bölüm gösterilmez, özet açılır.
+ * 03 · GNL-9.1-T2 · KAZANIM ÖZETİ (revize 20 Aralık, tasarım: #189). Profil'deki "Kazanım özeti" kartından açılır ve her
+ * zaman programın tamamını gösterir: dönem seçici ve sayı kartı yok. Üstte tür filtresi (Tümü + üç tür; eski Anı ve
+ * Öğrenme kayıtları kendi grubunda süzülür), altında kayıt kartları tarih sırasıyla; karta dokununca detay açılır.
+ * Kayıt yoksa bilgi metni ve sağ üstte "Günlük" düğmesi. Rozet ya da puan yok.
+ * 05 · GNL-9.2-T2: öne çıkan kayıtlar listenin üstünde "Öne çıkanlar" bölümünde; öne çıkanlar okunamazsa bölüm gösterilmez.
  * "Paylaş" düğmesi 06 · GNL-9.3-T1'de eklenecek.
  */
 export default function PeriodSummaryScreen() {
   const [today] = useState(todayIstanbul);
   const sprints = useAsyncData(useCallback(() => fetchStartedSprints(today), [today]));
   const periods = useMemo(() => (sprints.data ? buildPeriods(sprints.data, today) : null), [sprints.data, today]);
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const period = periods ? (periods.find((item) => item.key === selectedKey) ?? periods[0]) : null;
+  // Dönem seçimi yok: özet her zaman programın tamamını gösterir.
+  const period = periods ? (periods.find((item) => item.key === ALL_PERIOD_KEY) ?? periods[0]) : null;
+  const [kindFilter, setKindFilter] = useState<PickableKind | null>(null);
+  const profile = useAsyncData(fetchProfile);
+  const squad = squadIdentity(profile.data?.squadName ?? null) ?? FALLBACK_SQUAD;
 
   const load = useCallback(async () => {
     if (!period) return null;
@@ -56,16 +62,19 @@ export default function PeriodSummaryScreen() {
   useReloadOnFocus(summary.reload);
   const current = summary.data && period && summary.data.key === period.key ? summary.data.summary : null;
   const featuredIds = summary.data?.featuredIds;
-  const sections = useMemo(
-    () => (current ? splitFeatured(current.groups, featuredIds ?? new Set<string>()) : null),
-    [current, featuredIds],
-  );
   const empty = current !== null && current.entryCount === 0;
 
   const allRecords = useMemo(() => current?.groups.flatMap((group) => group.records) ?? [], [current]);
+  // Seçili türün kayıtları, tarihe göre (en yeni üstte; aynı günde sonra yazılan üstte). Öne çıkanlar ayrı bölümde, listede tekrar edilmez.
+  const sections = useMemo(() => {
+    const visible = allRecords
+      .filter((record) => kindFilter === null || kindGroupOf(record.kind) === kindFilter)
+      .sort((a, b) => b.recordDate.localeCompare(a.recordDate) || b.createdAt.localeCompare(a.createdAt));
+    const ids = featuredIds ?? new Set<string>();
+    return { featured: visible.filter((record) => ids.has(record.id)), rest: visible.filter((record) => !ids.has(record.id)) };
+  }, [allRecords, kindFilter, featuredIds]);
   const images = useRecordImages(allRecords.map((record) => record.id));
 
-  const options: GlassMenuOption<string>[] = (periods ?? []).map((item) => ({ value: item.key, label: item.label }));
   const openRecord = (record: RecordSummary) => router.push({ pathname: '/my-records/[id]', params: { id: record.id } });
 
   return (
@@ -102,16 +111,34 @@ export default function PeriodSummaryScreen() {
             <RefreshControl refreshing={summary.refreshing} onRefresh={summary.refresh} tintColor={RENK.metin} colors={[RENK.metin]} />
           }
         >
-          <GlassMenu
-            testID="summary-period"
-            menuTestID="summary-period-menu"
-            variant="field"
-            options={options}
-            value={period.key}
-            onChange={setSelectedKey}
-            dotColor={RENK.turuncuKoyu}
-            accessibilityLabel={`Dönem: ${period.label}`}
-          />
+          {/* Tür filtresi: kayıt editöründeki tür çipleriyle aynı dil. */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.chipScroll}
+            contentContainerStyle={styles.chipRow}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Kayıt türü"
+            testID="summary-kind-filter"
+          >
+            {[null, ...PICKABLE_KINDS].map((kind) => {
+              const active = kind === kindFilter;
+              const label = kind === null ? 'Tümü' : kindLabel(kind);
+              return (
+                <Pressable
+                  key={kind ?? 'all'}
+                  testID={`summary-kind-${kind ?? 'all'}`}
+                  onPress={() => setKindFilter(kind)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active }}
+                  accessibilityLabel={label}
+                  style={[styles.chip, active && { backgroundColor: squad.soft, borderColor: squad.color }]}
+                >
+                  <Text style={[styles.chipText, active && { color: RENK.metin, fontFamily: FONT.bold }]}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
 
           {current === null && !summary.loading && summary.failed ? (
             <StatusMessage
@@ -133,14 +160,13 @@ export default function PeriodSummaryScreen() {
             </View>
           ) : (
             <>
-              <SummaryCard period={period} entryCount={current.entryCount} entryDays={current.entryDays} programDays={current.programDays} />
-              {sections && sections.featured.length > 0 ? (
+              {sections.featured.length > 0 ? (
                 <View style={styles.group} testID="summary-featured">
                   <View style={styles.groupHeader} accessible accessibilityRole="header" accessibilityLabel={`Öne çıkanlar, ${sections.featured.length} kayıt`}>
                     <Icon name="star" color={RENK.gunlukVurgu} size={18} />
                     <Text style={styles.groupTitle}>Öne çıkanlar</Text>
                     <View style={styles.countBadge}>
-                      <Text style={styles.countText}>{featuredBadge(sections.featured.length, period.key.startsWith('sprint:'))}</Text>
+                      <Text style={styles.countText}>{featuredBadge(sections.featured.length, false)}</Text>
                     </View>
                   </View>
                   {sections.featured.map((record) => (
@@ -148,19 +174,15 @@ export default function PeriodSummaryScreen() {
                   ))}
                 </View>
               ) : null}
-              {(sections?.groups ?? current.groups).map((group) => (
-                <View key={group.kind} style={styles.group} testID={`summary-group-${group.kind}`}>
-                  <View style={styles.groupHeader} accessible accessibilityRole="header" accessibilityLabel={`${kindLabel(group.kind)}, ${group.count} kayıt`}>
-                    <Text style={styles.groupTitle}>{kindLabel(group.kind)}</Text>
-                    <View style={styles.countBadge}>
-                      <Text style={styles.countText}>{group.count}</Text>
-                    </View>
-                  </View>
-                  {group.records.map((record) => (
+              {sections.featured.length + sections.rest.length === 0 ? (
+                <Text style={styles.filterEmpty}>Bu türde henüz kaydın yok.</Text>
+              ) : sections.rest.length > 0 ? (
+                <View style={styles.group} testID="summary-records">
+                  {sections.rest.map((record) => (
                     <RecordCard key={record.id} record={record} images={images.get(record.id)} onPress={openRecord} showDate />
                   ))}
                 </View>
-              ))}
+              ) : null}
             </>
           )}
         </ScrollView>
@@ -169,54 +191,24 @@ export default function PeriodSummaryScreen() {
   );
 }
 
-/** Dönem adı, kayıt sayısı, X / Y cümlesi ve ilerleme çubuğu. Sayaç okunamazsa cümle ve çubuk gösterilmez. */
-function SummaryCard({
-  period,
-  entryCount,
-  entryDays,
-  programDays,
-}: {
-  period: Period;
-  entryCount: number;
-  entryDays: number | null;
-  programDays: number | null;
-}) {
-  const hasCounter = entryDays !== null && programDays !== null && programDays > 0;
-  const ratio = hasCounter ? Math.min(1, entryDays / programDays) : 0;
-  return (
-    <View testID="summary-card" style={[styles.card, styles.summaryCard]}>
-      <Text style={styles.periodTitle}>{period.title}</Text>
-      <View style={styles.countRow} accessible accessibilityLabel={`${entryCount} kayıt`}>
-        <Text style={styles.bigCount}>{entryCount}</Text>
-        <Text style={styles.countUnit}>kayıt</Text>
-      </View>
-      {hasCounter ? (
-        <>
-          <Text testID="summary-day-counter" style={styles.counterText}>
-            {dayCounterSentence(entryDays, programDays)}
-          </Text>
-          <View style={styles.track} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <View style={[styles.fill, { width: `${Math.round(ratio * 100)}%` }]} />
-          </View>
-        </>
-      ) : null}
-    </View>
-  );
-}
-
 // Ölçüler tasarımdan (GNL-9/10-T0): 16 px kenar, kartlar köşe 18; özet kartı sıcak zeminli, büyük sayı 40 px.
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 40, gap: 14 },
   loading: { marginTop: 32 },
   card: { borderRadius: 18, padding: 18, backgroundColor: RENK.yuzey, ...CARD_SHADOW },
-  summaryCard: { backgroundColor: '#FFF8EC', gap: 6 },
-  periodTitle: { fontFamily: FONT.semibold, fontSize: 15, lineHeight: 20, color: RENK.pasifIkon },
-  countRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  bigCount: { fontFamily: FONT.bold, fontSize: 40, lineHeight: 48, color: RENK.metin },
-  countUnit: { fontFamily: FONT.medium, fontSize: 17, lineHeight: 22, color: RENK.pasifIkon },
-  counterText: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: RENK.metin },
-  track: { height: 8, borderRadius: 4, backgroundColor: RENK.cizgi, overflow: 'hidden', marginTop: 6 },
-  fill: { height: 8, borderRadius: 4, backgroundColor: RENK.turuncuKoyu },
+  chipScroll: { marginHorizontal: -16, flexGrow: 0 },
+  chipRow: { paddingHorizontal: 16, gap: 8 },
+  chip: {
+    height: 36,
+    paddingHorizontal: 15,
+    borderRadius: 18,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(33,33,33,0.08)',
+    backgroundColor: 'rgba(255,255,255,0.7)',
+  },
+  chipText: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 18, color: RENK.ikincil },
+  filterEmpty: { fontFamily: FONT.medium, fontSize: 14, lineHeight: 20, color: RENK.ikincil, textAlign: 'center', marginTop: 16 },
   group: { gap: 10, marginTop: 6 },
   groupHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   groupTitle: { fontFamily: FONT.bold, fontSize: 17, lineHeight: 22, color: RENK.metin },
