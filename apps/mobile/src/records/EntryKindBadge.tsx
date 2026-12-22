@@ -8,12 +8,17 @@ import { FONT } from '../theme/fonts';
 
 // Kayıt türü renkleri ve ikonları (tasarım sistemi §4.4). Tür paleti durum paletinden ayrıdır;
 // renk tek başına anlam taşımaz: her tür ikon + metinle gösterilir.
+// Revizyon task 11 (yerel prototip, PDF önerisi): üç renk. Etkileşim ve anı mor, Deneyim ve öğrenme yeşil,
+// Yapılan iş veya faaliyet amber. Eski Anı ve Öğrenme kayıtları gruplarının rengini alır.
+const INTERACTION = { background: '#EFE7FB', color: '#6A3FB2', icon: 'chat' } as const;
+const EXPERIENCE = { background: '#E2F5E8', color: '#1E7A49', icon: 'star' } as const;
+const WORK = { background: '#FFF0D9', color: '#9A5A00', icon: 'check' } as const;
 export const KIND_STYLES: Record<RecordKind, { background: string; color: string; icon: IconName }> = {
-  work_done: { background: '#EFEAFE', color: '#5B3FB8', icon: 'check' },
-  learning: { background: '#E0F4F1', color: '#11695E', icon: 'book' },
-  interaction: { background: '#FDE8F0', color: '#A1305E', icon: 'chat' },
-  experience: { background: '#E7EEFB', color: '#2F57A8', icon: 'star' },
-  memory: { background: '#F7EAE3', color: '#8A4A2B', icon: 'flag' },
+  work_done: WORK,
+  learning: EXPERIENCE,
+  interaction: INTERACTION,
+  experience: EXPERIENCE,
+  memory: INTERACTION,
 };
 
 type EntryKindBadgeProps = {

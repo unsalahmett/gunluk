@@ -8,9 +8,8 @@ import { izinVarMi } from '../../../oturum/izin';
 import { fetchIsActive } from '../../../oturum/membership';
 import { useOturum } from '../../../oturum/OturumSaglayici';
 import { fetchRecord } from '../../../records/record-detail-query';
-import { formatLongDate } from '../../../records/record-date';
 import type { RecordDetail } from '../../../records/record-types';
-import RecordForm from '../../../records/RecordForm';
+import BlockEditor, { type EditorEntry } from '../../../records/block-editor/BlockEditor';
 import { sameTags, type SaveResult } from '../../../records/record-rules';
 import { saveEntryTags } from '../../../records/save-entry-tags';
 import { updateEntry } from '../../../records/update-entry';
@@ -122,7 +121,7 @@ export default function EditRecordScreen() {
   const { record } = state;
 
   // 41 · GNL-1.14-T2: etiketler kayıttan sonra yazılır, değişmediyse dokunulmaz; yazılamazsa kayıt yine başarılıdır.
-  async function save(entry: Parameters<typeof updateEntry>[0], tags: string[]): Promise<SaveResult> {
+  async function save(entry: EditorEntry, tags: string[] = record.tags): Promise<SaveResult> {
     const result = await updateEntry(entry);
     if (result.ok) {
       const tagsResult = sameTags(tags, record.tags) ? { ok: true } : await saveEntryTags(entry.id, tags);
@@ -134,22 +133,23 @@ export default function EditRecordScreen() {
 
   return (
     <StackScene>
-      <RecordForm
-        title="Kaydı düzenle"
-        initial={{
+      {/* Yeni kayıt editörünün düzenleme modu: aynı üst çubuk, tür çipleri, başlık, yazı/görsel blokları ve biçim çubuğu. Etiketler düzenlenmez, olduğu gibi kalır. */}
+      <BlockEditor
+        edit={{
           id: record.id,
           kind: record.kind,
+          title: record.title,
           body: record.body,
-          tags: record.tags,
+          blocks: record.blocks,
           // Bütün görseller imzalı gelir (imagesComplete yukarıda denetlendi).
           images: record.images.flatMap((image) =>
             typeof image.source === 'object' && image.source !== null && 'uri' in image.source && image.source.uri
               ? [{ storagePath: image.storagePath, previewUri: image.source.uri }]
               : [],
           ),
-          dateLabel: formatLongDate(record.recordDate),
+          createdAt: record.createdAt,
+          onSave: save,
         }}
-        onSave={save}
       />
     </StackScene>
   );

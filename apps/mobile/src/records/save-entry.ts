@@ -5,6 +5,7 @@
 // bugündür (11 · GNL-1.2-T3). Yazma izni, metin kısıtları ve görsel yolu denetimi veritabanındadır.
 
 import { supabase } from '../lib/supabase';
+import type { StoredBlock } from './block-editor/blocks-json';
 import type { RecordKind } from './record-types';
 import { classifySaveFailure, type SaveResult } from './record-rules';
 
@@ -13,6 +14,9 @@ export type NewEntry = {
   id: string;
   kind: RecordKind;
   body: string;
+  /** Başlık (isteğe bağlı, en çok 120) ve biçimli bloklar (10 · GNL-1.1-T2). body bloklardan üretilir. */
+  title?: string | null;
+  blocks?: readonly StoredBlock[] | null;
   /** Yüklenmiş görsellerin Storage yolları, eklenme sırasıyla. Görselsiz kayıtta boş. */
   imagePaths: readonly string[];
 };
@@ -28,6 +32,8 @@ async function callCreateEntry(entry: NewEntry) {
     p_kind: entry.kind,
     p_body: entry.body,
     p_image_paths: [...entry.imagePaths],
+    p_title: entry.title ?? null,
+    p_blocks: entry.blocks ? [...entry.blocks] : null,
   });
 }
 

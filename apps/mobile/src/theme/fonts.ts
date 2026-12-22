@@ -11,12 +11,17 @@
 import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
 import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
 import { Nunito_900Black } from '@expo-google-fonts/nunito/900Black';
+// İtalik yalnız kayıt editöründe ve kayıt detayında biçimli metin için (10 · GNL-1.1-T2, PO kararı 21 Aralık).
+import { Nunito_400Regular_Italic } from '@expo-google-fonts/nunito/400Regular_Italic';
+import { Nunito_700Bold_Italic } from '@expo-google-fonts/nunito/700Bold_Italic';
 
 /** useFonts'a verilen dosyalar; anahtarlar aile adı olarak kaydedilir. */
 export const FONT_FILES = {
   Nunito_400Regular,
   Nunito_700Bold,
   Nunito_900Black,
+  Nunito_400Regular_Italic,
+  Nunito_700Bold_Italic,
 };
 
 /**

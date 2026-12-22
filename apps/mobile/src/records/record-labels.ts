@@ -4,12 +4,22 @@ import type { RecordKind } from './record-types';
 // (EntryKindSelector.tsx, GNL-1.3-T2). Etiketin görsel bileşenini 24 · GNL-1.3-T3 yapacak; bu harita o task'a kadar
 // kartın düz metin göstermesi içindir. Görünürlük etiketi yok: PO revizyonu (6 Aralık, GNL-1.8 AC3) kartta
 // kapsam etiketi istemiyor.
+// Revizyon task 11 (yerel prototip): beş değer üç ada iner; eski Anı ve Öğrenme kayıtları gruplarının adıyla görünür.
 export const KIND_LABELS: Record<RecordKind, string> = {
+  work_done: 'Yapılan iş veya faaliyet',
+  experience: 'Deneyim ve öğrenme',
+  interaction: 'Etkileşim ve anı',
+  memory: 'Etkileşim ve anı',
+  learning: 'Deneyim ve öğrenme',
+};
+
+/** Etiket ve çipler için kısa ad (dar yerlerde). */
+export const KIND_SHORT_LABELS: Record<RecordKind, string> = {
   work_done: 'Yapılan iş',
   experience: 'Deneyim',
   interaction: 'Etkileşim',
-  memory: 'Anı',
-  learning: 'Öğrenme',
+  memory: 'Etkileşim',
+  learning: 'Deneyim',
 };
 
 /** Türün ekrandaki adı. Haritada olmayan (yeni eklenmiş) bir türde değerin kendisi döner, ekran boş kalmaz. */

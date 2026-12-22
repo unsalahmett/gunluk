@@ -130,9 +130,9 @@ export function useEntryImageUploads(entryId: string, existing: readonly Existin
     [entryId, patch],
   );
 
-  /** Kameradan onaylanan görseli listeye ekler ve hemen yüklemeye başlar. */
+  /** Kameradan onaylanan görseli listeye ekler ve hemen yüklemeye başlar. Görselin anahtarını döner. */
   const add = useCallback(
-    (sourceUri: string, limits: ImageLimits) => {
+    (sourceUri: string, limits: ImageLimits): number => {
       limitsRef.current = limits;
       setNotice(null);
       const key = nextKey.current++;
@@ -141,6 +141,7 @@ export function useEntryImageUploads(entryId: string, existing: readonly Existin
         { key, sourceUri, preparedUri: null, status: 'preparing', progress: 0, storagePath: '' },
       ]);
       void run(key, sourceUri, null);
+      return key;
     },
     [run],
   );
