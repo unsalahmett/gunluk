@@ -20,13 +20,17 @@ import StackScene from '../ui/StackScene';
 import StatusMessage from '../ui/StatusMessage';
 import { buildPeriods, dayCounterSentence, type Period } from './period-options';
 import { fetchPeriodSummary, fetchStartedSprints, todayIstanbul } from './period-summary-query';
+import { featuredBadge, splitFeatured } from '../featured/featured';
+import { fetchFeatured } from '../featured/featured-api';
 
 /**
  * 03 · GNL-9.1-T2 · KAZANIM ÖZETİ (tasarım: GNL-9/10-T0, Şamil). Profil'den açılır.
  * Üstte dönem seçici (varsayılan bu sprint; geçmiş sprintler ve programın tamamı), altında dönem adı, kayıt sayısı ve
  * "Program günlerinin X / Y'sinde kayıt bıraktın"; sonra tür grupları (başlıkta sayı) ve kayıt kartları.
  * Karta dokununca kayıt detayı açılır. Dönemde kayıt yoksa bilgi mesajı ve sağ üstte "Günlük" düğmesi.
- * "Öne çıkanlar" bölümü 05 · GNL-9.2-T2'de, "Paylaş" düğmesi 06 · GNL-9.3-T1'de eklenecek.
+ * 05 · GNL-9.2-T2: dönemin öne çıkan kayıtları özet kartı ile tür gruplarının arasında "Öne çıkanlar" bölümünde;
+ * gruplarda tekrar edilmez (kaldırınca normal gruba döner). Öne çıkanlar okunamazsa bölüm gösterilmez, özet açılır.
+ * "Paylaş" düğmesi 06 · GNL-9.3-T1'de eklenecek.
  */
 export default function PeriodSummaryScreen() {
   const [today] = useState(todayIstanbul);
@@ -35,13 +39,27 @@ export default function PeriodSummaryScreen() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const period = periods ? (periods.find((item) => item.key === selectedKey) ?? periods[0]) : null;
 
-  const load = useCallback(
-    async () => (period ? { key: period.key, summary: await fetchPeriodSummary(period, today) } : null),
-    [period, today],
-  );
+  const load = useCallback(async () => {
+    if (!period) return null;
+    const [summaryData, featuredIds] = await Promise.all([
+      fetchPeriodSummary(period, today),
+      fetchFeatured()
+        .then(({ rows }) => new Set(rows.filter((row) => !row.removed).map((row) => row.entryId)))
+        .catch((error: unknown) => {
+          console.error('Kazanım özeti: öne çıkanlar okunamadı', error);
+          return new Set<string>();
+        }),
+    ]);
+    return { key: period.key, summary: summaryData, featuredIds };
+  }, [period, today]);
   const summary = useAsyncData(load);
   useReloadOnFocus(summary.reload);
   const current = summary.data && period && summary.data.key === period.key ? summary.data.summary : null;
+  const featuredIds = summary.data?.featuredIds;
+  const sections = useMemo(
+    () => (current ? splitFeatured(current.groups, featuredIds ?? new Set<string>()) : null),
+    [current, featuredIds],
+  );
   const empty = current !== null && current.entryCount === 0;
 
   const allRecords = useMemo(() => current?.groups.flatMap((group) => group.records) ?? [], [current]);
@@ -116,7 +134,21 @@ export default function PeriodSummaryScreen() {
           ) : (
             <>
               <SummaryCard period={period} entryCount={current.entryCount} entryDays={current.entryDays} programDays={current.programDays} />
-              {current.groups.map((group) => (
+              {sections && sections.featured.length > 0 ? (
+                <View style={styles.group} testID="summary-featured">
+                  <View style={styles.groupHeader} accessible accessibilityRole="header" accessibilityLabel={`Öne çıkanlar, ${sections.featured.length} kayıt`}>
+                    <Icon name="star" color={RENK.gunlukVurgu} size={18} />
+                    <Text style={styles.groupTitle}>Öne çıkanlar</Text>
+                    <View style={styles.countBadge}>
+                      <Text style={styles.countText}>{featuredBadge(sections.featured.length, period.key.startsWith('sprint:'))}</Text>
+                    </View>
+                  </View>
+                  {sections.featured.map((record) => (
+                    <RecordCard key={record.id} record={record} images={images.get(record.id)} onPress={openRecord} showDate featured />
+                  ))}
+                </View>
+              ) : null}
+              {(sections?.groups ?? current.groups).map((group) => (
                 <View key={group.kind} style={styles.group} testID={`summary-group-${group.kind}`}>
                   <View style={styles.groupHeader} accessible accessibilityRole="header" accessibilityLabel={`${kindLabel(group.kind)}, ${group.count} kayıt`}>
                     <Text style={styles.groupTitle}>{kindLabel(group.kind)}</Text>

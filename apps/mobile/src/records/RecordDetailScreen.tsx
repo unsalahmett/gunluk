@@ -16,6 +16,7 @@ import GlassButton from '../ui/glass/GlassButton';
 import Text from '../ui/AppText';
 import GainNote from './GainNote';
 import RecordImageViewer from './RecordImageViewer';
+import FeatureCard from '../featured/FeatureCard';
 import CommentComposer from '../comments/CommentComposer';
 import CommentList from '../comments/CommentList';
 import type { EntryComment } from '../comments/comment-rules';
@@ -28,6 +29,8 @@ type Props = {
   recordId: string;
   /** Kayıt okununca çağrılır; route "Düzenle"yi sahibine göstermek için kullanır (31 · GNL-1.12-T2). */
   onLoaded?: (record: RecordDetail) => void;
+  /** Kendi, yayındaki kaydında etkin hesapla "Öne çıkar" gösterilir (05 · GNL-9.2-T2); route karar verir. */
+  canFeature?: boolean;
 };
 
 type State =
@@ -45,10 +48,11 @@ type State =
 // Düzenlemeden (31 · GNL-1.12-T2) dönünce kayıt sessizce yeniden okunur (yükleniyor göstergesi çıkmaz).
 // 07 · GNL-5.3-T2: metin ve görsellerin altında tepki çubuğu (akıştaki kartla aynı bileşen).
 // 10 · GNL-5.4-T1: detayda tepki sayısına dokununca tepki bırakanlar listesi açılır.
+// 05 · GNL-9.2-T2: kendi yayındaki kaydında metin ve görsellerin altında "Öne çıkar" kartı (tasarım GNL-9/10-T0).
 // R · T-13: tepkilerin altında kalıcı yorumlar (gunluk.entry_comments), altta sabit yazma alanı (Sueda'nın tasarımı).
 // Yayından kaldırılan kayıtta yorum bölümü yok (veritabanı da göstermez); pasif kişide yazma alanı yok.
 // Diğer story'ler bu ekrana ekleme yapar: sil.
-export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
+export default function RecordDetailScreen({ recordId, onLoaded, canFeature = false }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
   // Tam ekran galeride açık görselin sırası (kapalıyken null); 26 · GNL-1.7-T3.
   const [openIndex, setOpenIndex] = useState<number | null>(null);
@@ -197,6 +201,8 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
         </Pressable>
       ) : null}
       <RecordImageViewer images={record.images} openIndex={openIndex} onClose={() => setOpenIndex(null)} />
+
+      {canFeature && record.removalReason === null ? <FeatureCard entryId={record.id} sprintId={record.sprintId} /> : null}
 
       <ReactionBar entryId={record.id} viewerId={record.viewerId} initial={record.reactions} showReactors />
 

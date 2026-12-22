@@ -16,7 +16,8 @@ type GlassSheetProps = {
   confirmLabel: string;
   /** `danger`: kırmızı (silme, çıkış gibi geri alınamaz eylemler). `primary`: turuncu ana eylem (örn. izin isteme). */
   confirmTone?: 'danger' | 'primary';
-  cancelLabel?: string;
+  /** null: yalnız onay düğmesi (örn. bilgi penceresinde "Tamam"); perdeye dokunmak yine kapatır. */
+  cancelLabel?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
   busy?: boolean;
@@ -57,14 +58,16 @@ export default function GlassSheet({
             >
               <Text style={[styles.confirmText, confirmTone === 'primary' && styles.confirmTextPrimary]}>{confirmLabel}</Text>
             </Pressable>
-            <Pressable
-              testID="sheet-cancel"
-              onPress={onCancel}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}
-            >
-              <Text style={styles.cancelText}>{cancelLabel}</Text>
-            </Pressable>
+            {cancelLabel !== null ? (
+              <Pressable
+                testID="sheet-cancel"
+                onPress={onCancel}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}
+              >
+                <Text style={styles.cancelText}>{cancelLabel}</Text>
+              </Pressable>
+            ) : null}
           </GlassView>
         </Pressable>
       </Pressable>

@@ -49,17 +49,19 @@ type IconProps = {
   size?: number;
   /** Tür etiketi ikonları kalın ve yuvarlak uçludur (tasarım: stroke 2.4, round). */
   bold?: boolean;
+  /** İçi dolu çizim (ör. öne çıkarılmış kayıttaki yıldız, 05 · GNL-9.2-T2). */
+  filled?: boolean;
 };
 
 /** Uygulama ikonları; çizgiler tasarım dosyasındaki (Demo Tasarımı) SVG yollarıyla aynıdır. */
-export default function Icon({ name, color, size = 20, bold = false }: IconProps) {
+export default function Icon({ name, color, size = 20, bold = false, filled = false }: IconProps) {
   const strokeWidth = bold || name === 'plus' ? 2.4 : 2;
   return (
     <Svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? color : 'none'}
       stroke={color}
       strokeWidth={strokeWidth}
       strokeLinecap={bold ? 'round' : undefined}

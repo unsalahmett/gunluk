@@ -30,6 +30,8 @@ type Props = {
   images?: FeedImages;
   /** Birden çok günü kapsayan listede (Kazanım özeti) saatin önünde gün de yazar: "11 Aralık · 15:20". */
   showDate?: boolean;
+  /** Kazanım özetindeki öne çıkan kayıt: tür etiketinin yanında turuncu yıldız (05 · GNL-9.2-T2, tasarım GNL-9/10-T0). */
+  featured?: boolean;
 };
 
 /** Görselin kenarı (px). Tasarım kuralları §7 "Kayıt kartı · Günlük": solda 92 px görsel. */
@@ -42,7 +44,7 @@ const IMAGE_SIZE = 92;
 // alan boş kalmaz, yerine yedek görsel ikonu çizilir.
 // 23 · GNL-1.2-T4 (AC4): program dışı günde "Program dışı gün" etiketi. 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket.
 // 04 · GNL-8.2-T2: yayından kaldırılan kayıtta bilgi ve gerekçe kartın üstünde.
-function RecordCard({ record, onPress, images, showDate = false }: Props) {
+function RecordCard({ record, onPress, images, showDate = false, featured = false }: Props) {
   const tap = useTapGuard();
   const programDay = formatProgramDay(record.programDay);
   const kindLabel = labelForKind(record.kind);
@@ -63,7 +65,7 @@ function RecordCard({ record, onPress, images, showDate = false }: Props) {
       onTouchMove={tap.onTouchMove}
       onPress={onPress ? tap.guard(() => onPress(record)) : undefined}
       accessibilityRole="button"
-      accessibilityLabel={`${date}, ${time}, ${kindLabel} kaydı${record.isOffProgram ? `, ${OFF_PROGRAM_LABEL}` : ''}${imageLabel}${record.tags.length > 0 ? `, Etiketler: ${record.tags.join(', ')}` : ''}${edited ? `, ${edited}` : ''}${record.removalReason !== null ? `, ${REMOVED_LABEL}` : ''}`}
+      accessibilityLabel={`${date}, ${time}, ${kindLabel} kaydı${featured ? ', öne çıkan' : ''}${record.isOffProgram ? `, ${OFF_PROGRAM_LABEL}` : ''}${imageLabel}${record.tags.length > 0 ? `, Etiketler: ${record.tags.join(', ')}` : ''}${edited ? `, ${edited}` : ''}${record.removalReason !== null ? `, ${REMOVED_LABEL}` : ''}`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       {imageCount > 0 ? (
@@ -92,6 +94,11 @@ function RecordCard({ record, onPress, images, showDate = false }: Props) {
         {record.removalReason !== null ? <RemovedNotice reason={record.removalReason} /> : null}
         <View style={styles.tags}>
           <EntryKindBadge kind={record.kind} />
+          {featured ? (
+            <View style={styles.featuredStar} testID="record-card-featured">
+              <Icon name="star" color={RENK.gunlukVurgu} size={16} filled />
+            </View>
+          ) : null}
           {record.isOffProgram ? <OffProgramTag /> : null}
         </View>
 
@@ -116,6 +123,7 @@ function RecordCard({ record, onPress, images, showDate = false }: Props) {
 export default memo(RecordCard);
 
 const styles = StyleSheet.create({
+  featuredStar: { justifyContent: 'center' },
   card: {
     backgroundColor: RENK.yuzey,
     borderRadius: 18,

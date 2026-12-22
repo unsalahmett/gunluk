@@ -15,6 +15,8 @@ import StackScene from '../../ui/StackScene';
 // 21 · GNL-1.10-T3 · Kayıt detayı.
 // 31 · GNL-1.12-T2 (AC1): "Düzenle" yalnız kaydın sahibine ve gunluk/entries/update izni olana görünür.
 // 04 · GNL-4.2-T1: pasif kişide Günlüğüm salt okunur; "Düzenle" görünmez (Selçuk, 11 Aralık).
+// 05 · GNL-9.2-T2: "Öne çıkar" da aynı koşulla görünür (kendi kaydı, gunluk/entries/update, etkin hesap); veritabanı
+// kuralı featured_entries politikası. Başkasının kaydında seçenek yok (AC1).
 // Bu yalnız ekran içindir; asıl kural veritabanında (update_entry, entries güncelleme politikası).
 export default function RecordDetailRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,7 +62,7 @@ export default function RecordDetailRoute() {
           ) : undefined
         }
       />
-      <RecordDetailScreen key={id} recordId={id} onLoaded={handleLoaded} />
+      <RecordDetailScreen key={id} recordId={id} onLoaded={handleLoaded} canFeature={canEdit && membership === 'active'} />
     </StackScene>
   );
 }

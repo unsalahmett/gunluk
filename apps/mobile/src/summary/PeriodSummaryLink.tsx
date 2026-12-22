@@ -11,8 +11,10 @@ import { CARD_SHADOW } from '../ui/card-shadow';
 import Icon from '../ui/Icon';
 import { buildPeriods } from './period-options';
 import { fetchStartedSprints, rangeParams, todayIstanbul } from './period-summary-query';
+import { countFeaturedInRange, summaryLinkSubtitle } from '../featured/featured';
+import { fetchFeatured } from '../featured/featured-api';
 
-type LinkInfo = { periodName: string; entryCount: number };
+type LinkInfo = { periodName: string; entryCount: number; featuredCount: number };
 
 /** Varsayılan dönemin (bu sprint) adı ve kayıt sayısı: kartın alt satırı ("Sprint 3 · 14 kayıt"). */
 async function fetchLinkInfo(): Promise<LinkInfo> {
@@ -21,17 +23,24 @@ async function fetchLinkInfo(): Promise<LinkInfo> {
   const { data, error } = await supabase.schema('gunluk').rpc('my_period_summary', rangeParams(period));
   if (error) throw error;
   const rows = (data ?? []) as { entry_count: number }[];
-  return { periodName: period.name, entryCount: rows.reduce((sum, row) => sum + row.entry_count, 0) };
+  // 05 · GNL-9.2-T2: "N öne çıkan". Okunamazsa ya da tablo yoksa 0 (satır kayıt sayısıyla kalır).
+  const featuredCount = await fetchFeatured()
+    .then((featured) => countFeaturedInRange(featured.rows, period.from, period.to))
+    .catch((featuredError: unknown) => {
+      console.error('Profil: öne çıkanlar okunamadı', featuredError);
+      return 0;
+    });
+  return { periodName: period.name, entryCount: rows.reduce((sum, row) => sum + row.entry_count, 0), featuredCount };
 }
 
 /**
  * 03 · GNL-9.1-T2: Profil'deki "Kazanım özeti" kartı (tasarım GNL-9/10-T0). Dokununca Kazanım özeti açılır.
- * Alt satır okunamazsa kart yine görünür, yalnız başlıkla (hata kaydedilir). "N öne çıkan" 05 · GNL-9.2-T2'de eklenecek.
+ * Alt satır okunamazsa kart yine görünür, yalnız başlıkla (hata kaydedilir). Öne çıkan varsa ", N öne çıkan" (05 · GNL-9.2-T2, tasarım: "Sprint 3 · 14 kayıt, 5 öne çıkan").
  */
 export default function PeriodSummaryLink() {
   const { data, reload } = useAsyncData(fetchLinkInfo);
   useReloadOnFocus(reload);
-  const subtitle = data ? `${data.periodName} · ${data.entryCount} kayıt` : null;
+  const subtitle = data ? summaryLinkSubtitle(data.periodName, data.entryCount, data.featuredCount) : null;
 
   return (
     <Pressable
