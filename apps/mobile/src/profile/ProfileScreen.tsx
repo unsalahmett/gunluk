@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,6 +18,8 @@ import Icon from '../ui/Icon';
 import { CARD_SHADOW } from '../ui/card-shadow';
 import TabScene from '../ui/TabScene';
 import { fetchProfile } from './profile-query';
+import StreakBadge from './StreakBadge';
+import { fetchStreak } from './streak-query';
 import PeriodSummaryLink from '../summary/PeriodSummaryLink';
 import RequestsLink from './RequestsLink';
 import Text from '../ui/AppText';
@@ -26,6 +29,7 @@ const REQUESTS_ACCENT = { color: RENK.turuncuKoyu, soft: '#FFEBD6' };
 /**
  * PROFİL (docs/tasarim/design-rules.md §8): kişi bilgisi ve çıkış. Taleplerim alt barda ayrı sekmedir
  * (app/(tabs)/my-requests.tsx); Kayıtlarım Günlük'tedir. Küçük Kayıt / Program günü / Talep etiketleri 5/5 adımında gelir.
+ * R · T-21: sol üstte seri rozeti (program günü serisi, gunluk.my_streak); dokununca lider tablosu açılır.
  */
 export default function ProfileScreen() {
   const { kullanici, cikisYap } = useOturum();
@@ -35,6 +39,8 @@ export default function ProfileScreen() {
 
   const { data: info, reload: reloadProfile } = useAsyncData(fetchProfile);
   useReloadOnFocus(reloadProfile);
+  const { data: streak, reload: reloadStreak } = useAsyncData(fetchStreak);
+  useReloadOnFocus(reloadStreak);
   const displayName = info?.fullName ?? kullanici?.email ?? '';
   // Tasarım: "Katılımcı · Squad 01" ve altında ayrı satırda "Mentor: Ömer F.".
   const details = [
@@ -49,6 +55,19 @@ export default function ProfileScreen() {
     <TabScene>
       <SafeAreaView style={styles.screen} edges={['top']}>
         <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}>
+          {/* R · T-21: seri rozeti; dokununca lider tablosu "En uzun seri" ölçütüyle açılır. */}
+          <View style={styles.topRow}>
+            <Pressable
+              testID="streak-badge"
+              onPress={() => router.push('/leaderboard?metric=streak')}
+              accessibilityRole="button"
+              accessibilityHint="Lider tablosunu açar"
+              style={({ pressed }) => pressed && styles.pressed}
+            >
+              <StreakBadge streak={streak ?? null} />
+            </Pressable>
+          </View>
+
           <View style={styles.identity}>
             {info ? (
               <AvatarEditor
@@ -144,6 +163,7 @@ function CountTag({ value, label }: { value: number | string | null; label: stri
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: 16, paddingTop: 24, gap: 16 },
+  topRow: { flexDirection: 'row', justifyContent: 'flex-start' },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   identityText: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontFamily: FONT.bold, fontSize: 22, lineHeight: 28, color: RENK.pasifIkon },
