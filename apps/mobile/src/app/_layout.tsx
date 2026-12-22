@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
 import { NotificationPromptProvider } from '../notifications/NotificationPromptProvider';
+import { useNotificationTaps } from '../notifications/use-notification-taps';
 import { OturumSaglayici, useOturum } from '../oturum/OturumSaglayici';
 import { FONT_FILES } from '../theme/fonts';
 import { lockLightTheme } from '../theme/lock-light-theme';
@@ -40,6 +41,8 @@ function Gezinti() {
     }
   }, [fontError]);
   const fontsPending = !fontsLoaded && !fontError;
+  // Bildirime dokununca ilgili ekran açılır; yalnız oturum varken (giriş ekranında rota açılmaz).
+  useNotificationTaps(oturum !== null && !yukleniyor && !fontsPending);
 
   // Kayıtlı oturum telefondan okunurken ya da yazı tipi yüklenirken giriş ekranı bir an görünüp kaybolmasın.
   if (yukleniyor || fontsPending) {

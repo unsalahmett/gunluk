@@ -5,6 +5,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
 import { initialsOf } from '../lib/person-name';
+import { useUnreadCount } from '../notifications/inbox';
 import { fetchProfile, type ProfileInfo } from '../profile/profile-query';
 import Text from './AppText';
 import Avatar from './Avatar';
@@ -47,9 +48,8 @@ export default function HeaderActions() {
     };
   }, []);
 
-  // R · T-03 gelene kadar okunmamış bildirim sayısı yok: rozet hiç görünmez (örnek veri dev'e girmez).
-  const count: number = 0;
-  const bellLabel = 'Bildirimler';
+  const count = useUnreadCount();
+  const bellLabel = count > 0 ? `Bildirimler, ${count} okunmamış` : 'Bildirimler';
 
   return (
     <View style={styles.row}>
