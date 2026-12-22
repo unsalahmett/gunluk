@@ -1,0 +1,240 @@
+.page {
+  max-width: 1100px;
+}
+
+.card {
+  margin-top: 16px;
+  padding: 20px;
+}
+
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.meta,
+.hint,
+.detail {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.meta {
+  margin: 0;
+}
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.pickerField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 280px;
+  flex: 1;
+}
+
+.label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.button,
+.secondaryButton,
+.smallButton {
+  display: inline-block;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  font: inherit;
+}
+
+.button {
+  padding: 8px 14px;
+  border: 1px solid var(--primary-bg);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+}
+
+.secondaryButton {
+  padding: 8px 14px;
+  border: 1px solid var(--field-border);
+  background: transparent;
+  color: var(--text);
+}
+
+.smallButton {
+  padding: 4px 10px;
+  font-size: 13px;
+  border: 1px solid var(--field-border);
+  background: transparent;
+  color: var(--text);
+}
+
+.button:disabled,
+.secondaryButton:disabled,
+.smallButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.qrArea {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+/* QR her temada beyaz zemin üzerinde siyah kalır; koyu temada okutulabilsin diye. */
+.qr {
+  width: 220px;
+  height: 220px;
+  padding: 8px;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.qrInfo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 420px;
+}
+
+.qrInfo .hint {
+  margin: 0;
+}
+
+.renew {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inline {
+  display: flex;
+  gap: 8px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.field input {
+  padding: 8px 10px;
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  background: var(--field-bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger-text);
+}
+
+.done {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ok-text);
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 10px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.table th {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rowActions .error {
+  flex-basis: 100%;
+}
+
+.locked {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.attended {
+  color: var(--ok-text);
+  font-weight: 600;
+}
+
+.online {
+  color: var(--link);
+  font-weight: 600;
+}
+
+.excused {
+  color: var(--warn-text);
+  font-weight: 600;
+}
+
+.absent {
+  color: var(--muted);
+}

@@ -12,7 +12,12 @@ function sections(role: PanelRole, awaiting: number): NavSection[] {
       overview,
       {
         label: "Toplu sonuçlar",
-        items: [requests, { href: "/team-comparison", label: "Katılım (toplu)", icon: "attendance" }],
+        items: [
+          requests,
+          { href: "/team-comparison", label: "Katılım (toplu)", icon: "attendance" },
+          // Direktörlük bu sayfada yalnız QR'ı görür; kişi bazlı katılımcı listesi gösterilmez.
+          { href: "/event-attendance", label: "Etkinlik QR", icon: "calendar" },
+        ],
       },
     ];
   }
@@ -24,6 +29,7 @@ function sections(role: PanelRole, awaiting: number): NavSection[] {
         { href: "/records", label: "Kayıtlar", icon: "records" },
         requests,
         { href: "/attendance", label: "Katılım", icon: "attendance" },
+        { href: "/event-attendance", label: "Etkinlik katılımı", icon: "calendar" },
         { href: "/team-comparison", label: "Ekip karşılaştırma", icon: "compare" },
         { href: "/studio", label: "Stüdyo onayı", icon: "studio" },
         { href: "/program-calendar", label: "Program takvimi", icon: "calendar" },
