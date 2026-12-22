@@ -43,6 +43,8 @@ import EditorImage from './EditorImage';
 import FormatToolbar from './FormatToolbar';
 import GainField from './GainField';
 import { bodyOfBlocks, fromStoredBlocks, toStoredBlocks, type EditorBlock, type StoredBlock } from './blocks-json';
+import { draftHasContent, type Draft, type DraftBlock } from './draft-data';
+import { clearDraft, saveDraft } from './draft-store';
 import type { ImageFilter } from './image-filters';
 import { runStyle } from './run-style';
 import ImageEditSheet, { type EditedImage } from './ImageEditSheet';
@@ -68,7 +70,8 @@ export const MAX_IMAGES_PER_ENTRY = 10;
 const TITLE_MAX_LENGTH = 120;
 
 type TextBlock = { id: string; type: 'text'; value: RichText };
-// uploadKey: düzenlemede görselin yükleme listesindeki anahtarı (useEntryImageUploads); kayda bu sırayla bağlanır.
+// uploadKey: görselin yükleme listesindeki anahtarı (useEntryImageUploads); kayda bu sırayla bağlanır. Yalnız taslaktan
+// gelen görselde bir süre boştur: görsel sınırları okununca yüklenir.
 type ImageBlock = {
   id: string;
   type: 'image';
@@ -83,6 +86,36 @@ type Block = TextBlock | ImageBlock;
 let nextId = 0;
 const newId = () => `b${++nextId}`;
 const textBlock = (value: RichText = EMPTY_TEXT): TextBlock => ({ id: newId(), type: 'text', value });
+
+/** Taslaktaki blokları editör bloklarına çevirir (kimlikler yeniden verilir). */
+function blocksFromDraft(draft: Draft): Block[] {
+  return draft.blocks.map((block): Block => ({ id: newId(), ...block }));
+}
+
+function draftBlocksOf(blocks: readonly Block[]): DraftBlock[] {
+  return blocks.map((block) =>
+    block.type === 'text'
+      ? { type: 'text', value: block.value }
+      : { type: 'image', uri: block.uri, width: block.width, height: block.height },
+  );
+}
+
+type Unsaved = Pick<Draft, 'title' | 'gain' | 'kind'> & { blocks: readonly Block[] };
+
+/** Kaydedilmeden kapanan editörün içeriğini saklar. Boş içerik saklanmaz; taslaktan açılıp boşaltıldıysa taslak silinir. */
+function keepDraft(userId: string, { blocks, ...rest }: Unsaved, resumed: boolean) {
+  const draft: Draft = { ...rest, blocks: draftBlocksOf(blocks), savedAt: new Date().toISOString() };
+  if (!draftHasContent(draft)) {
+    if (resumed) clearDraft(userId).catch((error: unknown) => console.error('Taslak silinemedi', error));
+    return;
+  }
+  saveDraft(userId, draft)
+    .then(() => showToast('Yazdıklarını sakladık; kaldığın yerden devam edersin.'))
+    .catch((error: unknown) => {
+      console.error('Taslak saklanamadı', error);
+      showToast('Yazdıkların saklanamadı.');
+    });
+}
 
 function whenLabel(date: Date = new Date()): { weekday: string; dayMonth: string; time: string } {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -137,6 +170,10 @@ type Props = {
   /** Yeni kayıt: kaydı yazar. Başarıda kutlama görünür, ardından `onCreated` çağrılır. */
   onCreate?: (entry: EditorEntry) => Promise<SaveResult>;
   onCreated?: () => void;
+  /** Yeni kayıt, "Son kaldığın nokta"dan: editör bu taslakla açılır (R · T-06). */
+  draft?: Draft | null;
+  /** Yeni kayıtta kaydetmeden çıkılınca taslağın saklanacağı kişi. */
+  draftUserId?: string | null;
 };
 
 const FAILURE_MESSAGES: Record<SaveFailure, string> = {
@@ -150,17 +187,17 @@ const FAILURE_MESSAGES: Record<SaveFailure, string> = {
  * gunluk.entries'e başlık, bloklar (jsonb) ve bloklardan üretilen düz metinle (body) yazılır; yeni kayıtta tür adımı önce gelir.
  * Görsel filtresi karara dahil değil: filtre seçeneği kapalı.
  */
-export default function BlockEditor({ edit, onCreate, onCreated }: Props = {}) {
+export default function BlockEditor({ edit, onCreate, onCreated, draft, draftUserId = null }: Props = {}) {
   const insets = useSafeAreaInsets();
   const [now] = useState(() => whenLabel(edit ? new Date(edit.createdAt) : new Date()));
-  const [title, setTitle] = useState(edit?.title ?? '');
-  const [gain, setGain] = useState(edit?.gain ?? '');
+  const [title, setTitle] = useState(edit?.title ?? draft?.title ?? '');
+  const [gain, setGain] = useState(edit?.gain ?? draft?.gain ?? '');
   // Görseller kaydın klasörüne yüklenir (yeni kayıtta form açılınca üretilen kimlikle); düzenlemede kayda bağlı olanlar yüklenmiş başlar.
   const [entryId] = useState(() => edit?.id ?? uuid.v4());
   const uploads = useEntryImageUploads(entryId, edit?.images);
-  const { limits } = useImageLimits();
+  const { limits, failed: limitsFailed, reload: reloadLimits } = useImageLimits();
   const [blocks, setBlocks] = useState<Block[]>(() => {
-    if (!edit) return [textBlock()];
+    if (!edit) return draft ? blocksFromDraft(draft) : [textBlock()];
     // Bloklar okunabiliyorsa görseller yerlerinde; değilse eski biçim: düz metin, altında görseller (okunamayan blok kayıtta kalır,
     // kaydedince düz metinden yeniden üretilir).
     const stored = fromStoredBlocks(edit.blocks, uploads.images.length);
@@ -193,10 +230,10 @@ export default function BlockEditor({ edit, onCreate, onCreated }: Props = {}) {
     return result.length > 0 ? result : [textBlock()];
   });
   // Ekranda üç tür (task 11): eski Anı / Öğrenme kayıtları gruplarının çipiyle seçili açılır.
-  const initialKind = edit?.kind ?? null;
+  const initialKind = edit?.kind ?? draft?.kind ?? null;
   const [kind, setKind] = useState<RecordKind | null>(initialKind === null ? null : kindGroupOf(initialKind));
-  // Yeni kayıt iki adımlı (task 12): önce tür, sonra yazma. Düzenlemede doğrudan yazmaya açılır.
-  const [step, setStep] = useState<'kind' | 'write'>(edit ? 'write' : 'kind');
+  // Yeni kayıt iki adımlı (task 12): önce tür, sonra yazma. Düzenlemede ve türü seçilmiş taslakta doğrudan yazmaya açılır.
+  const [step, setStep] = useState<'kind' | 'write'>(initialKind !== null ? 'write' : 'kind');
   const [celebrating, setCelebrating] = useState(false);
   const [save, setSave] = useState<{ phase: 'idle' | 'saving' | 'saved' } | { phase: 'failed'; failure: SaveFailure }>({
     phase: 'idle',
@@ -251,7 +288,50 @@ export default function BlockEditor({ edit, onCreate, onCreated }: Props = {}) {
 
   // Düzenlemede sınıra uymadığı için yükleme listesinden düşen görselin bloğu da görünmez.
   const uploadByKey = new Map(uploads.images.map((image) => [image.key, image] as const));
-  const shown = blocks.filter((block) => block.type !== 'image' || (block.uploadKey !== undefined && uploadByKey.has(block.uploadKey)));
+  // Taslaktan gelip yüklenmeyi bekleyen görsel (uploadKey yok) görünür; o sürede Kaydet kapalıdır.
+  const shown = blocks.filter((block) => block.type !== 'image' || block.uploadKey === undefined || uploadByKey.has(block.uploadKey));
+  const imagesWaiting = shown.some((block) => block.type === 'image' && block.uploadKey === undefined);
+
+  // Taslak (R · T-06): yeni kayıttan kaydetmeden çıkılınca (✕, geri hareketi) yazılanlar telefonda saklanır. Kaydetme
+  // sürerken çıkılırsa sonuç beklenir: yalnız başarısız olursa saklanır (yazılmış kayıt taslak olarak geri gelmez).
+  const latest = useRef<Unsaved>({ title, gain, kind, blocks: shown });
+  useEffect(() => {
+    latest.current = { title, gain, kind, blocks: shown };
+  });
+  const saveState = useRef<'open' | 'saving' | 'saved'>('open');
+  const closed = useRef(false);
+  const isNew = !edit;
+  const resumed = !!draft;
+  useEffect(() => {
+    if (!isNew || draftUserId === null) return;
+    closed.current = false;
+    return () => {
+      closed.current = true;
+      if (saveState.current === 'open') keepDraft(draftUserId, latest.current, resumed);
+    };
+  }, [isNew, resumed, draftUserId]);
+
+  // Taslağın görselleri sınırlar okununca yeni kaydın klasörüne yüklenir (önceki yüklemeler çıkışta silinmişti).
+  const { add: addUpload } = uploads;
+  useEffect(() => {
+    if (!limits) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      const keys = new Map<string, number>();
+      for (const block of latest.current.blocks) {
+        if (block.type === 'image' && block.uploadKey === undefined) keys.set(block.id, addUpload(block.uri, limits));
+      }
+      if (keys.size === 0) return;
+      setBlocks((current) =>
+        current.map((block) => (block.type === 'image' && keys.has(block.id) ? { ...block, uploadKey: keys.get(block.id) } : block)),
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [limits, addUpload]);
+
   const maxImages = limits?.maxImages ?? MAX_IMAGES_PER_ENTRY;
   const imageCount = shown.filter((block) => block.type === 'image').length;
   const focused = blocks.find((block): block is TextBlock => block.type === 'text' && block.id === focusedId) ?? null;
@@ -388,7 +468,7 @@ export default function BlockEditor({ edit, onCreate, onCreated }: Props = {}) {
   const busy = save.phase === 'saving' || save.phase === 'saved';
   // Karakter sınırı (2.000) yeni kayıtta da düzenlemede de geçerli: sayaç yazdıkça güncellenir, sınırda uyarı çıkar.
   const overLimit = body.length > BODY_MAX_LENGTH;
-  const saveDisabled = !hasContent(body) || overLimit || uploads.pending;
+  const saveDisabled = !hasContent(body) || overLimit || uploads.pending || imagesWaiting;
   // Sert sınır: 2.001. karakter yazılamaz. Her yazı bloğunun maxLength'i kendi uzunluğu + kalan hak; boş bir blok yazılınca
   // kayıtta araya boş satır (2 karakter) gireceği için onun payı da düşülür. Yapıştırılan metin sığdığı kadar girer.
   const remaining = Math.max(0, BODY_MAX_LENGTH - body.length);
@@ -408,6 +488,7 @@ export default function BlockEditor({ edit, onCreate, onCreated }: Props = {}) {
     if (saveDisabled) return;
     Keyboard.dismiss();
     setSave({ phase: 'saving' });
+    saveState.current = 'saving';
     const newPaths = imagePaths.filter((path) => !uploads.isExisting(path));
     uploads.markLinked(newPaths);
     // Grup değişmediyse kaydın veritabanındaki eski değeri korunur (memory → interaction'a sessizce dönmesin).
@@ -416,6 +497,11 @@ export default function BlockEditor({ edit, onCreate, onCreated }: Props = {}) {
     const save = edit ? edit.onSave : onCreate;
     const result = save ? await save(entry) : ({ ok: false, failure: 'rejected' } as const);
     if (!result.ok) uploads.unmarkLinked(newPaths);
+    saveState.current = result.ok ? 'saved' : 'open';
+    if (!edit && draftUserId !== null) {
+      if (result.ok) clearDraft(draftUserId).catch((error: unknown) => console.error('Taslak silinemedi', error));
+      else if (closed.current) keepDraft(draftUserId, latest.current, resumed);
+    }
     setSave(result.ok ? { phase: 'saved' } : { phase: 'failed', failure: result.failure });
     // Yeni kayıtta kutlama görünür; kapanışı `onCreated` yapar. Düzenlemede ekran kendi kapanır.
     if (result.ok && !edit) setCelebrating(true);
@@ -659,6 +745,13 @@ export default function BlockEditor({ edit, onCreate, onCreated }: Props = {}) {
           <GainField value={gain} onChange={setGain} emphasized={kindGroupOf(kind) === 'experience'} onFocus={() => setFocusedId(null)} />
         ) : null}
         {uploads.notice ? <Text style={styles.notice}>{uploads.notice}</Text> : null}
+        {imagesWaiting && limitsFailed ? (
+          <Pressable testID="editor-images-retry" onPress={() => void reloadLimits()} accessibilityRole="button" hitSlop={10}>
+            <Text style={styles.notice}>
+              Taslaktaki görseller yüklenemedi. <Text style={styles.changeKind}>Tekrar dene</Text>
+            </Text>
+          </Pressable>
+        ) : null}
         {/* Yazarken sınır aşılamaz; aşım yalnız blok bölünüp araya boş satır girince olabilir, o zaman Kaydet kapanır. */}
         {overLimit ? (
           <Text testID="editor-limit-warning" accessibilityLiveRegion="polite" style={styles.notice}>

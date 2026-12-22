@@ -38,6 +38,7 @@ import {
 import { fetchEvents, type CalendarEvent } from '../calendar/events-query';
 import { RENK } from '../giris/tema';
 import { MONTHS } from '../records/record-date';
+import DraftSection from '../today/DraftSection';
 import GreetingSection from '../today/GreetingSection';
 import RecordTodaySection from '../today/RecordTodaySection';
 import StatusSection from '../today/StatusSection';
@@ -535,7 +536,10 @@ export default function GunlukScreen() {
           <Legend />
 
           {/* Sıra revizyondaki gibi (task 04): son kaldığın nokta (R · T-06), bugünü kaydet (R · T-07), durum, günün
-              kazanımları (R · T-09). T-06, T-07 ve T-09 kendi PR'larında bu yere eklenir. */}
+              kazanımları (R · T-09). T-09 kendi PR'ında bu yere eklenir. */}
+
+          {/* 07 · Son kaldığın nokta (R · T-06): taslak yoksa yer kaplamaz. */}
+          <DraftSection userId={membership === 'active' ? (kullanici?.id ?? null) : null} />
 
           {/* 08 · Bugünün sayfası (R · T-07): bugün kayıt varsa yer kaplamaz; program dışı günde yalnız metin değişir. */}
           <RecordTodaySection today={today} canRecord={membership === 'active'} />
