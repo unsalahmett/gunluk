@@ -1,6 +1,6 @@
-// Akış sorgusu (tasarım: "Akış"). Programa kayıtlı herkes her kaydı okur (GNL-1.8, PO revizesi 6 Aralık); RLS buna
-// izin verir. "Kimin kayıtları" seçimi (Herkes / Ekibim / Benim) bizim koyduğumuz bir daraltmadır, yetki değildir.
-// 05 · GNL-5.2-T1: "Ekibim" tek bir ekibe göre süzer; birden fazla ekibi olan (çoğunlukla mentor) ekibini seçer.
+// Topluluk sorgusu (02 · GNL-5.1-T2, PO revizesi 20 Aralık: ekranın adı Topluluk, "Akış" adı yalnız Anlık Akış'ta kalır).
+// Programa kayıtlı herkes her kaydı okur (GNL-1.8, PO revizesi 6 Aralık); RLS buna izin verir. Herkes / Ekibim / Benim
+// seçimi kalktı: liste yalnız tür süzgeci ve aramayla daralır.
 // Kayıt yazarının adı ve squad'ı ortak.users / ortak.squad_members'tan ayrı sorguyla alınır
 // (PostgREST şemalar arası ilişki kuramaz).
 // R · T-12: süzgeçsiz listede Anlık Akış paylaşımları da vardır; karışık sırayı gunluk.community_feed verir,
@@ -15,21 +15,6 @@ import { fetchReactions } from '../reactions/reactions-api';
 import { ENTRY_TAGS_SELECT, sortTagNames, tagNames, type EntryTagsEmbed } from '../records/entry-tags';
 import { kindGroupOf, kindsInGroup, RECORD_KINDS, type RecordKind } from '../records/record-types';
 import { fetchFeedImages, NO_IMAGES, type FeedImages } from './feed-images';
-
-/** Oturumdaki kişinin sürmekte olan ekiplerinden biri (ortak.squads). */
-export type FeedTeam = { id: number; name: string };
-
-/** Akışta kimin kayıtları: herkes, tek bir ekip (`team:<squad_id>`) ya da yalnız ben. */
-export type FeedScope = 'all' | 'mine' | `team:${number}`;
-
-export function teamScope(teamId: number): FeedScope {
-  return `team:${teamId}`;
-}
-
-/** Kapsam bir ekipse ekibin id'si, değilse null. */
-export function teamIdOf(scope: FeedScope): number | null {
-  return scope.startsWith('team:') ? Number(scope.slice('team:'.length)) : null;
-}
 
 type FeedItemBase = {
   id: string;
@@ -136,35 +121,6 @@ async function fetchMemberships(userIds: string[]): Promise<MembershipRow[]> {
   return data;
 }
 
-/**
- * Oturumdaki kişinin sürmekte olan (left_on boş) ekipleri, ada göre sıralı. Üye ya da mentor olması fark etmez.
- * Ekibi yoksa boş dizi: akışta "Ekibim" gösterilmez (GNL-5.2 AC3).
- */
-export async function fetchMyTeams(): Promise<FeedTeam[]> {
-  const me = await currentUserId();
-  const memberships = await fetchMemberships([me]);
-  const teams = new Map<number, FeedTeam>();
-  for (const membership of memberships) {
-    if (!teams.has(membership.squad_id)) {
-      teams.set(membership.squad_id, { id: membership.squad_id, name: membership.squads?.name ?? 'Ekip' });
-    }
-  }
-  return [...teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'tr'));
-}
-
-/** Bir ekipteki herkes (üye ve mentor), yalnız sürmekte olan üyelikler. */
-async function fetchTeamMemberIds(teamId: number): Promise<string[]> {
-  const { data, error } = await supabase
-    .schema('ortak')
-    .from('squad_members')
-    .select('user_id')
-    .eq('squad_id', teamId)
-    .is('left_on', null)
-    .overrideTypes<{ user_id: string }[], { merge: false }>();
-  if (error) throw error;
-  return [...new Set(data.map((row) => row.user_id))];
-}
-
 /** Arama en az bu kadar karakterle başlar (08 · GNL-4.3-T2, AC2). */
 export const MIN_SEARCH_LENGTH = 2;
 
@@ -181,8 +137,6 @@ async function fetchCommunityRows(cursor: FeedCursor | null): Promise<FeedRow[]>
 
 /** Süzgeçli ya da aramalı liste: yalnız kayıtlar. */
 async function fetchEntryRows(
-  me: string,
-  scope: FeedScope,
   cursor: FeedCursor | null,
   term: string,
   kind: RecordKind | null,
@@ -203,17 +157,6 @@ async function fetchEntryRows(
     // Seçilen tür grubunun bütün veritabanı değerleri: Etkileşim süzgeci eski Anı kayıtlarını, Deneyim eski Öğrenme kayıtlarını da getirir.
     query = query.in('kind', kindsInGroup(kindGroupOf(kind)));
   }
-  if (scope === 'mine') {
-    query = query.eq('user_id', me);
-  } else {
-    const teamId = teamIdOf(scope);
-    if (teamId !== null) {
-      const memberIds = await fetchTeamMemberIds(teamId);
-      if (memberIds.length === 0) return [];
-      query = query.in('user_id', memberIds);
-    }
-  }
-
   // İmleçten sonrası: daha eski kayıt, ya da aynı anda oluşmuş ve id'si küçük olan kayıt (iki kayıt aynı created_at'e sahip olabilir).
   if (cursor) {
     query = query.or(`created_at.lt.${cursor.createdAt},and(created_at.eq.${cursor.createdAt},id.lt.${cursor.id})`);
@@ -241,15 +184,14 @@ async function fetchEntryRows(
 }
 
 export async function fetchFeed(
-  scope: FeedScope,
   cursor: FeedCursor | null = null,
   search = '',
   kind: RecordKind | null = null,
 ): Promise<FeedPage> {
   const me = await currentUserId();
   const term = search.trim();
-  const unfiltered = scope === 'all' && kind === null && term.length < MIN_SEARCH_LENGTH;
-  const fetched = unfiltered ? await fetchCommunityRows(cursor) : await fetchEntryRows(me, scope, cursor, term, kind);
+  const unfiltered = kind === null && term.length < MIN_SEARCH_LENGTH;
+  const fetched = unfiltered ? await fetchCommunityRows(cursor) : await fetchEntryRows(cursor, term, kind);
   const rows = fetched.slice(0, FEED_PAGE_SIZE);
   const last = rows[rows.length - 1];
   const nextCursor: FeedCursor | null = fetched.length > FEED_PAGE_SIZE && last ? { createdAt: last.created_at, id: last.id } : null;
