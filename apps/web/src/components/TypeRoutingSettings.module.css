@@ -1,11 +1,11 @@
-/* Talep ayarları: konular bölümü (GNL-8.1-T2) */
+/* Talep ayarları: varsayılan gruplar bölümü (GNL-8.1-T2) */
 .list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.topic {
+.item {
   margin-bottom: 16px;
   padding: 12px;
   border: 1px solid var(--glass-border);
@@ -14,19 +14,8 @@
   border-radius: 6px;
 }
 
-.subtopics {
-  margin: 8px 0 0 24px;
-  padding-left: 12px;
-  border-left: 2px solid var(--line);
-}
-
-.subheading {
-  margin: 8px 0 0;
-  font-size: 14px;
-}
-
-.empty {
-  margin: 4px 0;
+.missing {
+  margin: 0;
   color: var(--muted);
   font-size: 14px;
 }
@@ -40,6 +29,7 @@
 }
 
 .routingLabel {
+  min-width: 120px;
   font-weight: 600;
 }
 

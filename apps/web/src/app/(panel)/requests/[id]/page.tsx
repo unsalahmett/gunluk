@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import AccessDenied from "@/components/AccessDenied";
 import AttachmentList from "@/components/AttachmentList";
+import FeedbackStatusForm from "@/components/FeedbackStatusForm";
 import MessageThread from "@/components/MessageThread";
 import ReassignForm from "@/components/ReassignForm";
 import ReplyBox from "@/components/ReplyBox";
@@ -120,6 +121,14 @@ async function RequestDetailContent({ params }: Pick<PageProps<"/requests/[id]">
               <dt>Durum</dt>
               <dd>{request.statusName}</dd>
 
+              {/* 12 · GNL-3.7-T2 revize: geri bildirimde program ekibinin kararı (mobilde de aynı ad) */}
+              {request.feedbackStatusName !== null ? (
+                <>
+                  <dt>Geri bildirim</dt>
+                  <dd>{request.feedbackStatusName}</dd>
+                </>
+              ) : null}
+
               <dt>Atanan grup</dt>
               <dd>
                 {request.groupName !== null ? (
@@ -143,6 +152,18 @@ async function RequestDetailContent({ params }: Pick<PageProps<"/requests/[id]">
               <dd>{request.claimants.length > 0 ? request.claimants.map((c) => c.name).join(", ") : "—"}</dd>
             </dl>
           </section>
+
+          {/* 12 · GNL-3.7-T2 revize: geri bildirim durumunu yalnız sorumlu seçer */}
+          {request.canSetFeedbackStatus && request.feedbackOptions.length > 0 ? (
+            <section className="glass">
+              <h2>Geri bildirim durumu</h2>
+              <FeedbackStatusForm
+                requestId={request.id}
+                options={request.feedbackOptions}
+                current={request.feedbackStatus}
+              />
+            </section>
+          ) : null}
 
           {reassignOptions && assignment ? (
             <section className="glass">

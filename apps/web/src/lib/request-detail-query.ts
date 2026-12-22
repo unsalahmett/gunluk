@@ -22,6 +22,9 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 /** Rol önceliği: mesajın gönderen rolünü yazan veritabanı tetikleyicisiyle aynı sıra. */
 const ROLE_PRIORITY = ["admin", "program_ekibi", "mentor"];
 
+/** Geri bildirim türünün kodu (gunluk.request_types.code; divizyon-veri 20261221100000). */
+const FEEDBACK_TYPE_CODE = "feedback";
+
 export type AttachmentItem = {
   id: string;
   fileName: string;
@@ -44,6 +47,9 @@ export type MessageItem = {
   resolvedAt: string | null;
   attachments: AttachmentItem[];
 };
+
+/** Geri bildirim durumu seçeneği (gunluk.feedback_statuses). */
+export type FeedbackStatusOption = { code: string; name: string };
 
 export type RequestDetail = {
   id: string;
@@ -71,6 +77,17 @@ export type RequestDetail = {
    * değil) ve talep Üstlenildi ya da Yanıtlandı durumunda olmalı. Yalnız düğmeyi göstermek için; asıl kontrol veritabanında.
    */
   canMarkResolution: boolean;
+  /** Geri bildirim durumu kodu (12 · GNL-3.7-T2 revize); geri bildirim değilse null. */
+  feedbackStatus: string | null;
+  /** Geri bildirim durumunun adı (mobilde de aynı ad); geri bildirim değilse null. */
+  feedbackStatusName: string | null;
+  /** Seçilebilecek geri bildirim durumları; geri bildirim değilse boş. */
+  feedbackOptions: FeedbackStatusOption[];
+  /**
+   * Oturumdaki kişi geri bildirim durumunu seçebilir mi? Talep geri bildirim olmalı ve kişi sorumlusu olmalı.
+   * Yalnız formu göstermek için; asıl kontrol veritabanında (gunluk.set_feedback_status).
+   */
+  canSetFeedbackStatus: boolean;
 };
 
 type RequestRow = {
@@ -79,11 +96,12 @@ type RequestRow = {
   title: string;
   description: string;
   status: string;
+  feedback_status: string | null;
   created_at: string;
   user_id: string;
   assigned_group_id: string | null;
   first_opened_in_panel_at: string | null;
-  request_types: { name: string } | null;
+  request_types: { name: string; code: string } | null;
   request_subtypes: { name: string } | null;
   groups: { name: string } | null;
 };
@@ -114,8 +132,8 @@ type ClaimRow = { user_id: string; claimed_at: string };
 // requests → request_subtypes arasında iki FK var (subtype_id ve divizyon-veri 20261208190000'deki
 // (subtype_id, type_id) uyum FK'si); hangisiyle birleştirileceği adıyla belirtilir, yoksa PostgREST belirsizlik hatası verir.
 const REQUEST_COLUMNS =
-  "id, tracking_no, title, description, status, created_at, user_id, assigned_group_id, first_opened_in_panel_at, " +
-  "request_types(name), request_subtypes!requests_subtype_id_fkey(name), groups(name)";
+  "id, tracking_no, title, description, status, feedback_status, created_at, user_id, assigned_group_id, " +
+  "first_opened_in_panel_at, request_types(name, code), request_subtypes!requests_subtype_id_fkey(name), groups(name)";
 
 const LOAD_ERROR = "Talep yüklenemedi.";
 
@@ -203,12 +221,18 @@ export async function fetchRequestDetail(requestId: string): Promise<RequestDeta
     ]),
   ];
 
-  const [userNames, ownerRole, roleNames, signedUrls, isResponsible] = await Promise.all([
+  // 12 · GNL-3.7-T2 revize: geri bildirimde sorumlu durumu seçer. Sorumluluk kontrolü çözüm işaretlemeyle aynıdır;
+  // yalnız gerektiğinde (çözüm durumlarında ya da geri bildirimde) bir kez sorulur.
+  const isFeedback = request.request_types?.code === FEEDBACK_TYPE_CODE;
+  const isResolutionStatus = RESOLUTION_STATUSES.includes(request.status);
+
+  const [userNames, ownerRole, roleNames, signedUrls, isResponsible, feedbackOptions] = await Promise.all([
     fetchUserNames(userIds),
     fetchOwnerRole(request.user_id),
     fetchRoleNames(),
     signAttachments(attachments),
-    RESOLUTION_STATUSES.includes(request.status) ? fetchIsResponsible(requestId) : Promise.resolve(false),
+    isResolutionStatus || isFeedback ? fetchIsResponsible(requestId) : Promise.resolve(false),
+    isFeedback ? fetchFeedbackStatuses() : Promise.resolve([]),
   ]);
 
   const toAttachment = (row: AttachmentRow): AttachmentItem => ({
@@ -248,7 +272,13 @@ export async function fetchRequestDetail(requestId: string): Promise<RequestDeta
       attachments: attachments.filter((a) => a.message_id === m.id).map(toAttachment),
     })),
     firstOpenedInPanel: request.first_opened_in_panel_at === null,
-    canMarkResolution: isResponsible,
+    canMarkResolution: isResponsible && isResolutionStatus,
+    feedbackStatus: isFeedback ? request.feedback_status : null,
+    feedbackStatusName: isFeedback
+      ? (feedbackOptions.find((o) => o.code === request.feedback_status)?.name ?? request.feedback_status)
+      : null,
+    feedbackOptions,
+    canSetFeedbackStatus: isFeedback && isResponsible,
   };
 }
 
@@ -266,6 +296,27 @@ async function fetchIsResponsible(requestId: string): Promise<boolean> {
     return false;
   }
   return data === true;
+}
+
+/**
+ * Geri bildirim durumları (gunluk.feedback_statuses; oturum açan herkes okur). Okunamazsa form gösterilmez;
+ * sayfa bozulmaz.
+ */
+async function fetchFeedbackStatuses(): Promise<FeedbackStatusOption[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .schema("gunluk")
+    .from("feedback_statuses")
+    .select("code, name")
+    .order("sort_order", { ascending: true })
+    .overrideTypes<FeedbackStatusOption[], { merge: false }>();
+
+  if (error) {
+    console.error("Panel: geri bildirim durumları okunamadı", error);
+    return [];
+  }
+  return data ?? [];
 }
 
 /** Kullanıcı id → "Ad Soyad" (ortak.users). */

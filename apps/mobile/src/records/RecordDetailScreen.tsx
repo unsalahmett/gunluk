@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import EntryKindBadge from './EntryKindBadge';
 import OffProgramTag from './OffProgramTag';
@@ -15,6 +15,11 @@ import { FONT } from '../theme/fonts';
 import GlassButton from '../ui/glass/GlassButton';
 import Text from '../ui/AppText';
 import RecordImageViewer from './RecordImageViewer';
+import CommentComposer from '../comments/CommentComposer';
+import CommentList from '../comments/CommentList';
+import type { EntryComment } from '../comments/comment-rules';
+import { useEntryComments } from '../comments/use-entry-comments';
+import { useMembership } from '../oturum/membership';
 
 type Props = {
   recordId: string;
@@ -37,6 +42,8 @@ type State =
 // Düzenlemeden (31 · GNL-1.12-T2) dönünce kayıt sessizce yeniden okunur (yükleniyor göstergesi çıkmaz).
 // 07 · GNL-5.3-T2: metin ve görsellerin altında tepki çubuğu (akıştaki kartla aynı bileşen).
 // 10 · GNL-5.4-T1: detayda tepki sayısına dokununca tepki bırakanlar listesi açılır.
+// R · T-13: tepkilerin altında kalıcı yorumlar (gunluk.entry_comments), altta sabit yazma alanı (Sueda'nın tasarımı).
+// Yayından kaldırılan kayıtta yorum bölümü yok (veritabanı da göstermez); pasif kişide yazma alanı yok.
 // Diğer story'ler bu ekrana ekleme yapar: sil.
 export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
@@ -112,7 +119,12 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
     .join(', ');
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <RecordWithComments
+      entryId={record.id}
+      viewerId={record.viewerId}
+      ownerId={record.ownerId}
+      commentsOpen={record.removalReason === null}
+    >
       {/* 04 · GNL-8.2-T2: yayından kaldırılan kayıtta sahibi bilgiyi ve gerekçeyi görür. */}
       {record.removalReason !== null ? <RemovedNotice reason={record.removalReason} /> : null}
 
@@ -166,12 +178,92 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
           </View>
         </View>
       ) : null}
-    </ScrollView>
+    </RecordWithComments>
+  );
+}
+
+/**
+ * R · T-13 · Kayıt içeriği, altında yorumlar ve en altta sabit yazma alanı. Yorum listesi ve yazma alanı aynı durumu
+ * paylaşır (use-entry-comments). Yayından kaldırılan kayıtta (`commentsOpen` false) yorum bölümü ve yazma alanı yok;
+ * pasif kişide yazma alanı yok (veritabanı da reddeder).
+ */
+function RecordWithComments({
+  entryId,
+  viewerId,
+  ownerId,
+  commentsOpen,
+  children,
+}: {
+  entryId: string;
+  viewerId: string;
+  ownerId: string;
+  commentsOpen: boolean;
+  children: ReactNode;
+}) {
+  const comments = useEntryComments(entryId, viewerId);
+  const membership = useMembership();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const [editing, setEditing] = useState<EntryComment | null>(null);
+  // Geçen süre etiketleri ("5 dk") dakikada bir yenilenir; düzenleme süresi dolunca "Düzenle" kalkar.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const submit = async (text: string) => {
+    if (editing) {
+      const ok = await comments.edit(editing.id, text);
+      if (ok) setEditing(null);
+      return ok;
+    }
+    const ok = await comments.send(text);
+    if (ok) {
+      setNow(Date.now());
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+    }
+    return ok;
+  };
+
+  return (
+    <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {children}
+        {commentsOpen ? (
+          <CommentList
+            comments={comments.comments}
+            status={comments.status}
+            viewerId={viewerId}
+            entryOwnerId={ownerId}
+            now={now}
+            actionError={comments.actionError}
+            onRetry={comments.reload}
+            onEdit={setEditing}
+            onDelete={(id) => {
+              if (editing?.id === id) setEditing(null);
+              void comments.remove(id);
+            }}
+          />
+        ) : null}
+      </ScrollView>
+      {commentsOpen && membership === 'active' ? (
+        <CommentComposer
+          key={editing?.id ?? 'new'}
+          initials={comments.me.initials}
+          avatarUrl={comments.me.avatarUrl}
+          sending={comments.sending}
+          editingBody={editing?.body ?? null}
+          onCancelEdit={() => setEditing(null)}
+          onSend={submit}
+        />
+      ) : null}
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   // Tasarım: 16 px kenar boşluğu, öğeler arası 14 px.
+  fill: { flex: 1 },
   content: {
     paddingHorizontal: 16,
     paddingTop: 4,

@@ -3,25 +3,30 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
 // ---------------------------------------------------------------------------------------------
-// GNL-8.1-T2 · Talep ayarları: konular, alt konular, gruplar, üyeler ve konu → grup yönlendirmesi.
+// GNL-8.1-T2 · Talep ayarları: talep türlerinin varsayılan grubu, gruplar ve üyeler.
 // Tablolar oturum açan herkese okunur; yazma izni RLS'te (gunluk / request_settings / update).
 // ---------------------------------------------------------------------------------------------
 
-/** Aktif bir konunun sorumlu grup durumu; uyarı gerektirenler ekranda yazıyla işaretlenir. */
-export type TopicRoutingWarning = "none" | "no-group" | "group-closed";
+// Varsayılan grubu seçilen türler; dizi sırası ekrandaki sıradır. `name` yalnız tür veritabanında yoksa kullanılır.
+const ROUTED_TYPES = [
+  { code: "support", name: "Destek" },
+  { code: "feedback", name: "Geri bildirim" },
+];
 
-export type SettingsSubtopic = { id: string; name: string; sortOrder: number; isActive: boolean };
+/** Türün varsayılan grup durumu; uyarı gerektirenler ekranda yazıyla işaretlenir. */
+export type TypeRoutingWarning = "none" | "no-group" | "group-closed";
 
-export type SettingsTopic = {
-  id: string;
-  name: string;
-  sortOrder: number;
-  isActive: boolean;
-  /** Konu düzeyindeki yönlendirme satırının grubu (subtype_id boş); yoksa null. */
-  groupId: string | null;
-  warning: TopicRoutingWarning;
-  subtopics: SettingsSubtopic[];
-};
+export type SettingsRequestType =
+  | {
+      status: "found";
+      code: string;
+      id: string;
+      name: string;
+      /** Tür düzeyindeki yönlendirme satırının grubu (subtype_id boş); yoksa null. */
+      groupId: string | null;
+      warning: TypeRoutingWarning;
+    }
+  | { status: "missing"; code: string; name: string };
 
 export type SettingsMember = { userId: string; name: string; isActive: boolean };
 
@@ -30,19 +35,13 @@ export type SettingsGroup = { id: string; name: string; isActive: boolean; membe
 export type SettingsPerson = { id: string; name: string };
 
 export type RequestSettingsData = {
-  topics: SettingsTopic[];
+  requestTypes: SettingsRequestType[];
   groups: SettingsGroup[];
   /** Üye eklerken seçilebilen herkes: yalnız aktif kullanıcılar, ad ve soyada göre. */
   people: SettingsPerson[];
 };
 
-/** Yalnız aktif konular için uyarı üretir; kapalı konuda uyarı yok. */
-export function topicRoutingWarning(
-  isActive: boolean,
-  groupId: string | null,
-  groupIsActive: boolean | undefined,
-): TopicRoutingWarning {
-  if (!isActive) return "none";
+export function typeRoutingWarning(groupId: string | null, groupIsActive: boolean | undefined): TypeRoutingWarning {
   if (groupId === null) return "no-group";
   return groupIsActive === false ? "group-closed" : "none";
 }
@@ -57,24 +56,17 @@ export async function fetchRequestSettings(): Promise<RequestSettingsData> {
   const supabase = await createClient();
   const gunluk = supabase.schema("gunluk");
 
-  const [typesResult, subtypesResult, routingResult, groupsResult, membersResult, activeUsersResult] =
+  const [typesResult, routingResult, groupsResult, membersResult, activeUsersResult] =
     await Promise.all([
       gunluk
         .from("request_types")
-        .select("id, name, sort_order, is_active")
-        .order("sort_order")
-        .order("name")
-        .overrideTypes<{ id: string; name: string; sort_order: number; is_active: boolean }[], { merge: false }>(),
-      gunluk
-        .from("request_subtypes")
-        .select("id, type_id, name, sort_order, is_active")
-        .order("sort_order")
-        .order("name")
-        .overrideTypes<
-          { id: string; type_id: string; name: string; sort_order: number; is_active: boolean }[],
-          { merge: false }
-        >(),
-      // Yalnız konu düzeyindeki satırlar; alt konu satırları gösterilmez ve değiştirilmez.
+        .select("id, code, name")
+        .in(
+          "code",
+          ROUTED_TYPES.map((t) => t.code),
+        )
+        .overrideTypes<{ id: string; code: string; name: string }[], { merge: false }>(),
+      // Yalnız tür düzeyindeki satırlar; subtype_id dolu satırlar gösterilmez ve değiştirilmez.
       gunluk
         .from("request_routing")
         .select("type_id, group_id")
@@ -101,7 +93,6 @@ export async function fetchRequestSettings(): Promise<RequestSettingsData> {
 
   const failed = [
     typesResult,
-    subtypesResult,
     routingResult,
     groupsResult,
     membersResult,
@@ -154,28 +145,23 @@ export async function fetchRequestSettings(): Promise<RequestSettingsData> {
 
   const groupActiveById = new Map(groups.map((g) => [g.id, g.isActive]));
   const routingByType = new Map((routingResult.data ?? []).map((r) => [r.type_id, r.group_id]));
-  const subtopicsByType = new Map<string, SettingsSubtopic[]>();
-  for (const s of subtypesResult.data ?? []) {
-    const list = subtopicsByType.get(s.type_id) ?? [];
-    list.push({ id: s.id, name: s.name, sortOrder: s.sort_order, isActive: s.is_active });
-    subtopicsByType.set(s.type_id, list);
-  }
-
-  const topics: SettingsTopic[] = (typesResult.data ?? []).map((t) => {
-    const groupId = routingByType.get(t.id) ?? null;
+  const typesByCode = new Map((typesResult.data ?? []).map((t) => [t.code, t]));
+  const requestTypes: SettingsRequestType[] = ROUTED_TYPES.map(({ code, name }) => {
+    const type = typesByCode.get(code);
+    if (!type) return { status: "missing", code, name };
+    const groupId = routingByType.get(type.id) ?? null;
     return {
-      id: t.id,
-      name: t.name,
-      sortOrder: t.sort_order,
-      isActive: t.is_active,
+      status: "found",
+      code,
+      id: type.id,
+      name: type.name,
       groupId,
-      warning: topicRoutingWarning(t.is_active, groupId, groupId ? groupActiveById.get(groupId) : undefined),
-      subtopics: subtopicsByType.get(t.id) ?? [],
+      warning: typeRoutingWarning(groupId, groupId ? groupActiveById.get(groupId) : undefined),
     };
   });
 
   return {
-    topics,
+    requestTypes,
     groups,
     people: activeUsers.map((u) => ({ id: u.id, name: displayName(u.name, u.surname) })),
   };
