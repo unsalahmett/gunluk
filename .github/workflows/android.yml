@@ -2,6 +2,7 @@
 # Internal distribution: Play Store yok, build sayfasındaki QR ya da linkten direkt kurulur.
 # iOS'la aynı EAS Update kanalına (testflight) bağlı; JS değişiklikleri build beklemeden gelir.
 # İmza anahtarı GitHub secret'larında (ANDROID_KEYSTORE_*), EAS'a CI'dan verilir.
+# Build EAS sunucusunda değil bu makinede alınır (eas build --local): Expo'nun aylık build kotası harcanmaz.
 name: Android
 
 on:
@@ -42,6 +43,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "17"
+
       - name: Bağımlılıklar
         working-directory: .
         run: npm ci
@@ -64,22 +70,20 @@ jobs:
       - name: EAS build
         id: build
         run: |
-          eas build --platform android --profile android-test --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
-          B=$(jq '.[0]' "$RUNNER_TEMP/build.json")
-          echo "url=https://expo.dev/accounts/ahmetunsal/projects/gunluk/builds/$(echo "$B" | jq -r .id)" >> "$GITHUB_OUTPUT"
-          echo "apk=$(echo "$B" | jq -r .artifacts.buildUrl)" >> "$GITHUB_OUTPUT"
-          echo "number=$(echo "$B" | jq -r .appBuildVersion)" >> "$GITHUB_OUTPUT"
+          eas build --platform android --profile android-test --local --non-interactive --output "$RUNNER_TEMP/gunluk-test.apk"
+          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt
+          NUM=$("$AAPT" dump badging "$RUNNER_TEMP/gunluk-test.apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+          echo "url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> "$GITHUB_OUTPUT"
+          echo "number=$NUM" >> "$GITHUB_OUTPUT"
 
       - name: Sabit sayfaya koy (android-test release)
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
-          APK_URL: ${{ steps.build.outputs.apk }}
           BUILD_URL: ${{ steps.build.outputs.url }}
           NUM: ${{ steps.build.outputs.number }}
         run: |
-          curl -sSfL "$APK_URL" -o "$RUNNER_TEMP/gunluk-test.apk"
-          NOTES=$(printf 'Son Android test build: %s (%s)\n\n**Kurulum:** Telefondan aşağıdaki gunluk-test.apk dosyasına dokun, indir ve aç. İlk kurulumda "bilinmeyen kaynaklar" iznini ver. Eski sürüm varsa üstüne kurulur.\n\nKod değişiklikleri uygulamayı açınca kendiliğinden gelir; bu sayfadan yeniden kurman yalnız yeni build çıkınca gerekir.\n\n[EAS build sayfası](%s)' "$NUM" "$(date -u +%Y-%m-%d)" "$BUILD_URL")
+          NOTES=$(printf 'Son Android test build: %s (%s)\n\n**Kurulum:** Telefondan aşağıdaki gunluk-test.apk dosyasına dokun, indir ve aç. İlk kurulumda "bilinmeyen kaynaklar" iznini ver. Eski sürüm varsa üstüne kurulur.\n\nKod değişiklikleri uygulamayı açınca kendiliğinden gelir; bu sayfadan yeniden kurman yalnız yeni build çıkınca gerekir.\n\n[Build kaydı](%s)' "$NUM" "$(date -u +%Y-%m-%d)" "$BUILD_URL")
           if gh release view android-test --json body --jq .body > "$RUNNER_TEMP/govde.md" 2>/dev/null; then
             # PR önizleme bölümünü (pr-preview.yml yazar) koru.
             PR_BOLUM=$(awk 'f{print} /<!-- pr-onizleme -->/{f=1; print}' "$RUNNER_TEMP/govde.md")
@@ -96,12 +100,11 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           BUILD_RESULT: ${{ steps.build.outcome }}
           BUILD_URL: ${{ steps.build.outputs.url }}
-          APK_URL: ${{ steps.build.outputs.apk }}
           NUM: ${{ steps.build.outputs.number }}
         run: |
           [ -n "$SLACK_WEBHOOK_URL" ] || { echo "SLACK_WEBHOOK_URL yok, atlıyorum."; exit 0; }
           if [ "$BUILD_RESULT" = "success" ]; then
-            TEXT=":robot_face: Android build $NUM hazır. Kurulum: <https://github.com/unsalahmett/gunluk/releases/tag/android-test|android-test sayfası> (telefondan APK'ya dokun, kur). <$BUILD_URL|EAS build>"
+            TEXT=":robot_face: Android build $NUM hazır. Kurulum: <https://github.com/unsalahmett/gunluk/releases/tag/android-test|android-test sayfası> (telefondan APK'ya dokun, kur). <$BUILD_URL|Build kaydı>"
           else
             TEXT=":x: Android build kırıldı, ayrıntı: <$RUN_URL|GitHub>"
           fi
