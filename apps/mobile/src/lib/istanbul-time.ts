@@ -34,3 +34,9 @@ export function istanbulDayRangeUtc(date: string): { from: string; to: string } 
   }
   return { from: new Date(start).toISOString(), to: new Date(start + 24 * 60 * 60 * 1000).toISOString() };
 }
+
+/** İstanbul saatine göre gece mi (19.00–06.00)? Revize (Şükran, 22 Aralık): "Bugün" sekmesi gece ay gösterir. */
+export function isIstanbulNight(timestamp: string): boolean {
+  const hour = Number(istanbulTimeOf(timestamp).slice(0, 2));
+  return hour >= 19 || hour < 6;
+}

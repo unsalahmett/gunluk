@@ -101,7 +101,9 @@ export default function GlassSearchBar({ value, onChangeText, placeholder, testI
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, minWidth: 0 },
+  // `flex: 1` alt alta dizilen bir kapta yüksekliği sıfırlıyordu (Topluluk'ta altındaki içerik üstüne biniyordu);
+  // flexGrow satırda genişler, sütunda kendi yüksekliğini korur.
+  wrap: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
   bar: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
   // Girdi 16 px: iOS yakınlaştırmasın (tasarım §3: girdi en az 16).
   input: { flex: 1, minWidth: 0, height: 48, padding: 0, fontFamily: FONT.regular, fontSize: 16, color: RENK.metin },

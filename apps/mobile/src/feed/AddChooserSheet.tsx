@@ -1,9 +1,10 @@
 import { useRef } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
+import { useSheetRise } from '../ui/glass/use-sheet-rise';
 import GlassView from '../ui/glass/GlassView';
 import Icon, { type IconName } from '../ui/Icon';
 
@@ -52,11 +53,13 @@ export default function AddChooserSheet({ visible, onClose, onChoose }: Props) {
     }
   };
 
+  const riseStyle = useSheetRise(visible);
+
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="fade"
       onRequestClose={onClose}
       statusBarTranslucent
       onDismiss={() => {
@@ -66,6 +69,7 @@ export default function AddChooserSheet({ visible, onClose, onChoose }: Props) {
       }}
     >
       <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Kapat">
+        <Animated.View style={riseStyle}>
         <Pressable onPress={() => undefined} accessibilityViewIsModal style={styles.wrap}>
           <GlassView variant="clear" radius={28} style={styles.sheet}>
             <Text style={styles.title} accessibilityRole="header">
@@ -96,6 +100,7 @@ export default function AddChooserSheet({ visible, onClose, onChoose }: Props) {
             </Pressable>
           </GlassView>
         </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );

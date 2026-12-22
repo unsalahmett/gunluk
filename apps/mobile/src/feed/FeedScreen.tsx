@@ -15,14 +15,13 @@ import { useToday } from '../records/use-today';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
 import GlassSearchBar from '../ui/glass/GlassSearchBar';
-import GlassView from '../ui/glass/GlassView';
 import { useBottomBarSpace } from '../ui/glass/layout';
-import Icon from '../ui/Icon';
 import ScreenHeader from '../ui/ScreenHeader';
 import SkeletonCard from '../ui/SkeletonCard';
 import StatusMessage from '../ui/StatusMessage';
 import TabScene from '../ui/TabScene';
 import FeedCard from './FeedCard';
+import KindFilterButton from './KindFilterButton';
 import { fetchFeed, MIN_SEARCH_LENGTH, type FeedCursor, type FeedEntry, type FeedPage } from './feed-query';
 
 type KindFilter = RecordKind | 'all';
@@ -157,28 +156,14 @@ export default function FeedScreen() {
     <TabScene>
       <SafeAreaView style={styles.screen} edges={['top']}>
         <View style={styles.header}>
-          <ScreenHeader title="Topluluk" subtitle={formatLongDate(today)} subtitleTestID="feed-date" />
+          {/* Revize (Şükran, 22 Aralık): tür çipleri kalktı; süzgeç başlıkta, zilin yanında yuvarlak düğme. */}
+          <ScreenHeader
+            title="Topluluk"
+            subtitle={formatLongDate(today)}
+            subtitleTestID="feed-date"
+            right={<KindFilterButton options={KIND_CHIPS} value={kind} allValue="all" onChange={setKind} />}
+          />
           <GlassSearchBar testID="feed-search" value={query} onChangeText={setQuery} placeholder="Toplulukta ara" />
-          <View testID="feed-kind-chips" accessibilityRole="radiogroup" style={styles.chips}>
-            {KIND_CHIPS.map((chip) => {
-              const selected = kind === chip.value;
-              return (
-                <Pressable
-                  key={chip.value}
-                  testID={`feed-kind-${chip.value}`}
-                  onPress={() => setKind(chip.value)}
-                  accessibilityRole="radio"
-                  accessibilityLabel={chip.label}
-                  accessibilityState={{ checked: selected }}
-                  style={({ pressed }) => [styles.chipHit, pressed && styles.pressed]}
-                >
-                  <GlassView variant={selected ? 'orange' : 'clear'} radius={999} style={styles.chip}>
-                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{chip.label}</Text>
-                  </GlassView>
-                </Pressable>
-              );
-            })}
-          </View>
         </View>
 
         {visible === null && !loading && failed ? (
@@ -207,15 +192,10 @@ export default function FeedScreen() {
             ItemSeparatorComponent={Separator}
             ListHeaderComponent={
               failed ? (
-                <GlassView variant="flat" radius={18} style={styles.stale}>
-                  <View accessibilityRole="alert" style={styles.staleRow}>
-                    <Icon name="wifi-off" color={RENK.pasifIkon} size={20} />
-                    <Text style={styles.staleText}>
-                      Bağlantı yok.
-                      {data ? ` Topluluk en son ${istanbulTimeOf(data.at)}'de güncellendi,` : ''} Aşağı çekip tekrar dene.
-                    </Text>
-                  </View>
-                </GlassView>
+                // Revize (Şükran, 22 Aralık): kutu ve "aşağı çek" talimatı kalktı; tek sade satır.
+                <Text accessibilityRole="alert" style={styles.offlineLine}>
+                  {data ? `Çevrimdışı · ${istanbulTimeOf(data.at)}'de güncellendi` : 'Çevrimdışı'}
+                </Text>
               ) : undefined
             }
             ListEmptyComponent={
@@ -260,18 +240,12 @@ function Separator() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 16, gap: 16 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chipHit: { minHeight: 44, justifyContent: 'center' },
-  chip: { paddingHorizontal: 16, paddingVertical: 10 },
-  chipText: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 20, color: RENK.metin },
-  chipTextSelected: { color: RENK.turuncuUstu },
   pressed: { opacity: 0.7 },
   list: { paddingHorizontal: 16, gap: 12 },
   listContent: { paddingHorizontal: 16, flexGrow: 1 },
   separator: { height: 12 },
   footer: { minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingVertical: 12 },
   centered: { flex: 1, justifyContent: 'center' },
-  stale: { marginBottom: 12 },
-  staleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
+  offlineLine: { marginBottom: 10, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 13, color: RENK.ikincil },
   staleText: { flex: 1, fontFamily: FONT.semibold, fontSize: 15, lineHeight: 19, color: RENK.metin },
 });

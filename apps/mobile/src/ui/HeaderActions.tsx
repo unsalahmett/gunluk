@@ -30,7 +30,7 @@ function loadProfileOnce(): Promise<ProfileInfo> {
 }
 
 /**
- * Ana sekmelerin sağ üst köşesi (revizyon 03): bildirim zili ve profil resmi. Okunmamış bildirim varsa zilde
+ * Ana sekmelerin sağ üst köşesi (revizyon 03): QR okutma, bildirim zili ve profil resmi. Okunmamış bildirim varsa zilde
  * turuncu bir sayı rozeti durur; profil resmi yoksa baş harfler görünür.
  */
 export default function HeaderActions() {
@@ -53,6 +53,12 @@ export default function HeaderActions() {
 
   return (
     <View style={styles.row}>
+      {/* Revize (Şükran, 22 Aralık): etkinlik katılımı için QR, zilin yanında yuvarlak düğme. */}
+      <Pressed onPress={() => router.push('/scan')} label="QR okut" testID="header-qr">
+        <GlassView variant="clear" radius={SIZE / 2} style={styles.round}>
+          <Icon name="qr" color={RENK.metin} size={21} />
+        </GlassView>
+      </Pressed>
       <Pressed onPress={() => router.push('/notifications')} label={bellLabel} testID="header-bell">
         <GlassView variant="clear" radius={SIZE / 2} style={styles.round}>
           <Icon name="bell" color={RENK.metin} size={21} />

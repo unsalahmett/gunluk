@@ -40,6 +40,7 @@ export type IconName =
   | 'rotate-left'
   | 'journal'
   | 'sun'
+  | 'moon'
   | 'studio'
   | 'bell'
   | 'share'
@@ -97,6 +98,13 @@ export default function Icon({ name, color, size = 20, bold = false, filled = fa
         <>
           <Circle cx="12" cy="12" r="4" />
           <Path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+        </>
+      ) : null}
+      {name === 'moon' ? (
+        <>
+          {/* Hilal ve küçük yıldız: gece (19.00–06.00) "Bugün" sekmesinde güneşin yerine. */}
+          <Path d="M15.5 4.2A8 8 0 1 0 19.8 15.6 6.4 6.4 0 0 1 15.5 4.2Z" />
+          <Path d="M19 3.5v3M17.5 5h3" />
         </>
       ) : null}
       {name === 'studio' ? (

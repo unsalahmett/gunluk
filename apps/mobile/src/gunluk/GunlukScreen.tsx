@@ -10,8 +10,7 @@ import {
   PanResponder,
   Platform,
   Pressable,
-  RefreshControl,
-  ScrollView,
+  RefreshControl as NativeRefreshControl,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -22,6 +21,7 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { GestureDetector, RefreshControl, ScrollView, usePanGesture } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -38,7 +38,6 @@ import {
 import { fetchEvents, type CalendarEvent } from '../calendar/events-query';
 import { RENK } from '../giris/tema';
 import { MONTHS } from '../records/record-date';
-import EventCheckInCard from '../attendance/EventCheckInCard';
 import DraftSection from '../today/DraftSection';
 import GreetingSection from '../today/GreetingSection';
 import RecordTodaySection from '../today/RecordTodaySection';
@@ -46,6 +45,7 @@ import StatusSection from '../today/StatusSection';
 import { TodayRefreshProvider } from '../today/today-refresh';
 import { pageTurnHaptic } from '../lib/haptics';
 import { useAsyncData } from '../lib/use-async-data';
+import { useDoubleBackToExit } from '../lib/use-double-back-exit';
 import { useReducedMotion } from '../lib/use-reduced-motion';
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
 import { useMembership } from '../oturum/membership';
@@ -81,6 +81,11 @@ const STICKY_STRIP_SPACE = 104;
 const TURN_HINT_KEY = 'gunluk.calendarTurnHintShown';
 /** Takvim kayarken iki sayfa arasındaki boşluk. */
 const PAGE_GAP = 16;
+// Takvim yaprağının altından görünen arka sayfa kenarının yüksekliği.
+const BACK_SHEET = 8;
+const SPIRAL_RINGS = 13;
+// Dikey çevirmede sayfanın tamamen kalkması için gereken parmak yolu (px).
+const LIFT_DISTANCE = 110;
 /** Görselli günlerin kapak eğimi; günden güne değişir, takvim elle yapıştırılmış fotoğraflar gibi görünür. */
 const COVER_TILTS = ['-5deg', '3deg', '-2deg', '5deg', '-3deg'];
 
@@ -89,6 +94,12 @@ const OPEN_LINE_RATIO = 0.6;
 /** Henüz ölçülmemiş kartın tahmini yüksekliği. */
 const ESTIMATED_HEIGHT = 140;
 /** Katın açılıp kapanması: tasarım kurallarındaki yaylı dönüşe yakın (§6). */
+// Yalnız yeni beliren öğeler (nokta, kart) solarak gelir. `update` yok: yer değiştiren öğeler animasyonla kaymaz;
+// `LayoutAnimation.create` bunu da ekliyordu ve yenilemeden sonra her ay değişiminde sayfa kayıyordu.
+const DATA_FADE = {
+  duration: 220,
+  create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
+};
 const LAYER_SPRING = { duration: 450, update: { type: LayoutAnimation.Types.spring, springDamping: 0.78 } };
 
 /**
@@ -103,6 +114,8 @@ export default function GunlukScreen() {
   // 04 · GNL-4.2-T1: pasif katılımcı eski kayıtlarını görür, "Kayıt ekle" yoktur (AC2); ilk açılışta bir kez bilgi çıkar (AC4).
   // Durum okunurken düğme çizilmez, sonradan kaybolmasın.
   const membership = useMembership();
+  // Android: açılış ekranında geri tuşu iki kez basılınca çıkar.
+  useDoubleBackToExit();
   const [month, setMonth] = useState<MonthRef>(() => monthOf(today));
   const [selected, setSelected] = useState(today);
   // Takvim varsayılan olarak haftalık; sağ üstteki ok aylığa açar, tekrar dokununca haftaya döner.
@@ -112,32 +125,22 @@ export default function GunlukScreen() {
 
   const monthKey = `${month.year}-${month.month}`;
   // Sonuç hangi aya ait olduğunu da taşır; ay değişince eski ayın verisi yenisi gelene dek gösterilmez.
-  const load = useCallback(
-    async () => {
-      // Günlerin program durumu okunamazsa takvim yine açılır: program öncesi kısıtı, "Gün N" ve "Bu gün kayıt
-      // bırakmadın" gösterilmez, hata kaydedilir.
-      // Katılım okunamazsa etkinlik kartları etiketsiz açılır (GNL-4.6-T1).
-      // Hiç kayıt olup olmadığı okunamazsa program dışı gün eskisi gibi boş kalır.
-      const [events, records, calendar, attendance, anyRecord] = await Promise.all([
-        fetchEvents(month),
-        fetchMonthRecords(month),
-        fetchEntryCalendar(month).catch((error: unknown) => {
-          console.error('Günlük: takvim durumu okunamadı', error);
-          return null;
-        }),
-        fetchEventAttendance(month).catch((error: unknown) => {
-          console.error('Günlük: etkinlik katılımı okunamadı', error);
-          return null;
-        }),
-        hasAnyRecord().catch((error: unknown) => {
-          console.error('Günlük: kayıt varlığı okunamadı', error);
-          return null;
-        }),
-      ]);
-      return { monthKey, events, records, calendar, attendance, anyRecord };
-    },
-    [month, monthKey],
-  );
+  // Revize (Şükran, 22 Aralık): ay çevrilince veriler hazır olsun. Gösterilen ay yüklenince önceki ve sonraki ayın
+  // verisi arkadan okunur; o aya geçince bekleyen sonuç kullanılır (bir kez, en fazla bir dakikalık).
+  const prefetched = useRef(new Map<string, { at: number; promise: Promise<MonthData> }>());
+  const reduced = useReducedMotion();
+  // Ayın verisi (etkinlik noktaları, kayıtlar, seçili günün kartları) gelince yumuşakça belirsin, birden düşmesin.
+  const load = useCallback(() => {
+    const cached = prefetched.current.get(monthKey);
+    prefetched.current.delete(monthKey);
+    // Önden okunmuş veri yaprak çevrilirken hemen gelir: o zaman ayrıca belirme animasyonu yok (geçişte sayfa
+    // düzeni bir de LayoutAnimation ile oynayınca kesik kesik görünüyordu). Yalnız ağdan beklenen veri yumuşak belirir.
+    if (cached && Date.now() - cached.at < 60_000) return cached.promise;
+    return fetchMonthData(month).then((result) => {
+      if (!reduced) LayoutAnimation.configureNext(DATA_FADE);
+      return result;
+    });
+  }, [month, monthKey, reduced]);
   const { data, failed, loading, refreshing, reload, refresh } = useAsyncData(load);
   // Aşağı çekince takvim ve Bugün'ün diğer bölümleri birlikte yenilenir; bölümler birbirini beklemez (task 04).
   const [refreshToken, setRefreshToken] = useState(0);
@@ -147,7 +150,28 @@ export default function GunlukScreen() {
   }, [refresh]);
   useReloadOnFocus(reload);
 
-  const current = data && data.monthKey === monthKey ? data : null;
+  // Önden okunup gelmiş aylar: yaprak çevrilince yeni ay aynı karede çizilir. Yoksa yükleme bitene dek takvimin
+  // altı bir an çarka dönüp çöküyor, sonra açılıyordu; her ay değişimi sayfa yenileniyormuş gibi görünüyordu.
+  // Eldeki ay eskiyse bile önce o çizilir, ayın asıl yüklemesi bitince güncel veri yerine geçer.
+  const [ready, setReady] = useState<Readonly<Record<string, MonthData>>>({});
+  const current = data && data.monthKey === monthKey ? data : (ready[monthKey] ?? null);
+  useEffect(() => {
+    if (!current) return;
+    for (const delta of [-1, 1]) {
+      const neighbor = addMonths(month, delta);
+      const key = `${neighbor.year}-${neighbor.month}`;
+      const cached = prefetched.current.get(key);
+      if (cached && Date.now() - cached.at < 60_000) continue;
+      const at = Date.now();
+      const promise = fetchMonthData(neighbor);
+      // Önden okuma başarısızsa sessiz kalır; o aya geçince normal yükleme hatayı gösterir.
+      promise.then(
+        (result) => setReady((previous) => ({ ...previous, [key]: result })),
+        () => prefetched.current.delete(key),
+      );
+      prefetched.current.set(key, { at, promise });
+    }
+  }, [current, month]);
   const calendar = current?.calendar ?? null;
 
   const eventsByDay = useMemo(() => groupByDay(current?.events ?? [], (event) => event.day), [current]);
@@ -204,8 +228,10 @@ export default function GunlukScreen() {
     }
     return null;
   };
-  // Ay verisi gelmeden önceki aya geçilmez: program başlangıcı o veriden okunur.
-  const previousEnabled = current !== null && canGoToPreviousMonth(month, calendar);
+  // Program başlangıcı bir kez öğrenildiyse ay verisi beklenmez: ağ yavaşken (yenileme sürerken) yaprak aşağı
+  // çekilince önceki aya geçilmiyordu. Başlangıç hiç bilinmiyorsa eskisi gibi ayın verisi beklenir.
+  const previousEnabled =
+    knownStart !== null ? knownStart < dateKey(month, 1) : current !== null && canGoToPreviousMonth(month, calendar);
   // Haftalık görünümde yalnız seçili günün haftası çizilir.
   const selectedDayNumber = Number(shownSelected.slice(8, 10));
   const selectedRow = Math.max(0, rows.findIndex((row) => row.includes(selectedDayNumber)));
@@ -217,20 +243,57 @@ export default function GunlukScreen() {
   // ilerler ya da geri gider. Geri gidilemiyorsa takvim direnir ve yerine oturur.
   const canTurn = (delta: number) => delta > 0 || (expanded ? previousEnabled : previousWeekDay() !== null);
   const turnPage = (delta: number) => (expanded ? goToMonth(delta) : goToWeek(delta));
+  // Dikey çevirme (yaprak) her görünümde ay değiştirir.
+  const canTurnMonth = (delta: number) => !picking && (delta > 0 || previousEnabled);
   const { width: screenWidth } = useWindowDimensions();
   // Sürükleme işleyicileri bir kez kurulur; güncel durumu bu kutudan okur.
   // Yandaki sayfanın yönü: sürükleme hangi yöne başladıysa o yöndeki hafta/ay.
   const [peek, setPeek] = useState(1);
-  const [pager] = useState(() => createPageTurner(setPeek));
+  const [turnAxis, setTurnAxis] = useState<'x' | 'y'>('x');
+  const [pager] = useState(() => createPageTurner(setPeek, setTurnAxis));
   const turn = pager.turn;
+  const lift = pager.lift;
   // Sayfa genişliği ölçülür: kaydırma eşiği ve komşu sayfanın yeri bundan hesaplanır.
   const [pageWidth, setPageWidth] = useState(() => screenWidth - 48);
   const W = pageWidth;
   // Sade kaydırma: takvim parmağı izler, gidilen hafta/ay yanından gelir. Kenara yaklaşan sayfa hafifçe solar.
+  // Sade kaydırma (yatay): takvim parmağı izler, gidilen hafta/ay yanından gelir.
   const pageStyle = {
     opacity: turn.interpolate({ inputRange: [-W, 0, W], outputRange: [0.4, 1, 0.4], extrapolate: 'clamp' }),
     transform: [{ translateX: turn }],
   };
+  // Yaprak (dikey): kart üst kenarından, spiralden kalkar. Yukarı çekince öne katlanıp solar (sonraki ay);
+  // aşağı çekince ters yöne eğilir (önceki ay). Ay değişince yeni yaprak hafifçe oturur.
+  // Stiller bir kez kurulur: her çizimde yeni interpolasyon kurmak, ay değişirken çalışan native animasyonu kesip
+  // yaprağı kalkık ya da görünmez bırakıyordu (iPhone'da takvim boş kaldı).
+  const leafStyle = useMemo(
+    () => ({
+      opacity: lift.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 0.5, 0], extrapolate: 'clamp' }),
+      transformOrigin: 'top' as const,
+      transform: [
+        { perspective: 900 },
+        { rotateX: lift.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '85deg'], extrapolate: 'clamp' }) },
+      ],
+    }),
+    [lift],
+  );
+  // Önceki ay (aşağı çekince): bu ay yerinde durur, önceki ayın yaprağı spiralden aşağı inip üstüne kapanır.
+  const dropStyle = useMemo(
+    () => ({
+      opacity: lift.interpolate({ inputRange: [-1, -0.08, 0], outputRange: [1, 1, 0], extrapolate: 'clamp' }),
+      transformOrigin: 'top' as const,
+      transform: [
+        { perspective: 900 },
+        { rotateX: lift.interpolate({ inputRange: [-1, 0], outputRange: ['0deg', '88deg'], extrapolate: 'clamp' }) },
+      ],
+    }),
+    [lift],
+  );
+  const previousMonth = addMonths(month, -1);
+  // İnen yaprakta, ay değişince gösterilecek hafta (programın başladığı ayda başlangıç haftası).
+  const previousDefault = defaultSelectedDay(previousMonth, today);
+  const previousStart = programStartInMonth(previousMonth, calendar);
+  const previousSelected = isBeforeProgram(previousDefault, calendar) && previousStart !== null ? previousStart : previousDefault;
   // Komşu sayfa bir sayfa genişliği (ve küçük bir ara) ötede durur, takvimle birlikte kayar.
   const nextStyle = {
     opacity: turn.interpolate({ inputRange: [-W, 0, W], outputRange: [1, 0.4, 1], extrapolate: 'clamp' }),
@@ -239,12 +302,11 @@ export default function GunlukScreen() {
 
   // Katmanlı kayıtlar: ilk kayıt açık, altındakiler kapalı kat. Kaydırınca çizgiye çıkan kat açılır, kapalı kata
   // dokununca da açılır; açılan kat yukarı kaydırınca geri kapanmaz. Gün değişince yine yalnız ilk kat açık başlar.
-  const reduced = useReducedMotion();
   // "Bugün" çipi yalnız bugünden uzaklaşınca görünür: seçici açıkken, başka bir haftada ya da başka bir ayda.
   const awayFromToday =
     picking || (expanded ? monthOf(today).month !== month.month || monthOf(today).year !== month.year : mondayOf(shownSelected) !== mondayOf(today));
   useEffect(() => {
-    pager.setState({ canTurn, turnPage, reduced, width: pageWidth });
+    pager.setState({ canTurn, turnPage, canTurnMonth, turnMonth: goToMonth, reduced, width: pageWidth });
   });
   // Sayfa çevirme ipucu: takvim ilk kez yüklenince bir kez. Veri sonradan yeniden yüklense de başlamış ipucu iptal
   // olmaz; "gösterildi" ipucu oynayınca yazılır. Hareket azaltılmışsa gösterilmez.
@@ -288,6 +350,33 @@ export default function GunlukScreen() {
   const scrollY = useRef(0);
   const contentHeight = useRef(0);
   const scrollRef = useRef<ScrollViewInstance>(null);
+  // Takvim yaprağı hareketi (react-native-gesture-handler): sayfa kaydırması ve aşağı çekip yenileme, takvimde başlayan
+  // bir çekişte bu hareketin başarısız olmasını bekler. PanResponder ile ScrollView yarışıyor, hızlı çekişte sayfa
+  // kayıyor ya da yenileniyordu (iOS'ta RefreshControl'ün `enabled` ayarı da yok).
+  // Parmak takvimdeyken sayfa yenilenmez: iOS'ta yenileme sayfanın üstten esnemesiyle tetiklenir, takvim tutulurken
+  // esneme kapanır; yine de gelirse yenileme isteği yok sayılır. Yenileme bileşeni sökülmez (iOS'ta söküp takmak
+  // sayfanın üst boşluğunu oynatıyordu).
+  const [calendarTouch, setCalendarTouch] = useState(false);
+  const calendarTouchRef = useRef(false);
+  const calendarPan = usePanGesture({
+    runOnJS: true,
+    activeOffsetX: [-10, 10],
+    activeOffsetY: [-8, 8],
+    onBegin: () => {
+      calendarTouchRef.current = true;
+      setCalendarTouch(true);
+    },
+    onFinalize: () => {
+      calendarTouchRef.current = false;
+      setCalendarTouch(false);
+    },
+    onActivate: () => pager.begin(),
+    onUpdate: (event) => pager.move(event.translationX, event.translationY),
+    onDeactivate: (event) => {
+      if (event.canceled) pager.cancel();
+      else pager.release(event.translationX, event.translationY, event.velocityX / 1000, event.velocityY / 1000);
+    },
+  });
   // Günün içeriği (etkinlik ve kayıt listesi) sayfada nerede başlıyor; yapışkan şeritten gün seçilince oraya kayılır.
   const dayBlockY = useRef(0);
   // Takvim kartının alt kenarı: gün satırı ekrandan çıkınca yapışkan hafta şeridi belirir.
@@ -348,6 +437,9 @@ export default function GunlukScreen() {
       <SafeAreaView style={styles.screen} edges={['top']}>
         <View style={styles.screen}>
         <ScrollView
+          requireToFail={calendarPan}
+          // iOS: takvim çekilirken sayfa üstten esneyip birlikte inmesin.
+          bounces={!calendarTouch}
           ref={scrollRef}
           onScroll={onScroll}
           scrollEventThrottle={16}
@@ -360,7 +452,25 @@ export default function GunlukScreen() {
           }}
           contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={RENK.metin} colors={[RENK.metin]} />
+            // Takvim yaprağı aşağı çekilirken sayfa yenilenmesin. Android'de yenileme ayrı bir native katman, hareket
+            // paketinin sarmalayıcısıyla takvimi bekler. iOS'ta yenileme sayfa kaydırmasının parçası (kaydırma zaten
+            // takvimi bekliyor); sarmalayıcı orada aşağı çekişi takvimden önce alıyordu.
+            Platform.OS === 'android' ? (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                requireToFail={calendarPan}
+                colors={[RENK.metin]}
+              />
+            ) : (
+              <NativeRefreshControl
+                refreshing={refreshing}
+                onRefresh={() => {
+                  if (!calendarTouchRef.current) onRefresh();
+                }}
+                tintColor={RENK.metin}
+              />
+            )
           }
         >
           <TodayRefreshProvider token={refreshToken}>
@@ -373,16 +483,26 @@ export default function GunlukScreen() {
 
           {membership === 'passive' && kullanici ? <PassiveNotice userId={kullanici.id} /> : null}
 
-          {/* 28 · Etkinlik günü: QR ile katılım (bugün etkinlik yoksa yer kaplamaz; katılım yalnız etkin üyede). */}
-          {membership === 'active' ? <EventCheckInCard today={today} /> : null}
-
+          {/* Revize (Şükran, 22 Aralık): takvim duvar takvimi gibi. Kart bir yapraktır: yukarı çekince spiralden kalkar
+              ve sonraki ay gelir, aşağı çekince önceki ay. Yana kaydırınca hafta (aylıkta ay) değişir. Yaprak kalkınca
+              arkadaki sayfa görünür; spiral yerinde kalır. */}
           <View
-            style={styles.calendarCard}
+            style={styles.calendarStack}
             onLayout={(event: LayoutChangeEvent) => {
               const { y, height } = event.nativeEvent.layout;
               calendarBottom.current = y + height;
               updateStuck();
             }}
+          >
+          {/* Android'de gölge ayrı, sabit katmanda (yaprak dönerken gölgesi dönmesin). iOS'ta yaprağın üstüne binen
+              hiçbir katman yok: 3B dönüşte iOS kardeş katmanları derinliğe göre sıralıyor, arka katman yaprağı örtüyordu. */}
+          {Platform.OS === 'android' ? <View pointerEvents="none" style={styles.calendarShadow} /> : null}
+          {/* Hareket dönmeyen bir kapta dinlenir: yaprak çekildikçe döndüğü için onun koordinatları da dönüyor,
+              yukarı çekiş aşağı gibi okunuyordu. */}
+          <GestureDetector gesture={calendarPan}>
+          <View style={styles.leaf}>
+          <Animated.View
+            style={[styles.calendarCard, Platform.OS === 'ios' && styles.leafShadowIOS, leafStyle]}
           >
             <View style={styles.monthRow}>
               {/* Yıl küçük üst satırda, ay büyük: başlık bir sayfa başlığı gibi okunur; yanındaki şeftali rozet dokunulabilir
@@ -457,13 +577,12 @@ export default function GunlukScreen() {
               />
             ) : (
             <View style={styles.pager}>
-            {canTurn(peek) ? (
+            {turnAxis === 'x' && canTurn(peek) ? (
               <Animated.View pointerEvents="none" style={[styles.neighborPage, nextStyle]}>
                 <NeighborPage expanded={expanded} month={month} selected={shownSelected} delta={peek} />
               </Animated.View>
             ) : null}
             <Animated.View
-              {...pager.panHandlers}
               onLayout={(event: LayoutChangeEvent) => {
                 const next = Math.round(event.nativeEvent.layout.width);
                 if (next > 0 && next !== pageWidth) setPageWidth(next);
@@ -471,7 +590,7 @@ export default function GunlukScreen() {
               style={pageStyle}
               accessible
               accessibilityLabel={expanded ? 'Aylık takvim' : 'Haftalık takvim'}
-              accessibilityHint="Sağa ya da sola kaydırarak sayfayı çevir"
+              accessibilityHint="Yana kaydırınca hafta, yukarı aşağı çekince ay değişir"
               accessibilityActions={[
                 { name: 'increment', label: expanded ? 'Sonraki ay' : 'Sonraki hafta' },
                 { name: 'decrement', label: expanded ? 'Önceki ay' : 'Önceki hafta' },
@@ -533,6 +652,49 @@ export default function GunlukScreen() {
             </Animated.View>
             </View>
             )}
+          </Animated.View>
+          </View>
+          </GestureDetector>
+          {/* Arkadaki sayfanın kenarı: yaprağın altından görünür, yaprakla üst üste binmez. */}
+          <View pointerEvents="none" style={styles.backSheet} />
+          {!picking && previousEnabled ? (
+            <Animated.View
+              pointerEvents="none"
+              importantForAccessibility="no-hide-descendants"
+              style={[styles.calendarCard, styles.dropLeaf, dropStyle]}
+            >
+              <View style={styles.monthRow}>
+                <View style={styles.monthTrigger}>
+                  <Text style={styles.yearCaption}>{previousMonth.year}</Text>
+                  <View style={styles.monthLine}>
+                    <Text style={styles.monthName}>{MONTHS[previousMonth.month - 1]}</Text>
+                    <View style={styles.accent} />
+                  </View>
+                </View>
+                <View style={styles.monthActions}>
+                  <View style={styles.todayChip}>
+                    <Text style={styles.todayText}>Bugün</Text>
+                  </View>
+                  <View style={styles.expandButton}>
+                    <View style={expanded ? styles.chevronUp : null}>
+                      <Icon name="chevron-down" color={RENK.metin} size={18} />
+                    </View>
+                  </View>
+                </View>
+              </View>
+              <NeighborPage
+                expanded={expanded}
+                month={previousMonth}
+                selected={previousSelected}
+                delta={0}
+              />
+            </Animated.View>
+          ) : null}
+          <View pointerEvents="none" style={styles.spiral} importantForAccessibility="no-hide-descendants">
+            {Array.from({ length: SPIRAL_RINGS }, (_, index) => (
+              <View key={index} style={styles.ring} />
+            ))}
+          </View>
           </View>
 
           <Legend />
@@ -630,6 +792,8 @@ export default function GunlukScreen() {
             </View>
           )}
           </View>
+
+          {/* 28 · QR ile katılım: revize (Şükran, 22 Aralık) ile kart kalktı; QR üstte zilin yanında (HeaderActions). */}
           </TodayRefreshProvider>
         </ScrollView>
 
@@ -684,27 +848,78 @@ function addDays(date: string, days: number): string {
 type PageTurnState = {
   canTurn: (delta: number) => boolean;
   turnPage: (delta: number) => void;
+  canTurnMonth: (delta: number) => boolean;
+  turnMonth: (delta: number) => void;
   reduced: boolean;
   width: number;
 };
 
 /**
- * Takvim sayfasını parmakla çevirme. Ek paket yok: React Native'in kendi PanResponder'ı (ZoomableImage ile aynı yol).
+ * Takvim sayfasını parmakla çevirme. Hareketi ekran react-native-gesture-handler ile yakalar, olayları buraya verir.
  * İşleyiciler bir kez kurulur, güncel durumu `setState` ile alır. `turn` yatay kaymadır; görünüm dönüş ve saydamlığı
  * bundan türetir.
  */
 /** `onPeek`: sürükleme yönü değişince çağrılır; yandaki sayfa o yöndeki haftayı/ayı gösterir. */
-function createPageTurner(onPeek: (delta: number) => void) {
+function createPageTurner(onPeek: (delta: number) => void, onAxis: (axis: 'x' | 'y') => void) {
   const turn = new Animated.Value(0);
+  // Revize (Şükran, 22 Aralık): duvar takvimi gibi dikey çevirme. Yukarı çekince sayfa üst kenarından kalkar
+  // (lift 0 → 1) ve sonraki hafta/ay görünür; aşağı çekince önceki sayfa üstten iner (lift 0 → -1).
+  const lift = new Animated.Value(0);
+  let axis: 'x' | 'y' | null = null;
   let state: PageTurnState = {
     canTurn: () => false,
     turnPage: () => undefined,
+    canTurnMonth: () => false,
+    turnMonth: () => undefined,
     reduced: false,
     width: 390,
   };
   let peek = 0;
 
   const settle = () => Animated.spring(turn, { toValue: 0, damping: 18, stiffness: 260, useNativeDriver: true }).start();
+  // Yarıda kesilen bir yaprak animasyonu yaprağı kalkık bırakmasın: bitmezse yerine oturtulur.
+  const restLift = ({ finished }: { finished: boolean }) => {
+    if (!finished) lift.setValue(0);
+  };
+  const settleLift = () =>
+    Animated.spring(lift, { toValue: 0, damping: 18, stiffness: 260, overshootClamping: true, useNativeDriver: true }).start(restLift);
+
+  const finishLift = (delta: number) => {
+    const { canTurnMonth, turnMonth, reduced } = state;
+    if (!canTurnMonth(delta)) {
+      settleLift();
+      return;
+    }
+    if (reduced) {
+      lift.setValue(0);
+      turnMonth(delta);
+      pageTurnHaptic();
+      return;
+    }
+    // İleri: bu yaprak kalkar, ay değişir, yeni yaprak hafif eğimden oturur.
+    // Geri: önceki ayın yaprağı inip kapanır; kapandığı an ay değişir (görüntü aynı kalır).
+    Animated.timing(lift, {
+      toValue: delta,
+      duration: 170,
+      easing: delta > 0 ? Easing.in(Easing.cubic) : Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start(() => {
+      turnMonth(delta);
+      pageTurnHaptic();
+      if (delta < 0) {
+        // İnen yaprak, alttaki takvim önceki aya çizilene dek yerinde kalır; yoksa bir an eski ay görünüyordu.
+        requestAnimationFrame(() => requestAnimationFrame(() => lift.setValue(0)));
+        return;
+      }
+      // Yeni ay çizildikten sonra yaprak oturur; aynı karede başlarsa ağır çizim animasyonu kesiyordu.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          lift.setValue(0.12);
+          Animated.timing(lift, { toValue: 0, duration: 160, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(restLift);
+        }),
+      );
+    });
+  };
 
   const finishTurn = (delta: number) => {
     const { canTurn, turnPage, reduced, width } = state;
@@ -746,32 +961,56 @@ function createPageTurner(onPeek: (delta: number) => void) {
     ]).start();
   };
 
-  const responder = PanResponder.create({
-    // Yalnız belirgin yatay hareket sahiplenilir; dikey kaydırma sayfaya kalır.
-    onMoveShouldSetPanResponder: (_event, gesture) =>
-      Math.abs(gesture.dx) > 12 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
-    onPanResponderTerminationRequest: () => false,
-    onPanResponderMove: (_event, gesture) => {
-      const direction = gesture.dx < 0 ? 1 : -1;
-      if (direction !== peek) {
-        peek = direction;
-        onPeek(direction);
-      }
-      // Gidilemeyen yöne çekince sayfa ağırlaşır.
-      turn.setValue(state.canTurn(direction) ? gesture.dx : gesture.dx * 0.25);
-    },
-    onPanResponderRelease: (_event, gesture) => {
-      const passed = Math.abs(gesture.dx) > 64 || Math.abs(gesture.vx) > 0.45;
-      if (!passed || gesture.dx === 0) settle();
-      else finishTurn(gesture.dx < 0 ? 1 : -1);
-    },
-    onPanResponderTerminate: settle,
-  });
+  // Hareket olayları (takvimdeki pan hareketinden): kaydırma ve hız piksel / piksel-ms cinsinden.
+  const begin = () => {
+    axis = null;
+  };
+  const move = (dx: number, dy: number) => {
+    if (axis === null) {
+      // İlk güncelleme (0, 0) gelebiliyor: yön ancak belirgin bir hareket olunca seçilir.
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+      axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
+      onAxis(axis);
+    }
+    if (axis === 'y') {
+      const direction = dy < 0 ? 1 : -1;
+      const progress = Math.max(-1, Math.min(1, -dy / LIFT_DISTANCE));
+      lift.setValue(state.canTurnMonth(direction) ? progress : progress * 0.25);
+      return;
+    }
+    const direction = dx < 0 ? 1 : -1;
+    if (direction !== peek) {
+      peek = direction;
+      onPeek(direction);
+    }
+    // Gidilemeyen yöne çekince sayfa ağırlaşır.
+    turn.setValue(state.canTurn(direction) ? dx : dx * 0.25);
+  };
+  const release = (dx: number, dy: number, vx: number, vy: number) => {
+    if (axis === null) axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
+    if (axis === 'y') {
+      const lifted = Math.abs(dy) > 36 || Math.abs(vy) > 0.35;
+      if (!lifted || dy === 0) settleLift();
+      else finishLift(dy < 0 ? 1 : -1);
+      return;
+    }
+    const passed = Math.abs(dx) > 64 || Math.abs(vx) > 0.45;
+    if (!passed || dx === 0) settle();
+    else finishTurn(dx < 0 ? 1 : -1);
+  };
+  const cancel = () => {
+    settle();
+    settleLift();
+  };
 
   return {
     turn,
+    lift,
     hint,
-    panHandlers: responder.panHandlers,
+    begin,
+    move,
+    release,
+    cancel,
     setState: (next: PageTurnState) => {
       state = next;
     },
@@ -907,6 +1146,34 @@ function DayCell({
  * Takvim kayarken yanından gelen sayfa: gidilecek haftanın (aylıkta ayın) yalnız gün numaraları. Veri beklemez, tarihten
  * hesaplanır; kayma bitince gerçek takvim aynı yere gelir.
  */
+type MonthData = Awaited<ReturnType<typeof fetchMonthData>>;
+
+// Sonuç hangi aya ait olduğunu da taşır; ay değişince eski ayın verisi yenisi gelene dek gösterilmez.
+async function fetchMonthData(month: MonthRef) {
+  const monthKey = `${month.year}-${month.month}`;
+  // Günlerin program durumu okunamazsa takvim yine açılır: program öncesi kısıtı, "Gün N" ve "Bu gün kayıt
+  // bırakmadın" gösterilmez, hata kaydedilir.
+  // Katılım okunamazsa etkinlik kartları etiketsiz açılır (GNL-4.6-T1).
+  // Hiç kayıt olup olmadığı okunamazsa program dışı gün eskisi gibi boş kalır.
+  const [events, records, calendar, attendance, anyRecord] = await Promise.all([
+    fetchEvents(month),
+    fetchMonthRecords(month),
+    fetchEntryCalendar(month).catch((error: unknown) => {
+      console.error('Günlük: takvim durumu okunamadı', error);
+      return null;
+    }),
+    fetchEventAttendance(month).catch((error: unknown) => {
+      console.error('Günlük: etkinlik katılımı okunamadı', error);
+      return null;
+    }),
+    hasAnyRecord().catch((error: unknown) => {
+      console.error('Günlük: kayıt varlığı okunamadı', error);
+      return null;
+    }),
+  ]);
+  return { monthKey, events, records, calendar, attendance, anyRecord };
+}
+
 function NeighborPage({ expanded, month, selected, delta }: { expanded: boolean; month: MonthRef; selected: string; delta: number }) {
   let rows: { date: string; muted: boolean }[][];
   if (expanded) {
@@ -1191,14 +1458,48 @@ const styles = StyleSheet.create({
   calendarCard: {
     backgroundColor: RENK.yuzey,
     borderRadius: 22,
-    paddingTop: 10,
+    paddingTop: 18,
     paddingHorizontal: 8,
     paddingBottom: 10,
+    // Gölge yaprakta değil, sabit katmanda (calendarShadow): yaprak kalkarken gölgesi onunla birlikte dönmesin.
+  },
+  // Katman sırası açıkça verilir: iOS'ta yaprağın 3B dönüşü (perspective) katmanları derinliğe göre sıralıyor, aynı
+  // düzlemdeki arka sayfa yaprağın önüne geçip takvimi örtüyordu. zIndex iOS'ta katman derinliği (zPosition) olur.
+  leaf: { zIndex: 2 },
+  dropLeaf: { position: 'absolute', top: 0, left: 0, right: 0, bottom: BACK_SHEET, overflow: 'hidden', zIndex: 3 },
+  calendarShadow: {
+    position: 'absolute',
+    zIndex: 1,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: BACK_SHEET,
+    borderRadius: 22,
+    backgroundColor: RENK.yuzey,
     shadowColor: '#1E2228',
     shadowOpacity: 0.07,
     shadowRadius: 17,
     shadowOffset: { width: 0, height: 5 },
     elevation: 1,
+  },
+  spiral: {
+    position: 'absolute',
+    top: -11,
+    left: 18,
+    right: 18,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    zIndex: 5,
+  },
+  // Halka: altı açık oval tel; alt yarısı kartın içine girer gibi görünür.
+  ring: {
+    width: 9,
+    height: 22,
+    borderRadius: 5,
+    borderWidth: 2.5,
+    borderColor: RENK.ikincil,
+    borderBottomColor: 'transparent',
+    backgroundColor: RENK.bgMuted,
   },
   stickyBackdrop: { position: 'absolute', top: 0, left: 0, right: 0 },
   stickyBackdropBand: { position: 'absolute', top: 0, left: 0, right: 0 },
@@ -1218,7 +1519,22 @@ const styles = StyleSheet.create({
   // Kayan hafta kartın dışına taşmasın; gölge dıştaki katmanda kalır.
   stickyClip: { overflow: 'hidden', borderRadius: 22, paddingTop: 8, paddingBottom: 8, paddingHorizontal: 8 },
   stickyWeekday: { marginBottom: 2 },
-  neighborPage: { position: 'absolute', top: 0, left: 0, right: 0 },
+  neighborPage: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: RENK.yuzey },
+  calendarStack: { position: 'relative' },
+  // Yaprağın arkasındaki sayfa: yaprak kalkınca görünür, hafif eğik (prototipteki gibi).
+  backSheet: {
+    height: BACK_SHEET,
+    marginHorizontal: 12,
+    borderBottomLeftRadius: 16,
+    borderBottomRightRadius: 16,
+    backgroundColor: RENK.bgMuted,
+  },
+  leafShadowIOS: {
+    shadowColor: '#1E2228',
+    shadowOpacity: 0.07,
+    shadowRadius: 17,
+    shadowOffset: { width: 0, height: 5 },
+  },
   pager: { overflow: 'hidden' },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 10 },
   weekRow: { flexDirection: 'row' },
