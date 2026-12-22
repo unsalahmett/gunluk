@@ -9,11 +9,13 @@ import { istanbulTimeOf } from '../lib/istanbul-time';
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
 import { useMembership } from '../oturum/membership';
 import { formatLongDate } from '../records/record-date';
+import { KIND_STYLES } from '../records/EntryKindBadge';
 import { KIND_LABELS } from '../records/record-labels';
 import { PICKABLE_KINDS, type RecordKind } from '../records/record-types';
 import { useToday } from '../records/use-today';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
+import GlassMenu, { type GlassMenuOption } from '../ui/glass/GlassMenu';
 import GlassSearchBar from '../ui/glass/GlassSearchBar';
 import GlassView from '../ui/glass/GlassView';
 import { useBottomBarSpace } from '../ui/glass/layout';
@@ -37,18 +39,23 @@ function kindParam(kind: KindFilter): RecordKind | null {
   return kind === 'all' ? null : kind;
 }
 
-// 02 · GNL-5.1-T2 (revize, 20 Aralık): filtre çubuğu Tümü + üç kayıt türü, tek seçim. Her tür, eski Anı ve Öğrenme
-// kayıtlarını da süzer (kindsInGroup).
-const KIND_CHIPS: readonly { value: KindFilter; label: string }[] = [
-  { value: 'all', label: 'Tümü' },
-  ...PICKABLE_KINDS.map((kind) => ({ value: kind, label: KIND_LABELS[kind] })),
+// 02 · GNL-5.1-T2 (revize, 20 Aralık): tür süzgeci Tümü + üç kayıt türü, tek seçim; başlık satırında, zilin yanındaki
+// filtre düğmesinin menüsünde. Her tür, eski Anı ve Öğrenme kayıtlarını da süzer (kindsInGroup).
+const KIND_OPTIONS: readonly GlassMenuOption<KindFilter>[] = [
+  { value: 'all', label: 'Tümü', icon: <Icon name="filter" color={RENK.pasifIkon} size={16} bold />, iconBackground: RENK.bgMuted },
+  ...PICKABLE_KINDS.map((kind) => ({
+    value: kind,
+    label: KIND_LABELS[kind],
+    icon: <Icon name={KIND_STYLES[kind].icon} color={KIND_STYLES[kind].color} size={16} bold />,
+    iconBackground: KIND_STYLES[kind].background,
+  })),
 ];
 
 const EMPTY_MESSAGE = { title: 'Henüz kayıt yok', body: "İlk kaydı Günlük'ten sen ekleyebilirsin." };
 
 /**
  * TOPLULUK: programdaki kayıtlar yeniden eskiye listelenir. Süzgeç ve arama yokken Anlık Akış paylaşımları da aynı
- * sırada görünür (R · T-12); silinen paylaşım sekmeye dönünce yenilemeyle kalkar. Tür süzgeci (Tümü + üç tür, tek seçim)
+ * sırada görünür (R · T-12); silinen paylaşım sekmeye dönünce yenilemeyle kalkar. Tür süzgeci (zilin yanındaki menü: Tümü + üç tür, tek seçim)
  * ve arama sorguyu sunucuda daraltır; ikisi birlikte çalışır (02 · GNL-5.1-T2 revize 20 Aralık, 34 · GNL-1.11-T1,
  * 08 · GNL-4.3-T2). Herkes / Ekibim seçimi kalktı. Tasarımdaki "Gün N", görsel küçük resimleri ve yorum sayısı için
  * bu ekranda veri yok; eklenmedi.
@@ -157,28 +164,25 @@ export default function FeedScreen() {
     <TabScene>
       <SafeAreaView style={styles.screen} edges={['top']}>
         <View style={styles.header}>
-          <ScreenHeader title="Topluluk" subtitle={formatLongDate(today)} subtitleTestID="feed-date" />
+          <ScreenHeader
+            title="Topluluk"
+            subtitle={formatLongDate(today)}
+            subtitleTestID="feed-date"
+            right={
+              <GlassMenu
+                variant="round"
+                testID="feed-kind-menu"
+                menuTestID="feed-kind-option"
+                accessibilityLabel="Kayıt türüne göre süz"
+                options={KIND_OPTIONS}
+                value={kind}
+                onChange={setKind}
+                active={kind !== 'all'}
+                icon={<Icon name="filter" color={RENK.metin} size={20} />}
+              />
+            }
+          />
           <GlassSearchBar testID="feed-search" value={query} onChangeText={setQuery} placeholder="Toplulukta ara" />
-          <View testID="feed-kind-chips" accessibilityRole="radiogroup" style={styles.chips}>
-            {KIND_CHIPS.map((chip) => {
-              const selected = kind === chip.value;
-              return (
-                <Pressable
-                  key={chip.value}
-                  testID={`feed-kind-${chip.value}`}
-                  onPress={() => setKind(chip.value)}
-                  accessibilityRole="radio"
-                  accessibilityLabel={chip.label}
-                  accessibilityState={{ checked: selected }}
-                  style={({ pressed }) => [styles.chipHit, pressed && styles.pressed]}
-                >
-                  <GlassView variant={selected ? 'orange' : 'clear'} radius={999} style={styles.chip}>
-                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{chip.label}</Text>
-                  </GlassView>
-                </Pressable>
-              );
-            })}
-          </View>
         </View>
 
         {visible === null && !loading && failed ? (
@@ -260,12 +264,6 @@ function Separator() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 16, gap: 16 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chipHit: { minHeight: 44, justifyContent: 'center' },
-  chip: { paddingHorizontal: 16, paddingVertical: 10 },
-  chipText: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 20, color: RENK.metin },
-  chipTextSelected: { color: RENK.turuncuUstu },
-  pressed: { opacity: 0.7 },
   list: { paddingHorizontal: 16, gap: 12 },
   listContent: { paddingHorizontal: 16, flexGrow: 1 },
   separator: { height: 12 },
