@@ -22,6 +22,8 @@ export type ProfileInfo = {
   /** Günlük uygulamasındaki rol adı, örn. "Katılımcı". */
   roleName: string | null;
   squadName: string | null;
+  /** Squad key'i ("squad-03"); kapak rengi buradan seçilir (squad-colors.ts). */
+  squadKey: string | null;
   /** Program (ortak.iterations adı); bugünü kapsayan, yoksa en son başlayan. Okunamazsa null. */
   programName: string | null;
   /** "Ömer F." biçiminde squad'ın mentoru. */
@@ -99,7 +101,7 @@ async function fetchProgramName(): Promise<string | null> {
 
 type UserRow = { name: string; surname: string; avatar_url: string | null };
 type RoleRow = { roles: { app_id: string; name: string } | null };
-type SquadRow = { squad_id: number; member_role: 'uye' | 'mentor'; squads: { name: string } | null };
+type SquadRow = { squad_id: number; member_role: 'uye' | 'mentor'; squads: { name: string; key: string } | null };
 type MentorRow = { users: { name: string; surname: string } | null };
 
 export async function fetchProfile(): Promise<ProfileInfo> {
@@ -135,7 +137,7 @@ export async function fetchProfile(): Promise<ProfileInfo> {
       .overrideTypes<RoleRow[], { merge: false }>(),
     ortak()
       .from('squad_members')
-      .select('squad_id, member_role, squads(name)')
+      .select('squad_id, member_role, squads(name, key)')
       .eq('user_id', me)
       .is('left_on', null)
       .overrideTypes<SquadRow[], { merge: false }>(),
@@ -177,6 +179,7 @@ export async function fetchProfile(): Promise<ProfileInfo> {
     fullName: user ? fullNameOf(user.name, user.surname) : null,
     roleName,
     squadName: squad?.squads?.name ?? null,
+    squadKey: squad?.squads?.key ?? null,
     programName,
     mentorName,
     entryCount,

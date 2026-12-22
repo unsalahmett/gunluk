@@ -1,148 +1,209 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from "expo-router";
+import { useState } from "react";
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import CikisOnayi from '../giris/CikisOnayi';
-import { RENK } from '../giris/tema';
-import { initialsOf } from '../lib/person-name';
-import { useAsyncData } from '../lib/use-async-data';
-import { useReloadOnFocus } from '../lib/use-reload-on-focus';
-import { useOturum } from '../oturum/OturumSaglayici';
-import { FONT } from '../theme/fonts';
-import Avatar from '../ui/Avatar';
-import AvatarEditor from '../avatar/AvatarEditor';
-import { useMembership } from '../oturum/membership';
-import { useBottomBarSpace } from '../ui/glass/layout';
-import Icon from '../ui/Icon';
-import { CARD_SHADOW } from '../ui/card-shadow';
-import TabScene from '../ui/TabScene';
-import { fetchProfile } from './profile-query';
-import NotificationSettingsLink from '../notifications/NotificationSettingsLink';
-import StreakBadge from './StreakBadge';
-import { fetchStreak } from './streak-query';
-import PeriodSummaryLink from '../summary/PeriodSummaryLink';
-import RequestsLink from './RequestsLink';
-import Text from '../ui/AppText';
+import AvatarEditor from "../avatar/AvatarEditor";
+import { RENK } from "../giris/tema";
+import { initialsOf } from "../lib/person-name";
+import { useAsyncData } from "../lib/use-async-data";
+import { useReloadOnFocus } from "../lib/use-reload-on-focus";
+import { useMembership } from "../oturum/membership";
+import { useOturum } from "../oturum/OturumSaglayici";
+import PeriodSummaryLink from "../summary/PeriodSummaryLink";
+import RequestsLink from "./RequestsLink";
+import StreakBadge from "./StreakBadge";
+import { fetchStreak } from "./streak-query";
+import { FONT } from "../theme/fonts";
+import Text from "../ui/AppText";
+import Avatar from "../ui/Avatar";
+import { CARD_SHADOW } from "../ui/card-shadow";
+import GlassButton from "../ui/glass/GlassButton";
+import { useBottomBarSpace } from "../ui/glass/layout";
+import Icon from "../ui/Icon";
+import TabScene from "../ui/TabScene";
+import AttendanceChart from "./AttendanceChart";
+import { fetchAttendanceMonths } from "./attendance-chart-query";
+import { AchievementsCard } from "./ProfileCards";
+import { fetchProfile } from "./profile-query";
+import ProgramRing from "./ProgramRing";
+import SettingsSheet from "./SettingsSheet";
+import { squadColorOf } from "./squad-colors";
 
-const REQUESTS_ACCENT = { color: RENK.turuncuKoyu, soft: '#FFEBD6' };
+const RING = 112;
+const RING_STROKE = 6;
+const AVATAR = RING - 2 * (RING_STROKE + 3);
+const REQUESTS_ACCENT = { color: RENK.turuncuKoyu, soft: "#FFEBD6" };
 
 /**
- * PROFİL (docs/tasarim/design-rules.md §8): kişi bilgisi ve çıkış. Taleplerim alt barda ayrı sekmedir
- * (app/(tabs)/my-requests.tsx); Kayıtlarım Günlük'tedir. Küçük Kayıt / Program günü / Talep etiketleri 5/5 adımında gelir.
- * R · T-21: sol üstte seri rozeti (program günü serisi, gunluk.my_streak); dokununca lider tablosu açılır.
+ * PROFİL (10 · GNL-4.7-T1, revize 20 Aralık): ana ekranların sağ üstündeki profil resminden girilir. Squad renginde kapak, avatar çevresinde program günü halkası, ad ve "squad · rol"; Kayıt / Program günü / Talep
+ * sayıları, etkinlik kutuları ve son 6 ayın katılım grafiği; Talep ve Geri Bildirimler, Kazanımlar, Kazanım özeti kartları.
+ * Ayarlar (e-posta, Bildirimler, çıkış) sağ üstteki düğmeyle alttan açılır. R · T-21: sol üstte seri rozeti; dokununca lider
+ * tablosu açılır.
  */
 export default function ProfileScreen() {
   const { kullanici, cikisYap } = useOturum();
-  const bottomSpace = useBottomBarSpace();
-  const [signOutOpen, setSignOutOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const membership = useMembership();
+  const bottomSpace = useBottomBarSpace();
 
-  const { data: info, reload: reloadProfile } = useAsyncData(fetchProfile);
+  const {
+    data: info,
+    reload: reloadProfile,
+    refreshing,
+    refresh,
+  } = useAsyncData(fetchProfile);
+  const { data: months, reload: reloadMonths } = useAsyncData(
+    fetchAttendanceMonths,
+  );
   useReloadOnFocus(reloadProfile);
+  useReloadOnFocus(reloadMonths);
   const { data: streak, reload: reloadStreak } = useAsyncData(fetchStreak);
   useReloadOnFocus(reloadStreak);
-  const displayName = info?.fullName ?? kullanici?.email ?? '';
-  // Tasarım: "Katılımcı · Squad 01" ve altında ayrı satırda "Mentor: Ömer F.".
-  const details = [
-    [info?.roleName, info?.squadName].filter(Boolean).join(' · '),
-    info?.mentorName ? `Mentor: ${info.mentorName}` : '',
-    info?.programName ?? '',
-  ].filter((line) => line !== '');
-  // Hiç katılım alınan etkinliği olmayan kişide (toplam 0) etkinlik etiketleri gizlenir.
-  const attendance = info?.attendance && info.attendance.totalEvents > 0 ? info.attendance : null;
+
+  const displayName = info?.fullName ?? kullanici?.email ?? "";
+  const subtitle = [info?.squadName, info?.roleName]
+    .filter(Boolean)
+    .join(" · ");
+  const color = squadColorOf(info?.squadKey ?? null, info?.squadName ?? null);
+  // Hiç katılım alınan etkinliği olmayan kişide (toplam 0) etkinlik kutuları ve grafik gizlenir (Tech Lead, #150).
+  const attendance =
+    info?.attendance && info.attendance.totalEvents > 0
+      ? info.attendance
+      : null;
+  const showChart =
+    attendance !== null &&
+    months !== null &&
+    months.some((month) => month.events > 0);
 
   return (
     <TabScene>
-      <SafeAreaView style={styles.screen} edges={['top']}>
-        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}>
-          {/* R · T-21: seri rozeti; dokununca lider tablosu "En uzun seri" ölçütüyle açılır. */}
-          <View style={styles.topRow}>
-            <Pressable
-              testID="streak-badge"
-              onPress={() => router.push('/leaderboard?metric=streak')}
-              accessibilityRole="button"
-              accessibilityHint="Lider tablosunu açar"
-              style={({ pressed }) => pressed && styles.pressed}
-            >
-              <StreakBadge streak={streak ?? null} />
-            </Pressable>
+      <SafeAreaView style={styles.screen} edges={["top"]}>
+        <View style={styles.topBar}>
+          <Pressable
+            testID="streak-badge"
+            onPress={() => router.push("/leaderboard?metric=streak")}
+            accessibilityRole="button"
+            accessibilityHint="Lider tablosunu açar"
+            style={({ pressed }) => pressed && styles.pressed}
+          >
+            <StreakBadge streak={streak ?? null} />
+          </Pressable>
+          <View style={styles.topSpacer} />
+          <GlassButton
+            testID="settings-button"
+            variant="clear"
+            height={44}
+            accessibilityLabel="Ayarlar"
+            onPress={() => setSettingsOpen(true)}
+            icon={<Icon name="settings" color={RENK.metin} size={20} />}
+            style={styles.settings}
+          />
+        </View>
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: bottomSpace },
+          ]}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={RENK.metin}
+              colors={[RENK.metin]}
+            />
+          }
+        >
+          <View style={styles.header}>
+            <View
+              testID="profile-cover"
+              style={[styles.cover, { backgroundColor: color.cover }]}
+            />
+            <View style={styles.ringSlot}>
+              <ProgramRing
+                size={RING}
+                stroke={RING_STROKE}
+                recordedDays={info?.recordedDayCount ?? null}
+                programDays={info?.programDayCount ?? null}
+                color={color.coverDark}
+              >
+                {info ? (
+                  <AvatarEditor
+                    initials={initialsOf(info.name, info.surname)}
+                    uri={info.avatarUri}
+                    path={info.avatarPath}
+                    userId={info.userId}
+                    size={AVATAR}
+                    readOnly={membership !== "active"}
+                    onChanged={reloadProfile}
+                  />
+                ) : (
+                  <Avatar initials="?" size={AVATAR} own />
+                )}
+              </ProgramRing>
+            </View>
+            <Text testID="profile-name" style={styles.name} numberOfLines={2}>
+              {displayName}
+            </Text>
+            {subtitle ? (
+              <Text
+                testID="profile-subtitle"
+                style={styles.subtitle}
+                numberOfLines={1}
+              >
+                {subtitle}
+              </Text>
+            ) : null}
           </View>
 
-          <View style={styles.identity}>
-            {info ? (
-              <AvatarEditor
-                initials={initialsOf(info.name, info.surname)}
-                uri={info.avatarUri}
-                path={info.avatarPath}
-                userId={info.userId}
-                size={64}
-                readOnly={membership !== 'active'}
-                onChanged={reloadProfile}
-              />
-            ) : (
-              <Avatar initials="?" size={64} own />
-            )}
-            <View style={styles.identityText}>
-              <Text testID="profile-name" style={styles.name} numberOfLines={2}>
-                {displayName}
-              </Text>
-              {details.map((line) => (
-                <Text key={line} style={styles.detail} numberOfLines={1}>
-                  {line}
-                </Text>
-              ))}
-            </View>
-            <Pressable
-              testID="sign-out-button"
-              onPress={() => setSignOutOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Çıkış yap"
-              style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}
-            >
-              <Icon name="logout" color={RENK.hata} size={20} />
-            </Pressable>
-          </View>
-          <View style={styles.tags} accessibilityLabel="Sayılar">
-            <CountTag value={info?.entryCount ?? null} label="Kayıt" />
-            <CountTag
+          <View style={styles.counts} accessibilityLabel="Sayılar">
+            <CountBox value={info?.entryCount ?? null} label="Kayıt" />
+            <CountBox
               value={
                 info?.recordedDayCount != null && info.programDayCount != null
-                  ? `${info.recordedDayCount} / ${info.programDayCount}`
+                  ? `${info.recordedDayCount}/${info.programDayCount}`
                   : null
               }
               label="Program günü"
             />
-            <CountTag value={info?.requestCount ?? null} label="Talep" />
-            {/* 09 · GNL-4.6-T1: etkinliklere katılım (Katıldı + Online), programın başından beri ve bu sprint.
-                Toplam 0 ise (squad üyesi olmayan mentor, pasif katılımcı) iki etiket de gösterilmez (Tech Lead, #150).
-                Bugün hiçbir sprintte değilse sprint etiketi gösterilmez. */}
-            <CountTag
-              value={attendance ? `${attendance.totalAttended} / ${attendance.totalEvents}` : null}
-              label="Etkinlik"
-            />
-            <CountTag
-              value={
-                attendance?.sprintAttended != null && attendance.sprintEvents != null
-                  ? `${attendance.sprintAttended} / ${attendance.sprintEvents}`
-                  : null
-              }
-              label="Bu sprint etkinlik"
-            />
+            <CountBox value={info?.requestCount ?? null} label="Talep" />
           </View>
+
+          {attendance ? (
+            <View style={styles.counts} accessibilityLabel="Etkinlikler">
+              <CountBox
+                value={`${attendance.totalAttended}/${attendance.totalEvents}`}
+                label="Etkinlik"
+              />
+              {attendance.sprintAttended !== null &&
+              attendance.sprintEvents !== null ? (
+                <CountBox
+                  value={`${attendance.sprintAttended}/${attendance.sprintEvents}`}
+                  label="Bu sprint"
+                />
+              ) : null}
+            </View>
+          ) : null}
+          {showChart ? <AttendanceChart months={months} /> : null}
+
+          <RequestsLink accent={REQUESTS_ACCENT} />
+          <AchievementsCard />
           {/* 03 · GNL-9.1-T2: Kazanım özetine giriş (tasarım GNL-9/10-T0). */}
           <PeriodSummaryLink />
-          {/* 34 · GNL-2.R2: Talep ve Geri Bildirimler sayfası alt menüden çıktı, buradan açılır. */}
-          <RequestsLink accent={REQUESTS_ACCENT} />
-          {/* 07 · GNL-7.5-T2: Bildirim tercihleri. */}
-          <NotificationSettingsLink />
         </ScrollView>
 
-        <CikisOnayi
-          gorunur={signOutOpen}
-          onVazgec={() => setSignOutOpen(false)}
-          onOnayla={() => {
-            setSignOutOpen(false);
+        <SettingsSheet
+          visible={settingsOpen}
+          email={kullanici?.email ?? ""}
+          onClose={() => setSettingsOpen(false)}
+          onSignOut={() => {
+            setSettingsOpen(false);
             void cikisYap();
           }}
         />
@@ -151,47 +212,87 @@ export default function ProfileScreen() {
   );
 }
 
-/** Küçük sayı etiketi ("4 Kayıt", "3 / 12 Program günü"). Sayı okunamadıysa ya da henüz gelmediyse gösterilmez. */
-function CountTag({ value, label }: { value: number | string | null; label: string }) {
-  if (value === null) return null;
+/** Üç eşit kutudan biri ("5 Kayıt", "3/13 Program günü"). Sayı okunamadıysa ya da henüz gelmediyse "–" görünür. */
+function CountBox({
+  value,
+  label,
+}: {
+  value: number | string | null;
+  label: string;
+}) {
   return (
-    <View style={styles.tag} accessible accessibilityLabel={`${label} ${value}`}>
-      <Text style={styles.tagCount}>{value}</Text>
-      <Text style={styles.tagLabel}>{label}</Text>
+    <View
+      style={styles.box}
+      accessible
+      accessibilityLabel={
+        value === null ? `${label} okunamadı` : `${label} ${value}`
+      }
+    >
+      <Text style={styles.boxValue}>{value ?? "–"}</Text>
+      <Text style={styles.boxLabel}>{label}</Text>
     </View>
   );
 }
 
-// Ölçüler tasarımdan: avatar 64, ad 22/28 (#4A5262), çıkış beyaz 44 daire (kırmızı ikon), sayı etiketleri beyaz hap.
+const COVER_HEIGHT = 104;
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: 16, paddingTop: 24, gap: 16 },
-  topRow: { flexDirection: 'row', justifyContent: 'flex-start' },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  identityText: { flex: 1, minWidth: 0, gap: 2 },
-  name: { fontFamily: FONT.bold, fontSize: 22, lineHeight: 28, color: RENK.pasifIkon },
-  detail: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 19, color: RENK.ikincil },
-  signOut: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: RENK.yuzey,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...CARD_SHADOW,
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 8,
   },
+  topSpacer: { flex: 1 },
   pressed: { opacity: 0.7 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tag: {
-    minHeight: 36,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
+  settings: { width: 44 },
+  content: { padding: 16, gap: 16 },
+  header: { alignItems: "center", gap: 4 },
+  cover: { alignSelf: "stretch", height: COVER_HEIGHT, borderRadius: 24 },
+  ringSlot: {
+    marginTop: -RING / 2,
+    borderRadius: RING / 2,
+    backgroundColor: RENK.zemin,
+  },
+  name: {
+    marginTop: 8,
+    textAlign: "center",
+    fontFamily: FONT.bold,
+    fontSize: 22,
+    lineHeight: 28,
+    color: RENK.pasifIkon,
+  },
+  subtitle: {
+    textAlign: "center",
+    fontFamily: FONT.regular,
+    fontSize: 15,
+    lineHeight: 19,
+    color: RENK.ikincil,
+  },
+  counts: { flexDirection: "row", gap: 10 },
+  box: {
+    flex: 1,
+    minHeight: 76,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+    paddingHorizontal: 8,
     borderRadius: 18,
     backgroundColor: RENK.yuzey,
     ...CARD_SHADOW,
   },
-  tagCount: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 20, color: RENK.metin },
-  tagLabel: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 20, color: RENK.pasifIkon },
+  boxValue: {
+    fontFamily: FONT.bold,
+    fontSize: 22,
+    lineHeight: 28,
+    color: RENK.metin,
+  },
+  boxLabel: {
+    fontFamily: FONT.regular,
+    fontSize: 13,
+    lineHeight: 17,
+    color: RENK.pasifIkon,
+  },
 });
