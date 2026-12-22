@@ -43,12 +43,9 @@ export default function KodEkrani() {
     setHata(null);
     const sonuc = await koduDogrula(eposta, girilenKod);
     setDogrulaniyor(false);
-    if (sonuc.tamam) {
-      // Oturum açıldı; kök düzen (Stack.Protected) uygulama ekranlarına geçer.
-      router.replace('/');
-    } else {
-      setHata(sonuc.hata);
-    }
+    // Başarıda kök düzen (Stack.Protected) uygulama ekranlarına kendisi geçer. Burada '/' adresine gidilmez:
+    // bildirimden gelindiyse o sırada açılan talep ekranının yerine Günlük gelirdi (GNL-7.3-T2).
+    if (!sonuc.tamam) setHata(sonuc.hata);
   }
 
   async function tekrarGonder() {

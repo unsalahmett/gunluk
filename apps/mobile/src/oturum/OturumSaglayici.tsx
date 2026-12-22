@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { supabase } from '../lib/supabase';
 import { cancelAllDailyReminders } from '../notifications/daily-reminder';
+import { clearPendingNotificationResponse, dismissRequestNotifications } from '../notifications/notification-response';
 import { unregisterStoredDevice } from '../notifications/push-registration';
 
 type OturumDegeri = {
@@ -35,6 +36,11 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
 
   const cikisYap = useCallback(async () => {
     // GNL-7.2-T1, GNL-7.1-T1: yerel hatırlatmalar ve cihazın bildirim kaydı silinir; hata çıkışı engellemez.
+    // Bekleyen bildirim dokunuşu ve çubuktaki talep bildirimleri de silinir (GNL-7.3-T2): sonra giren hesap eski
+    // hedefe gitmesin.
+    clearPendingNotificationResponse();
+    // Beklenmez: çubuk okunamaz ya da yanıt gecikirse çıkış takılmasın (hata fonksiyonun içinde kaydedilir).
+    void dismissRequestNotifications();
     await cancelAllDailyReminders();
     await unregisterStoredDevice();
     const { error } = await supabase.auth.signOut();
