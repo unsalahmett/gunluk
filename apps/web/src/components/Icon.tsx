@@ -9,6 +9,7 @@ const PATHS = {
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
   logout: "M10 4H5v16h5M15 8l4 4-4 4M19 12H9",
   calendar: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
+  studio: "M4 9h16v11H4zM4 9l3-5h10l3 5M12 13v4M10 15h4",
 } as const;
 
 export type IconName = keyof typeof PATHS;

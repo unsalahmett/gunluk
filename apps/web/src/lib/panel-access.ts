@@ -180,3 +180,38 @@ export const checkRequestSettingsAccess = cache(async (): Promise<RequestSetting
 
   return data === true ? { status: "allowed" } : { status: "denied" };
 });
+
+export type StudioReviewAccess = { status: "allowed" } | { status: "denied" };
+
+// Stüdyo rezervasyon onayı ekranına (R · R-25) kim girebilir? gunluk / studio_bookings / update izni olan: yalnız
+// Program ekibi (divizyon-veri, 20261221200100_gunluk_studyo_onay_izni.sql). Asıl koruma veritabanındadır:
+// panel_pending_studio_bookings ve review_studio_booking izni olmayanı 42501 ile reddeder.
+export const checkStudioReviewAccess = cache(async (): Promise<StudioReviewAccess> => {
+  const supabase = await createClient();
+
+  // Kimlik Supabase Auth'a doğrulatılır (getUser); çerezdeki oturuma güvenilmez.
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    if (userError && !isAuthSessionMissingError(userError)) {
+      console.error("Panel: kullanıcı doğrulanamadı", userError);
+    }
+    redirect(LOGIN_PATH);
+  }
+
+  const { data, error } = await supabase.schema("ortak").rpc("has_permission", {
+    p_app: "gunluk",
+    p_resource: "studio_bookings",
+    p_action: "update",
+  });
+
+  if (error) {
+    console.error("Panel: yetki kontrolü başarısız", error);
+    throw new Error("Yetki kontrolü yapılamadı.");
+  }
+
+  return data === true ? { status: "allowed" } : { status: "denied" };
+});
