@@ -1,3 +1,4 @@
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,19 +11,46 @@ import GlassButton from '../ui/glass/GlassButton';
 
 type Props = {
   photo: CapturedPhoto;
-  onUse: () => void;
+  /** Kullanılacak fotoğraf; döndürüldüyse döndürülmüş hali gelir. */
+  onUse: (photo: CapturedPhoto) => void;
   onRetake: () => void;
+  /** Önizlemede "Döndür" düğmesi (90°). Yalnız kayıt editörü ister; diğer çağıranlar kendi akışını korur. */
+  allowRotate?: boolean;
 };
 
 /** Çekilen fotoğrafı tam ekran gösterir. Kamera modalının üstüne opak katman olarak konur. */
-export default function CaptureReview({ photo, onUse, onRetake }: Props) {
+export default function CaptureReview({ photo, onUse, onRetake, allowRotate = false }: Props) {
   const insets = useSafeAreaInsets();
   const [loadFailed, setLoadFailed] = useState(false);
+  // 12 · GNL-1.1-T2: önizlemede 90° döndürme. Her basışta güncel görsel yeniden render edilir; "Kullan" onu gönderir.
+  const [current, setCurrent] = useState<CapturedPhoto>(photo);
+  const [rotating, setRotating] = useState(false);
+  const [rotateError, setRotateError] = useState(false);
+
+  async function rotate() {
+    if (rotating) return;
+    setRotating(true);
+    setRotateError(false);
+    try {
+      const image = await ImageManipulator.manipulate(current.uri).rotate(90).renderAsync();
+      try {
+        const result = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.92 });
+        setCurrent({ uri: result.uri, width: result.width, height: result.height, format: 'jpg' });
+      } finally {
+        image.release();
+      }
+    } catch (error: unknown) {
+      console.error('Görsel döndürülemedi', error);
+      setRotateError(true);
+    } finally {
+      setRotating(false);
+    }
+  }
 
   return (
     <View style={styles.screen}>
       <Image
-        source={{ uri: photo.uri }}
+        source={{ uri: current.uri }}
         style={styles.image}
         resizeMode="contain"
         accessibilityLabel="Çekilen görsel"
@@ -36,7 +64,23 @@ export default function CaptureReview({ photo, onUse, onRetake }: Props) {
           Görsel gösterilemedi. Yeniden çekebilirsin.
         </Text>
       ) : null}
+      {allowRotate && rotateError ? (
+        <Text accessibilityRole="alert" style={[styles.error, styles.rotateError]}>
+          Görsel döndürülemedi. Tekrar dene.
+        </Text>
+      ) : null}
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 24 }]}>
+        {allowRotate ? (
+          <GlassButton
+            testID="capture-rotate"
+            variant="clear"
+            label="Döndür"
+            accessibilityLabel="Görseli 90 derece döndür"
+            busy={rotating}
+            onPress={() => void rotate()}
+            style={styles.action}
+          />
+        ) : null}
         <GlassButton
           variant="clear"
           label="Yeniden çek"
@@ -47,8 +91,8 @@ export default function CaptureReview({ photo, onUse, onRetake }: Props) {
         <GlassButton
           label="Kullan"
           accessibilityLabel="Kullan"
-          disabled={loadFailed}
-          onPress={onUse}
+          disabled={loadFailed || rotating}
+          onPress={() => onUse(current)}
           style={styles.action}
         />
       </View>
@@ -82,4 +126,5 @@ const styles = StyleSheet.create({
     backgroundColor: '#000000',
   },
   action: { flex: 1 },
+  rotateError: { top: undefined, bottom: 120 },
 });

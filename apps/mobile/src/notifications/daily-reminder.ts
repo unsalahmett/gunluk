@@ -80,7 +80,12 @@ async function clearScheduledDailyReminders(): Promise<void> {
 
 async function doSync(userId: string): Promise<void> {
   try {
-    if (!(await readPermission()).granted) return;
+    if (!(await readPermission()).granted) {
+      // İzin yokken hatırlatma kurulmaz; önceden kurulmuş olanlar da kalmaz, yoksa izin sonradan açılınca (kişi
+      // hatırlatmayı bu arada kapatmış olsa bile) eşitleme çalışana kadar çalabilir.
+      await clearScheduledDailyReminders();
+      return;
+    }
     if (!(await fetchIsActive(userId)) || !(await fetchEntryRemindersEnabled(userId))) {
       await clearScheduledDailyReminders();
       return;

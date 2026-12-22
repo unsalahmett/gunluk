@@ -18,6 +18,7 @@ import Icon from '../ui/Icon';
 import { CARD_SHADOW } from '../ui/card-shadow';
 import TabScene from '../ui/TabScene';
 import { fetchProfile } from './profile-query';
+import NotificationSettingsLink from '../notifications/NotificationSettingsLink';
 import StreakBadge from './StreakBadge';
 import { fetchStreak } from './streak-query';
 import PeriodSummaryLink from '../summary/PeriodSummaryLink';
@@ -133,6 +134,8 @@ export default function ProfileScreen() {
           <PeriodSummaryLink />
           {/* 34 · GNL-2.R2: Talep ve Geri Bildirimler sayfası alt menüden çıktı, buradan açılır. */}
           <RequestsLink accent={REQUESTS_ACCENT} />
+          {/* 07 · GNL-7.5-T2: Bildirim tercihleri. */}
+          <NotificationSettingsLink />
         </ScrollView>
 
         <CikisOnayi

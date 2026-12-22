@@ -65,6 +65,7 @@ function Gezinti() {
         <Stack.Screen name="period-summary" />
         <Stack.Screen name="gains" />
         <Stack.Screen name="notifications" />
+        <Stack.Screen name="notification-settings" />
         <Stack.Screen name="live-share" />
         {/* R · T-21: lider tablosu, Profil'deki seri rozetinden açılır. */}
         <Stack.Screen name="leaderboard" />

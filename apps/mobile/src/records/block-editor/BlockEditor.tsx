@@ -810,9 +810,10 @@ export default function BlockEditor({ edit, onCreate, onCreated, draft, draftUse
               {pendingPhoto ? (
                 <CaptureReview
                   photo={pendingPhoto}
+                  allowRotate
                   onRetake={() => setPendingPhoto(null)}
-                  onUse={() => {
-                    addPhoto(pendingPhoto);
+                  onUse={(photo) => {
+                    addPhoto(photo);
                     closeCamera();
                   }}
                 />
