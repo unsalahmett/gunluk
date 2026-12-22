@@ -54,7 +54,18 @@
         }
       ],
       "expo-font",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Kazanım özeti görselini fotoğraflarına kaydetmek için izin gerekiyor.",
+          "savePhotosPermission": "Kazanım özeti görselini fotoğraflarına kaydetmek için izin gerekiyor.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": [
+            "photo"
+          ]
+        }
+      ]
     ],
     "extra": {
       "eas": {

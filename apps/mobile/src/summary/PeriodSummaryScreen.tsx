@@ -23,6 +23,8 @@ import { ALL_PERIOD_KEY, buildPeriods } from './period-options';
 import { fetchPeriodSummary, fetchStartedSprints, todayIstanbul } from './period-summary-query';
 import { featuredBadge } from '../featured/featured';
 import { fetchFeatured } from '../featured/featured-api';
+import SharePreview from '../share/SharePreview';
+import { buildShareCard } from '../share/share-card';
 
 // Kişinin squad'ı okunamazsa uygulamanın turuncusu (Profil ile aynı).
 const FALLBACK_SQUAD = { color: RENK.turuncuKoyu, soft: RENK.yumusak };
@@ -33,7 +35,7 @@ const FALLBACK_SQUAD = { color: RENK.turuncuKoyu, soft: RENK.yumusak };
  * Öğrenme kayıtları kendi grubunda süzülür), altında kayıt kartları tarih sırasıyla; karta dokununca detay açılır.
  * Kayıt yoksa bilgi metni ve sağ üstte "Günlük" düğmesi. Rozet ya da puan yok.
  * 05 · GNL-9.2-T2: öne çıkan kayıtlar listenin üstünde "Öne çıkanlar" bölümünde; öne çıkanlar okunamazsa bölüm gösterilmez.
- * "Paylaş" düğmesi 06 · GNL-9.3-T1'de eklenecek.
+ * 06 · GNL-9.3-T1: kayıt varken sağ üstte "Paylaş"; paylaşım önizlemesi tür filtresinden bağımsız, programın tamamını gösterir.
  */
 export default function PeriodSummaryScreen() {
   const [today] = useState(todayIstanbul);
@@ -75,6 +77,24 @@ export default function PeriodSummaryScreen() {
   }, [allRecords, kindFilter, featuredIds]);
   const images = useRecordImages(allRecords.map((record) => record.id));
 
+  // Paylaşım görseli: tür filtresinden bağımsız, dönemin bütün sayıları ve öne çıkanları (en yeni üstte).
+  const [shareOpen, setShareOpen] = useState(false);
+  const shareData = useMemo(() => {
+    if (!current || !period || current.entryCount === 0) return null;
+    const ids = featuredIds ?? new Set<string>();
+    const featured = allRecords
+      .filter((record) => ids.has(record.id))
+      .sort((a, b) => b.recordDate.localeCompare(a.recordDate) || b.createdAt.localeCompare(a.createdAt));
+    return buildShareCard({
+      periodTitle: period.title,
+      entryCount: current.entryCount,
+      entryDays: current.entryDays,
+      programDays: current.programDays,
+      featuredBodies: featured.map((record) => record.body),
+      groups: current.groups,
+    });
+  }, [allRecords, current, featuredIds, period]);
+
   const openRecord = (record: RecordSummary) => router.push({ pathname: '/my-records/[id]', params: { id: record.id } });
 
   return (
@@ -90,6 +110,15 @@ export default function PeriodSummaryScreen() {
               accessibilityLabel="Günlük'e git"
               icon={<Icon name="calendar" color={RENK.turuncuUstu} size={18} />}
               onPress={() => router.navigate('/')}
+            />
+          ) : shareData !== null ? (
+            <GlassButton
+              testID="summary-share"
+              label="Paylaş"
+              height={44}
+              accessibilityLabel="Kazanım özetini paylaş"
+              icon={<Icon name="share" color={RENK.turuncuUstu} size={18} />}
+              onPress={() => setShareOpen(true)}
             />
           ) : undefined
         }
@@ -187,6 +216,7 @@ export default function PeriodSummaryScreen() {
           )}
         </ScrollView>
       )}
+      <SharePreview visible={shareOpen} data={shareData} onClose={() => setShareOpen(false)} />
     </StackScene>
   );
 }

@@ -41,7 +41,9 @@ export type IconName =
   | 'journal'
   | 'sun'
   | 'studio'
-  | 'bell';
+  | 'bell'
+  | 'share'
+  | 'download';
 
 type IconProps = {
   name: IconName;
@@ -207,6 +209,8 @@ export default function Icon({ name, color, size = 20, bold = false, filled = fa
       ) : null}
       {name === 'heart' ? <Path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z" /> : null}
       {name === 'comment' ? <Path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5Z" /> : null}
+      {name === 'share' ? <Path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" /> : null}
+      {name === 'download' ? <Path d="M12 4v11M8 11l4 4 4-4M5 20h14" /> : null}
       {name === 'filter' ? <Path d="M4 6h16M7 12h10M10 18h4" /> : null}
       {name === 'grid' ? (
         <>
