@@ -69,6 +69,7 @@ function Gezinti() {
         <Stack.Screen name="notifications" />
         <Stack.Screen name="notification-settings" />
         <Stack.Screen name="live-share" />
+        <Stack.Screen name="scan" />
         {/* R · T-21: lider tablosu, Profil'deki seri rozetinden açılır. */}
         <Stack.Screen name="leaderboard" />
         {/* Talep formu ve talep detayı, sekme çubuğunun üstünde açılır. */}

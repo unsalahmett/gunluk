@@ -9,7 +9,7 @@
     "ios": "expo start --ios",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --test src/avatar/avatar-crop.test.ts src/comments/comment-rules.test.ts src/featured/featured.test.ts src/gunluk/event-attendance-parse.test.ts src/notifications/reminder-plan.test.ts src/profile/day-counter-parse.test.ts src/summary/period-options.test.ts src/records/known-images.test.ts src/records/record-author.test.ts src/records/record-rules.test.ts src/studio/studio-slots.test.ts src/lib/istanbul-time.test.ts src/records/block-editor/blocks-json.test.ts src/records/block-editor/draft-data.test.ts src/requests/own-requests-model.test.ts src/requests/messages/latest-note.test.ts src/requests/messages/owner-additions.test.ts src/records/record-kind-groups.test.ts src/notifications/preference-rules.test.ts src/requests/request-target.test.ts"
+    "test:unit": "node --test src/attendance/check-in-parse.test.ts src/avatar/avatar-crop.test.ts src/comments/comment-rules.test.ts src/featured/featured.test.ts src/gunluk/event-attendance-parse.test.ts src/notifications/reminder-plan.test.ts src/profile/day-counter-parse.test.ts src/summary/period-options.test.ts src/records/known-images.test.ts src/records/record-rules.test.ts src/studio/studio-slots.test.ts src/lib/istanbul-time.test.ts src/records/block-editor/blocks-json.test.ts src/records/block-editor/draft-data.test.ts src/requests/own-requests-model.test.ts src/requests/messages/latest-note.test.ts src/requests/messages/owner-additions.test.ts src/records/record-kind-groups.test.ts src/notifications/preference-rules.test.ts src/requests/request-target.test.ts src/records/record-author.test.ts"
   },
   "dependencies": {
     "@expo-google-fonts/nunito": "^0.4.2",
@@ -27,6 +27,7 @@
     "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
+    "expo-location": "~58.0.24",
     "expo-notifications": "~58.1.11",
     "expo-router": "~58.0.34",
     "expo-status-bar": "~58.0.5",

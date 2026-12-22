@@ -38,6 +38,7 @@ import {
 import { fetchEvents, type CalendarEvent } from '../calendar/events-query';
 import { RENK } from '../giris/tema';
 import { MONTHS } from '../records/record-date';
+import EventCheckInCard from '../attendance/EventCheckInCard';
 import DraftSection from '../today/DraftSection';
 import GreetingSection from '../today/GreetingSection';
 import RecordTodaySection from '../today/RecordTodaySection';
@@ -372,7 +373,8 @@ export default function GunlukScreen() {
 
           {membership === 'passive' && kullanici ? <PassiveNotice userId={kullanici.id} /> : null}
 
-          {/* 28 · Etkinlik günü QR kartı buraya gelir (GNL-6.4-T1). */}
+          {/* 28 · Etkinlik günü: QR ile katılım (bugün etkinlik yoksa yer kaplamaz; katılım yalnız etkin üyede). */}
+          {membership === 'active' ? <EventCheckInCard today={today} /> : null}
 
           <View
             style={styles.calendarCard}

@@ -29,17 +29,27 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Günlük kaydına görsel eklemek ya da profil resmi çekmek için kameraya erişim izni gerekiyor.",
+          "cameraPermission": "Günlük kaydına görsel eklemek, profil resmi çekmek ve etkinlikte katılım QR’ını okutmak için kameraya erişim izni gerekiyor.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
-          "barcodeScannerEnabled": false
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Etkinlikte QR okuttuğunda etkinlik yerinde olduğunu doğrulamak için konumuna bir kez bakılır; konumun saklanmaz ve takip edilmez.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
         }
       ],
       [
         "expo-image-picker",
         {
           "photosPermission": "Talebe ya da günlük kaydına galeriden görsel eklemek ve profil resmi seçmek için fotoğraflara erişim izni gerekiyor.",
-          "cameraPermission": "Günlük kaydına görsel eklemek ya da profil resmi çekmek için kameraya erişim izni gerekiyor.",
+          "cameraPermission": "Günlük kaydına görsel eklemek, profil resmi çekmek ve etkinlikte katılım QR’ını okutmak için kameraya erişim izni gerekiyor.",
           "microphonePermission": false
         }
       ],
