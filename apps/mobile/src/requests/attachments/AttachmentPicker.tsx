@@ -1,6 +1,6 @@
 import { useCameraPermissions } from 'expo-camera';
 import { useState } from 'react';
-import { Image, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Keyboard, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { getCameraAccess } from '../../camera/camera-access';
@@ -158,7 +158,11 @@ export default function AttachmentPicker({ value, onChange, existingCount = 0, i
           </View>
           <Pressable
             testID="attachment-add"
-            onPress={() => setSourcesOpen((open) => !open)}
+            onPress={() => {
+              // Revize (Şükran, 23 Aralık): metin yazarken "Ek ekle"ye basınca klavye açık kalıp seçenekleri örtüyordu.
+              Keyboard.dismiss();
+              setSourcesOpen((open) => !open);
+            }}
             accessibilityRole="button"
             accessibilityLabel="Ek ekle"
             accessibilityState={{ expanded: sourcesOpen }}

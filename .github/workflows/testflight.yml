@@ -23,7 +23,7 @@ on:
       runner:
         description: "macOS makine etiketi (kuyruk doluysa başka havuz denenir)"
         required: false
-        default: macos-15-intel
+        default: macos-26
       xcode:
         description: "Xcode sürümü (ör. 26.2); boşsa en yeni kararlı"
         required: false
@@ -35,7 +35,7 @@ env:
 jobs:
   ios:
     # Apple çipli (arm64) macOS makinelerinde kuyruk dolu kalıyordu; Intel havuzu ayrı.
-    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 240
     defaults:
       run:

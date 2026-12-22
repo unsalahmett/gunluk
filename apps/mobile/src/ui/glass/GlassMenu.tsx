@@ -54,6 +54,8 @@ type GlassMenuProps<T extends string | number> = {
   changeAfterClose?: boolean;
 };
 
+const ROUND_MENU_WIDTH = 248;
+
 type Anchor = { x: number; y: number; width: number; height: number };
 
 export default function GlassMenu<T extends string | number>({
@@ -119,7 +121,13 @@ export default function GlassMenu<T extends string | number>({
   const menuStyle = anchor
     ? variant === 'field'
       ? { top: anchor.y, left: anchor.x, width: anchor.width }
-      : { top: anchor.y + anchor.height + 8, right: Math.max(16, windowWidth - (anchor.x + anchor.width)), width: 248 }
+      : // Revize (Eda, 23 Aralık): menü düğmenin sağ kenarına hizalanıp sola uzuyordu; düğme ortadaysa (Topluluk'ta
+        // süzgeç) ekranın solundan taşıyordu. Menü düğmeyle sağdan hizalanır ama iki yanda en az 16 boşluk kalır.
+        {
+          top: anchor.y + anchor.height + 8,
+          left: Math.min(Math.max(16, anchor.x + anchor.width - ROUND_MENU_WIDTH), windowWidth - 16 - ROUND_MENU_WIDTH),
+          width: Math.min(ROUND_MENU_WIDTH, windowWidth - 32),
+        }
     : null;
 
   return (

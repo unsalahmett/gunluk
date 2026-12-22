@@ -311,6 +311,7 @@ export default function RequestForm(props: Props) {
         <ScrollView
           contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 32 }]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
           // Klavye açılınca kaydırma alanı içeri çekilir (iOS); odaklanan alan klavyenin altında kalmaz.
           automaticallyAdjustKeyboardInsets
         >

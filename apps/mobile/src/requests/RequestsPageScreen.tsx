@@ -242,6 +242,7 @@ export default function RequestsPageScreen() {
                 style={{ width }}
                 contentContainerStyle={styles.page}
                 keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="interactive"
                 automaticallyAdjustKeyboardInsets
                 accessibilityLabel={index === 0 ? 'Açık talepler' : 'Kapanan talepler'}
               >

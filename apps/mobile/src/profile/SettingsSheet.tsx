@@ -101,6 +101,21 @@ export default function SettingsSheet({ visible, email, onClose, onSignOut }: Pr
                   <Icon name="chevron-right" color={RENK.ikincil} size={18} />
                 </Pressable>
                 <Pressable
+                  testID="settings-account"
+                  onPress={() => {
+                    close();
+                    router.push('/account-settings');
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Hesap"
+                  style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+                >
+                  <Icon name="profile" color={RENK.metin} size={20} />
+                  <Text style={styles.rowLabel}>Hesap</Text>
+                  <View style={styles.rowSpacer} />
+                  <Icon name="chevron-right" color={RENK.ikincil} size={18} />
+                </Pressable>
+                <Pressable
                   testID="sign-out-button"
                   onPress={() => setConfirming(true)}
                   accessibilityRole="button"

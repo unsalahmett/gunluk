@@ -150,7 +150,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(30,34,40,0.32)",
   },
   sheet: {
-    maxHeight: "75%",
     backgroundColor: "rgba(255,255,255,0.7)",
     paddingHorizontal: 20,
     paddingTop: 12,
@@ -179,7 +178,9 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: RENK.hata,
   },
-  list: { flexGrow: 0 },
+  // Revize (Şükran, 23 Aralık): panelin yüzdelik maxHeight'ı ölçüsü belirsiz bir kutuya göre hesaplanınca liste
+  // sıfır yüksekliğe çöküyor, "1 kişi tepki bıraktı" denip kimse görünmüyordu. Liste kendi boyunda, en çok 360 olur.
+  list: { flexGrow: 0, flexShrink: 0, maxHeight: 360 },
   row: {
     minHeight: 48,
     flexDirection: "row",
