@@ -1,4 +1,6 @@
-import MyRequestsScreen from '../../requests/MyRequestsScreen';
+import { Redirect } from 'expo-router';
 
-// Talepler (34 · GNL-2.R2): görebildiğin bütün talepler. Ekranın kendisi src/requests/MyRequestsScreen.tsx'te.
-export default MyRequestsScreen;
+// 34 · GNL-2.R2: Talepler alt menüden çıktı, Profil altındaki sayfaya taşındı; eski bağlantılar yeni sayfaya gider.
+export default function OldRequestsTab() {
+  return <Redirect href="/requests" />;
+}

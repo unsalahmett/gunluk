@@ -18,7 +18,10 @@ import { CARD_SHADOW } from '../ui/card-shadow';
 import TabScene from '../ui/TabScene';
 import { fetchProfile } from './profile-query';
 import PeriodSummaryLink from '../summary/PeriodSummaryLink';
+import RequestsLink from './RequestsLink';
 import Text from '../ui/AppText';
+
+const REQUESTS_ACCENT = { color: RENK.turuncuKoyu, soft: '#FFEBD6' };
 
 /**
  * PROFİL (docs/tasarim/design-rules.md §8): kişi bilgisi ve çıkış. Taleplerim alt barda ayrı sekmedir
@@ -109,6 +112,8 @@ export default function ProfileScreen() {
           </View>
           {/* 03 · GNL-9.1-T2: Kazanım özetine giriş (tasarım GNL-9/10-T0). */}
           <PeriodSummaryLink />
+          {/* 34 · GNL-2.R2: Talep ve Geri Bildirimler sayfası alt menüden çıktı, buradan açılır. */}
+          <RequestsLink accent={REQUESTS_ACCENT} />
         </ScrollView>
 
         <CikisOnayi
