@@ -7,7 +7,7 @@ import Icon from '../ui/Icon';
 import Text from '../ui/AppText';
 import { KIND_STYLES } from './EntryKindBadge';
 import { kindLabel } from './record-labels';
-import { RECORD_KINDS, type RecordKind } from './record-types';
+import { PICKABLE_KINDS, type RecordKind } from './record-types';
 
 type EntryKindSelectorProps = {
   /** Seçili tür; form her açılışta türsüz (null) başlar, önceden seçili tür yoktur. */
@@ -17,7 +17,7 @@ type EntryKindSelectorProps = {
   showWarning?: boolean;
 };
 
-const OPTIONS: readonly GlassMenuOption<RecordKind>[] = RECORD_KINDS.map((kind) => ({
+const OPTIONS: readonly GlassMenuOption<RecordKind>[] = PICKABLE_KINDS.map((kind) => ({
   value: kind,
   label: kindLabel(kind),
   iconBackground: KIND_STYLES[kind].background,

@@ -10,7 +10,7 @@ import { useReloadOnFocus } from '../lib/use-reload-on-focus';
 import { useMembership } from '../oturum/membership';
 import { formatLongDate } from '../records/record-date';
 import { KIND_LABELS, kindLabel } from '../records/record-labels';
-import { RECORD_KINDS, type RecordKind } from '../records/record-types';
+import { PICKABLE_KINDS, type RecordKind } from '../records/record-types';
 import { useToday } from '../records/use-today';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
@@ -88,7 +88,7 @@ function scopeLabel(scope: FeedScope, teams: readonly FeedTeam[]): string {
 
 const KIND_OPTIONS: readonly GlassMenuOption<KindFilter>[] = [
   { value: 'all', label: 'Tümü', icon: <Icon name="filter" color={RENK.pasifIkon} size={16} bold />, iconBackground: RENK.bgMuted },
-  ...RECORD_KINDS.map((kind) => ({
+  ...PICKABLE_KINDS.map((kind) => ({
     value: kind,
     label: KIND_LABELS[kind],
     icon: <Icon name={KIND_STYLES[kind].icon} color={KIND_STYLES[kind].color} size={16} bold />,
