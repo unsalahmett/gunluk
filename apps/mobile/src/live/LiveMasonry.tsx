@@ -116,10 +116,10 @@ function Tile({ post, me, width, version, onPress }: { post: LivePost; me: Profi
 function useReactionSummary(post: LivePost, version: number): string | null {
   return useMemo(() => {
     const state = liveReactionsOf(post);
-    const total = state.counts.reduce((sum, item) => sum + item.count, 0);
-    if (total === 0) return null;
-    const top = [...state.counts].sort((a, b) => b.count - a.count)[0];
-    return `${top.emoji} ${total}`;
+    // Revize (Eda, 23 Aralık): tek emoji ve toplam sayı ("❤️ 3") yanıltıyordu; her emoji kendi sayısıyla yazılır.
+    const shown = state.counts.filter((item) => item.count > 0).sort((a, b) => b.count - a.count);
+    if (shown.length === 0) return null;
+    return shown.map((item) => `${item.emoji} ${item.count}`).join('  ');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- version, ayrıntıda verilen tepkiden sonra yeniden hesaplatır.
   }, [post, version]);
 }

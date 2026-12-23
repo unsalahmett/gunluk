@@ -22,7 +22,7 @@ import GlassButton from '../ui/glass/GlassButton';
 import Icon from '../ui/Icon';
 import StackScene from '../ui/StackScene';
 import { showToast } from '../ui/toast';
-import OwnRequestCard from './OwnRequestCard';
+import OwnRequestCard, { closeOpenRequestCard } from './OwnRequestCard';
 import { splitByTab, type OwnRequest, type RequestAction } from './own-requests-model';
 import { fetchOwnRequests } from './own-requests-query';
 import { cancelRequest } from './request-cancel';
@@ -107,6 +107,7 @@ export default function RequestsPageScreen() {
   useReloadOnFocus(loadList);
 
   const goTab = (index: number) => {
+    closeOpenRequestCard();
     pager.current?.scrollTo({ x: index * width, animated: true });
     setTab(index);
   };
@@ -250,6 +251,8 @@ export default function RequestsPageScreen() {
                 style={{ width }}
                 contentContainerStyle={styles.page}
                 keyboardShouldPersistTaps="handled"
+                // Liste kayınca açık duran talep kartı kapanır (Eda, 23 Aralık).
+                onScrollBeginDrag={closeOpenRequestCard}
                 keyboardDismissMode="interactive"
                 automaticallyAdjustKeyboardInsets
                 accessibilityLabel={index === 0 ? 'Açık talepler' : 'Kapanan talepler'}

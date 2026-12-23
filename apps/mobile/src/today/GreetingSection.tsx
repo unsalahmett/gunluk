@@ -32,7 +32,7 @@ export default function GreetingSection({ right }: { right?: ReactNode }) {
       <View style={styles.wrap}>
         <ScreenHeader
           title={data?.firstName ? `Selam, ${data.firstName}.` : 'Selam.'}
-          titleAccessory={<Icon name={sky} color={RENK.vurgu} size={34} />}
+          titleAccessory={<Icon name={sky} color={RENK.vurgu} size={38} />}
           titleLines={2}
           right={right}
         />

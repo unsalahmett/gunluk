@@ -380,6 +380,9 @@ export default function GunlukScreen() {
   // sayfanın üst boşluğunu oynatıyordu).
   const [calendarTouch, setCalendarTouch] = useState(false);
   const calendarTouchRef = useRef(false);
+  // Revize (Eda, 23 Aralık): tutamaç takvimin içinde; tutamaçtan başlayan çekişi takvim de algılıyor, aylık açılırken
+  // önceki ayın yaprağını da indiriyordu, yaprak yarıda kalıyordu. Tutamaç tutulurken takvimin hareketi yok sayılır.
+  const grabberTouchRef = useRef(false);
   const calendarPan = usePanGesture({
     runOnJS: true,
     activeOffsetX: [-10, 10],
@@ -391,11 +394,16 @@ export default function GunlukScreen() {
     onFinalize: () => {
       calendarTouchRef.current = false;
       setCalendarTouch(false);
+      // Bırakma olayı aynı anda işlenir; ardından yaprak boşta kaldıysa yerine oturur.
+      setTimeout(pager.ensureRest, 60);
     },
     onActivate: () => pager.begin(),
-    onUpdate: (event) => pager.move(event.translationX, event.translationY),
+    onUpdate: (event) => {
+      if (grabberTouchRef.current) return;
+      pager.move(event.translationX, event.translationY);
+    },
     onDeactivate: (event) => {
-      if (event.canceled) pager.cancel();
+      if (event.canceled || grabberTouchRef.current) pager.cancel();
       else pager.release(event.translationX, event.translationY, event.velocityX / 1000, event.velocityY / 1000);
     },
   });
@@ -408,6 +416,15 @@ export default function GunlukScreen() {
   const grabberPan = usePanGesture({
     runOnJS: true,
     activeOffsetY: [-4, 4],
+    onBegin: () => {
+      grabberTouchRef.current = true;
+    },
+    onFinalize: () => {
+      // Takvimin bırakma olayı aynı karede gelebilir; önce o okusun.
+      requestAnimationFrame(() => {
+        grabberTouchRef.current = false;
+      });
+    },
     onDeactivate: (event) => {
       if (event.canceled) return;
       const dy = event.translationY;
@@ -927,6 +944,10 @@ function createPageTurner(onPeek: (delta: number) => void, onAxis: (axis: 'x' | 
   // (lift 0 → 1) ve sonraki hafta/ay görünür; aşağı çekince önceki sayfa üstten iner (lift 0 → -1).
   const lift = new Animated.Value(0);
   let axis: 'x' | 'y' | null = null;
+  // Hareket başladığında takvim aylık mıydı: çekiş sürerken görünüm değişirse bırakış yanlış işe (ay çevirme) dönmesin.
+  let startExpanded = false;
+  // Yaprak çevirme ya da sayfa kaydırma animasyonu sürüyor mu (bitince yerine oturmayı o yapar).
+  let busy = false;
   let state: PageTurnState = {
     canTurn: () => false,
     turnPage: () => undefined,
@@ -961,12 +982,14 @@ function createPageTurner(onPeek: (delta: number) => void, onAxis: (axis: 'x' | 
     }
     // İleri: bu yaprak kalkar, ay değişir, yeni yaprak hafif eğimden oturur.
     // Geri: önceki ayın yaprağı inip kapanır; kapandığı an ay değişir (görüntü aynı kalır).
+    busy = true;
     Animated.timing(lift, {
       toValue: delta,
       duration: 170,
       easing: delta > 0 ? Easing.in(Easing.cubic) : Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start(() => {
+      busy = false;
       turnMonth(delta);
       pageTurnHaptic();
       if (delta < 0) {
@@ -998,12 +1021,14 @@ function createPageTurner(onPeek: (delta: number) => void, onAxis: (axis: 'x' | 
     }
     // Takvim kayıp çıkar, yanından gelen sayfa yerine oturur. Gelen sayfa zaten gidilen haftadır/aydır: gerçek takvim
     // onun yerine geçer, geçişte zıplama olmaz.
+    busy = true;
     Animated.timing(turn, {
       toValue: -delta * (width + PAGE_GAP),
       duration: 240,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start(() => {
+      busy = false;
       turnPage(delta);
       turn.setValue(0);
       peek = 0;
@@ -1027,6 +1052,7 @@ function createPageTurner(onPeek: (delta: number) => void, onAxis: (axis: 'x' | 
   // Hareket olayları (takvimdeki pan hareketinden): kaydırma ve hız piksel / piksel-ms cinsinden.
   const begin = () => {
     axis = null;
+    startExpanded = state.expanded;
   };
   const move = (dx: number, dy: number) => {
     if (axis === null) {
@@ -1039,7 +1065,7 @@ function createPageTurner(onPeek: (delta: number) => void, onAxis: (axis: 'x' | 
       const direction = dy < 0 ? 1 : -1;
       const progress = Math.max(-1, Math.min(1, -dy / LIFT_DISTANCE));
       // Haftalıkta aşağı çekiş yaprağı çevirmez, bırakınca aylık takvim açılır: yaprak yalnız hafifçe esner.
-      if (!state.expanded && direction < 0) {
+      if (!startExpanded && direction < 0) {
         lift.setValue(progress * 0.15);
         return;
       }
@@ -1058,9 +1084,9 @@ function createPageTurner(onPeek: (delta: number) => void, onAxis: (axis: 'x' | 
     if (axis === null) axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
     if (axis === 'y') {
       const lifted = Math.abs(dy) > 36 || Math.abs(vy) > 0.35;
-      if (lifted && dy > 0 && !state.expanded) {
+      if (dy > 0 && !startExpanded) {
         settleLift();
-        state.expand();
+        if (lifted && !state.expanded) state.expand();
         return;
       }
       if (!lifted || dy === 0) settleLift();
@@ -1075,6 +1101,11 @@ function createPageTurner(onPeek: (delta: number) => void, onAxis: (axis: 'x' | 
     settle();
     settleLift();
   };
+  // Revize (Eda/Ahmet, 23 Aralık): iOS'ta hareket bırakma olayı gelmeden bitebiliyor, yaprak yarı kalkık kalıyordu.
+  // Parmak kalkınca çevirme animasyonu yoksa yaprak ve sayfa her durumda yerine oturur.
+  const ensureRest = () => {
+    if (!busy) cancel();
+  };
 
   return {
     turn,
@@ -1084,6 +1115,7 @@ function createPageTurner(onPeek: (delta: number) => void, onAxis: (axis: 'x' | 
     move,
     release,
     cancel,
+    ensureRest,
     setState: (next: PageTurnState) => {
       state = next;
     },
@@ -1464,7 +1496,7 @@ function Legend() {
         <Text style={styles.legendText}>Etkinlik</Text>
       </View>
       <View style={styles.legendItem}>
-        <View style={styles.legendSwatch}>
+        <View style={[styles.legendSwatch, styles.legendSwatchChecked]}>
           <View style={[styles.checkBadge, styles.legendCheck]}>
             <Icon name="check" color="#FFFFFF" size={7} bold />
           </View>
@@ -1700,6 +1732,8 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 8, paddingHorizontal: 4 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendSwatch: { width: 14, height: 14, borderRadius: 5, backgroundColor: RENK.yumusak },
+  // Revize (Ahmet, 23 Aralık): onay rozeti kutunun köşesinden taşıp yazının üstüne biniyordu; taşan kadar boşluk bırakılır.
+  legendSwatchChecked: { marginRight: 5 },
   legendText: { fontFamily: FONT.regular, fontSize: 12, lineHeight: 16, color: RENK.ikincil },
   loading: { paddingVertical: 24 },
   emptyDay: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: RENK.ikincil },

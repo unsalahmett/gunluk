@@ -133,7 +133,11 @@ export default function OwnRequestCard({ request, now, expanded, onToggle, onAct
   return (
     <View style={styles.card}>
       {action ? (
-        <View style={styles.behind} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <Animated.View
+          style={[styles.behind, { opacity: swipe.translate.interpolate({ inputRange: [-12, 0], outputRange: [1, 0], extrapolate: 'clamp' }) }]}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+        >
           <Pressable
             onPress={() => {
               snap(0);
@@ -144,14 +148,28 @@ export default function OwnRequestCard({ request, now, expanded, onToggle, onAct
             <Icon name={action === 'withdraw' ? 'close' : action === 'resolve' ? 'check' : 'chevron-left'} color="#FFFFFF" size={20} bold />
             <Text style={styles.actionText}>{ACTION_LABELS[action]}</Text>
           </Pressable>
-        </View>
+        </Animated.View>
       ) : null}
       <Animated.View
         style={[styles.face, { transform: [{ translateX: swipe.translate }] }]}
         {...swipe.panHandlers}
         onTouchStart={action ? () => onSwipeLock?.(true) : undefined}
-        onTouchEnd={action ? () => onSwipeLock?.(false) : undefined}
-        onTouchCancel={action ? () => onSwipeLock?.(false) : undefined}
+        onTouchEnd={
+          action
+            ? () => {
+                onSwipeLock?.(false);
+                swipe.touchEnded();
+              }
+            : undefined
+        }
+        onTouchCancel={
+          action
+            ? () => {
+                onSwipeLock?.(false);
+                swipe.touchEnded();
+              }
+            : undefined
+        }
       >
         <Pressable
           testID={`own-request-${request.id}`}
@@ -160,6 +178,8 @@ export default function OwnRequestCard({ request, now, expanded, onToggle, onAct
               snap(0);
               return;
             }
+            // Başka bir kart açıksa önce o kapanır.
+            closeOpenRequestCard();
             onToggle();
           }}
           accessibilityRole="button"
@@ -279,39 +299,70 @@ export default function OwnRequestCard({ request, now, expanded, onToggle, onAct
   );
 }
 
-/** Kartın sola kaydırma hareketi: animasyon değeri, yakalayıcı ve güncel işlem (efektte verilir). */
+/** Açık duran kart (aynı anda yalnız biri açık kalır). Liste kayınca ya da başka karta dokununca kapanır. */
+let openCard: { close: () => void } | null = null;
+
+/** Açık duran talep kartını kapatır (liste kaydırılınca, sekme değişince). */
+export function closeOpenRequestCard() {
+  openCard?.close();
+}
+
+/**
+ * Kartın sola kaydırma hareketi: animasyon değeri, yakalayıcı ve güncel işlem (efektte verilir).
+ * Revize (Eda, 23 Aralık): iOS'ta parmak kalkınca bırakma olayı bazen gelmiyor, kart yarıda takılı kalıyordu;
+ * parmak kalkınca (onTouchEnd) kart hâlâ sürükleniyorsa en yakın yere (açık/kapalı) oturtulur.
+ */
 function createSwipe() {
   const translate = new Animated.Value(0);
+  let x = 0;
+  translate.addListener(({ value }) => {
+    x = value;
+  });
   let open = false;
+  let dragging = false;
   let hasAction = false;
   let trigger: () => void = () => undefined;
 
+  const self = { close: () => snap(0) };
+
   const snap = (to: number) => {
     open = to !== 0;
+    if (open) {
+      if (openCard && openCard !== self) openCard.close();
+      openCard = self;
+    } else if (openCard === self) {
+      openCard = null;
+    }
     Animated.spring(translate, { toValue: to, useNativeDriver: true, bounciness: 0, speed: 20 }).start();
+  };
+
+  const settle = (position: number) => {
+    dragging = false;
+    if (position < -(ACTION_WIDTH + 90)) {
+      // Sonuna kadar kaydırınca işlem hemen başlar.
+      snap(0);
+      trigger();
+    } else if (position < -ACTION_WIDTH / 2) {
+      snap(-ACTION_WIDTH);
+    } else {
+      snap(0);
+    }
   };
 
   const responder = PanResponder.create({
     onMoveShouldSetPanResponder: (_e, g) => hasAction && Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+    onPanResponderGrant: () => {
+      dragging = true;
+      if (openCard && openCard !== self) openCard.close();
+    },
     onPanResponderMove: (_e, g) => {
       const base = open ? -ACTION_WIDTH : 0;
       translate.setValue(Math.min(0, Math.max(-(ACTION_WIDTH + 140), base + g.dx)));
     },
-    onPanResponderRelease: (_e, g) => {
-      const x = (open ? -ACTION_WIDTH : 0) + g.dx;
-      if (x < -(ACTION_WIDTH + 90)) {
-        // Sonuna kadar kaydırınca işlem hemen başlar.
-        snap(0);
-        trigger();
-      } else if (x < -ACTION_WIDTH / 2) {
-        snap(-ACTION_WIDTH);
-      } else {
-        snap(0);
-      }
-    },
+    onPanResponderRelease: (_e, g) => settle((open ? -ACTION_WIDTH : 0) + g.dx),
     // Kart hareketi yakaladıktan sonra sayfa kaydırması onu elinden almasın.
     onPanResponderTerminationRequest: () => false,
-    onPanResponderTerminate: () => snap(open ? -ACTION_WIDTH : 0),
+    onPanResponderTerminate: () => settle(x),
   });
 
   return {
@@ -319,6 +370,10 @@ function createSwipe() {
     panHandlers: responder.panHandlers,
     snap,
     isOpen: () => open,
+    /** Parmak kalktı: bırakma olayı gelmediyse kart yarıda kalmasın. */
+    touchEnded: () => {
+      if (dragging) settle(x);
+    },
     setAction: (action: RequestAction | null, onTrigger: () => void) => {
       hasAction = action !== null;
       trigger = onTrigger;
@@ -360,7 +415,8 @@ const styles = StyleSheet.create({
   behind: { ...StyleSheet.absoluteFill, flexDirection: 'row', justifyContent: 'flex-end' },
   actionButton: { width: ACTION_WIDTH, alignItems: 'center', justifyContent: 'center', gap: 4 },
   actionText: { fontFamily: FONT.bold, fontSize: 12, color: '#FFFFFF' },
-  face: { backgroundColor: RENK.yuzey, borderRadius: 20 },
+  // Revize (Eda, 23 Aralık): kart ve işlem tek parça görünsün; köşeleri dış kutu (card) keser, yüzün kendi köşesi yok.
+  face: { backgroundColor: RENK.yuzey },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 11, padding: 14 },
   icon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   headText: { flex: 1, minWidth: 0, gap: 2 },

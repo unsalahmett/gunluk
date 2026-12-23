@@ -88,6 +88,9 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           EXPO_APPLE_TEAM_ID: TXQRJ7H27Z
           EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
+          # Intel makinede xcodebuild -showBuildSettings 3 sn'de dönmüyor, fastlane vazgeçip build'i kırıyordu.
+          FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "120"
+          FASTLANE_XCODEBUILD_SETTINGS_RETRIES: "6"
         run: |
           printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc.p8"
           export EXPO_ASC_API_KEY_PATH="$RUNNER_TEMP/asc.p8"

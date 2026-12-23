@@ -28,12 +28,13 @@ export default function ScreenHeader({ title, subtitle, right, subtitleTestID, t
     <View>
       <View style={styles.row}>
         {titleAccessory ? (
-          <View style={styles.titleRow}>
-            <Text style={[styles.title, styles.titleShrink]} accessibilityRole="header" numberOfLines={titleLines}>
-              {title}
-            </Text>
-            <View style={styles.accessory}>{titleAccessory}</View>
-          </View>
+          // Revize (Şükran, 23 Aralık): başlık iki satıra kayınca ikon sağa, QR'ın yanına itiliyordu. İkon yazının
+          // içinde, son kelimenin hemen yanında durur.
+          <Text style={styles.title} accessibilityRole="header" numberOfLines={titleLines}>
+            {title}
+            {'\u00A0'}
+            <View style={styles.inlineAccessory}>{titleAccessory}</View>
+          </Text>
         ) : (
           <Text style={styles.title} accessibilityRole="header" numberOfLines={titleLines}>
             {title}
@@ -70,15 +71,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.96,
     color: RENK.metin,
   },
-  titleRow: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  titleShrink: { flex: 0, flexShrink: 1 },
-  accessory: { paddingTop: (HEADER_BUTTON_SIZE - 36) / 2 + 1 },
+  inlineAccessory: { transform: [{ translateY: 6 }] },
   subtitle: {
     marginTop: 4,
     fontSize: 13,
