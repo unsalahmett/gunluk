@@ -23,8 +23,9 @@ export const metadata: Metadata = {
 };
 
 // Girişten sonraki açılış ekranı. Gerçek veriyle çizilenler: açık talep sayısı,
-// talep durumu, ekip kayıt oranı ve yanıt bekleyenler (mevcut sorgular; kişi bazlı veri yok). "Örnek" etiketli kartlar
-// ve grafik geçici örnek veridir (lib/overview-sample.ts); gerçek sorgulara bağlanınca etiket ve dosya kalkar.
+// talep durumu, ekip kayıt oranı ve yanıt bekleyenler (mevcut sorgular; kişi bazlı veri yok). "Bugün kayıt bırakan", "Ortalama ilk yanıt",
+// "Çözüm oranı" kartları ve grafik geçici örnek veridir (lib/overview-sample.ts); kartlardaki "Örnek" etiketi showcase için
+// kaldırıldı (grafikte durur). Gerçek sorgulara bağlanınca dosya ve grafikteki etiket de kalkar.
 // Hareket dili mekanik: kartlar sırayla yerine oturur, sayılar kademeli sayar.
 export default function OverviewPage() {
   return (
@@ -86,7 +87,7 @@ async function OverviewContent() {
 
       {/* ---------- Özet kartları ---------- */}
       <div className={styles.kpis}>
-        <Kpi i={1} icon="records" tone="amber" label="Bugün kayıt bırakan" sample>
+        <Kpi i={1} icon="records" tone="amber" label="Bugün kayıt bırakan">
           <p className={styles.value}>
             <strong>
               <Ticker value={k.today.value} delay={300} />
@@ -115,7 +116,7 @@ async function OverviewContent() {
             </Link>
           </p>
         </Kpi>
-        <Kpi i={3} icon="calendar" tone="blue" label="Ortalama ilk yanıt" sample>
+        <Kpi i={3} icon="calendar" tone="blue" label="Ortalama ilk yanıt">
           <p className={styles.value}>
             <strong>{k.firstReply.value}</strong>
             <span>{k.firstReply.unit}</span>
@@ -124,7 +125,7 @@ async function OverviewContent() {
             <span className={styles.up}>▼ {k.firstReply.delta}</span> {k.firstReply.deltaLabel}
           </p>
         </Kpi>
-        <Kpi i={4} icon="compare" tone="green" label="Çözüm oranı" sample>
+        <Kpi i={4} icon="compare" tone="green" label="Çözüm oranı">
           <p className={styles.value}>
             <strong>
               %<Ticker value={Number(String(k.resolution.value).replace("%", ""))} delay={510} />
