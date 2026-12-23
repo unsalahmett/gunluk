@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import IntroOverlay from '../intro/IntroOverlay';
 import { useNotificationNavigation } from '../notifications/notification-response';
 import { NotificationPromptProvider } from '../notifications/NotificationPromptProvider';
 import { OturumSaglayici, useOturum } from '../oturum/OturumSaglayici';
@@ -28,6 +29,8 @@ export default function KokDuzen() {
           <ToastHost />
         </NotificationPromptProvider>
         <StatusBar style="dark" />
+        {/* Açılış ekranının devamı: ilk açılışta el yazısı animasyonu, sonra perde kalkar. */}
+        <IntroOverlay />
       </OturumSaglayici>
     </GestureHandlerRootView>
   );
