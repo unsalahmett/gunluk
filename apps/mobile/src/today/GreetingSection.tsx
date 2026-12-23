@@ -43,7 +43,7 @@ export default function GreetingSection({ right }: { right?: ReactNode }) {
         {data ? (
           <View style={styles.chips}>
             {data.programDayUnknown ? null : data.programDay !== null ? (
-              <Chip testID="today-program-day" icon="calendar" label={`${data.programDay}. gün`} />
+              <Chip testID="today-program-day" icon="calendar" label={data.programDayTitle ? `${data.programDay}. gün · ${data.programDayTitle}` : `${data.programDay}. gün`} />
             ) : (
               <Chip testID="today-program-day" icon="calendar" label="Program dışı gün" muted />
             )}

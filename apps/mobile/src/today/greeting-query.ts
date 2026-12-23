@@ -12,6 +12,11 @@ export type Greeting = {
   programDay: number | null;
   /** Program günleri okunamadıysa true: "program dışı" denmez, gün etiketi gizlenir. */
   programDayUnknown: boolean;
+  /**
+   * Bugünün program günü kaydına özel bir ad verildiyse (ör. "Showcase günü", 23 Aralık) o ad; yoksa null.
+   * Sıradan adlar ("Program günü …") gösterilmez, yalnız gün sırası görünür.
+   */
+  programDayTitle: string | null;
   sprintName: string | null;
   squadName: string | null;
 };
@@ -35,7 +40,7 @@ export async function fetchGreeting(): Promise<Greeting> {
   const today = istanbulDateOf(new Date().toISOString());
   const ortak = () => supabase.schema('ortak');
 
-  const [firstName, days, sprintName, squadName] = await Promise.all([
+  const [firstName, programRows, sprintName, squadName] = await Promise.all([
     part(
       'ad',
       async () => {
@@ -45,16 +50,16 @@ export async function fetchGreeting(): Promise<Greeting> {
       },
       null,
     ),
-    part<string[] | null>(
+    part<{ starts_at: string; title: string | null }[] | null>(
       'program günleri',
       async () => {
         const { data, error } = await ortak()
           .from('events')
-          .select('starts_at')
+          .select('starts_at, title')
           .eq('kind', 'program_gunu')
-          .overrideTypes<{ starts_at: string }[], { merge: false }>();
+          .overrideTypes<{ starts_at: string; title: string | null }[], { merge: false }>();
         if (error) throw error;
-        return [...new Set(data.map((row) => istanbulDateOf(row.starts_at)))].sort();
+        return data;
       },
       null,
     ),
@@ -92,11 +97,14 @@ export async function fetchGreeting(): Promise<Greeting> {
     ),
   ]);
 
+  const days = programRows ? [...new Set(programRows.map((row) => istanbulDateOf(row.starts_at)))].sort() : null;
   const index = days ? days.indexOf(today) : -1;
+  const todayTitle = programRows?.find((row) => istanbulDateOf(row.starts_at) === today)?.title?.trim() ?? '';
   return {
     firstName,
     programDay: index === -1 ? null : index + 1,
     programDayUnknown: days === null,
+    programDayTitle: todayTitle && !/program/i.test(todayTitle) ? todayTitle : null,
     sprintName,
     squadName,
   };
