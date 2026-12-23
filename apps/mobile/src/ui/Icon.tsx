@@ -38,6 +38,9 @@ export type IconName =
   | 'group'
   | 'settings'
   | 'rotate-left'
+  | 'camera-flip'
+  | 'flash'
+  | 'flash-off'
   | 'journal'
   | 'sun'
   | 'moon'
@@ -203,6 +206,21 @@ export default function Icon({ name, color, size = 20, bold = false, filled = fa
           <Rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
           <Circle cx="9" cy="10" r="1.6" />
           <Path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5" />
+        </>
+      ) : null}
+      {name === 'flash' ? <Path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z" /> : null}
+      {name === 'flash-off' ? (
+        <>
+          <Path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z" />
+          <Path d="M4 4l16 16" />
+        </>
+      ) : null}
+      {name === 'camera-flip' ? (
+        <>
+          <Path d="M4.5 11a7.5 7.5 0 0 1 13.2-4.2L19.5 9" />
+          <Path d="M19.5 4.5V9H15" />
+          <Path d="M19.5 13a7.5 7.5 0 0 1-13.2 4.2L4.5 15" />
+          <Path d="M4.5 19.5V15H9" />
         </>
       ) : null}
       {name === 'rotate-left' ? (

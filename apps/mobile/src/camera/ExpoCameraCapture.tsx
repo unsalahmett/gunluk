@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
 import Text from '../ui/AppText';
+import Icon from '../ui/Icon';
+import { FlashButton, type FlashSetting } from './CameraControls';
 import type { CameraCaptureProps } from './camera-types';
 
 /** Fotoğraf 9:16, VisionCameraCapture ile aynı kare. */
@@ -21,6 +23,7 @@ export default function ExpoCameraCapture({ onCapture, onClose, paused = false }
   const [ready, setReady] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [flash, setFlash] = useState<FlashSetting>('off');
 
   const shutterDisabled = !ready || capturing || paused;
 
@@ -43,6 +46,7 @@ export default function ExpoCameraCapture({ onCapture, onClose, paused = false }
     if (capturing || paused) return;
     setReady(false);
     setError(null);
+    setFlash('off');
     setFacing((f) => (f === 'back' ? 'front' : 'back'));
   }
 
@@ -53,6 +57,7 @@ export default function ExpoCameraCapture({ onCapture, onClose, paused = false }
           ref={cameraRef}
           style={StyleSheet.absoluteFill}
           facing={facing}
+          flash={facing === 'back' ? flash : 'off'}
           active={!paused}
           onCameraReady={() => setReady(true)}
           onMountError={() => setError('Kamera açılamadı. Kapatıp tekrar dene.')}
@@ -63,10 +68,12 @@ export default function ExpoCameraCapture({ onCapture, onClose, paused = false }
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Kamerayı kapat"
-          style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
+          hitSlop={8}
+          style={({ pressed }) => [styles.round, pressed && styles.pressed]}
         >
-          <Text style={styles.pillText}>Kapat</Text>
+          <Icon name="chevron-down" color="#FFFFFF" size={30} bold />
         </Pressable>
+        {facing === 'back' ? <FlashButton value={flash} onChange={setFlash} disabled={capturing || paused} /> : null}
       </View>
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 24 }]}>
         {error ? (
@@ -92,9 +99,10 @@ export default function ExpoCameraCapture({ onCapture, onClose, paused = false }
               disabled={capturing || paused}
               accessibilityRole="button"
               accessibilityLabel={facing === 'back' ? 'Ön kameraya geç' : 'Arka kameraya geç'}
-              style={({ pressed }) => [styles.pill, (capturing || paused) && styles.dim, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.round, (capturing || paused) && styles.dim, pressed && styles.pressed]}
             >
-              <Text style={styles.pillText}>Çevir</Text>
+              <Icon name="camera-flip" color="#FFFFFF" size={30} />
+              <Text style={styles.flipText}>Çevir</Text>
             </Pressable>
           </View>
         </View>
@@ -106,15 +114,29 @@ export default function ExpoCameraCapture({ onCapture, onClose, paused = false }
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000000', justifyContent: 'center' },
   frame: { width: '100%', aspectRatio: PHOTO_ASPECT, overflow: 'hidden' },
-  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 20, alignItems: 'flex-start' },
-  pill: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderRadius: 22,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+  top: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  pillText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  // Pinterest kamerası gibi (Eda'nın örneği): arka plansız ikon, açık önizlemede seçilsin diye hafif gölge.
+  round: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    shadowColor: '#000',
+    shadowOpacity: 0.45,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 1 },
+  },
+  flipText: { color: '#FFFFFF', fontSize: 13, fontWeight: '600', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 16 },
   controls: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingHorizontal: 20 },
   side: { flex: 1, alignItems: 'center' },

@@ -12,6 +12,8 @@ import {
 
 import { RENK } from '../giris/tema';
 import Text from '../ui/AppText';
+import Icon from '../ui/Icon';
+import { FlashButton, ZoomPills, zoomStops, type FlashSetting, type ZoomStop } from './CameraControls';
 import type { CameraCaptureProps as Props, CapturedPhoto } from './camera-types';
 
 type Position = 'back' | 'front';
@@ -30,6 +32,9 @@ export default function CameraCapture({ onCapture, onClose, paused = false }: Pr
   const [ready, setReady] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [flash, setFlash] = useState<FlashSetting>('off');
+  // Hazır zoom seçenekleri kamera açılınca (oturumun gerçek sınırlarıyla) hesaplanır.
+  const [zoom, setZoom] = useState<{ stops: ZoomStop[]; selected: number }>({ stops: [], selected: 0 });
 
   // Arkada ultra geniş lensi de içeren birleşik kamera seçilir; parmakla 1x'in altına (0.5x / 0.6x) inilebilir.
   const backDevice = useCameraDevice('back', {
@@ -45,6 +50,8 @@ export default function CameraCapture({ onCapture, onClose, paused = false }: Pr
     if (!canFlip || capturing) return;
     setReady(false);
     setError(null);
+    setFlash('off');
+    setZoom({ stops: [], selected: 0 });
     setPosition((p) => (p === 'back' ? 'front' : 'back'));
   }
 
@@ -55,7 +62,7 @@ export default function CameraCapture({ onCapture, onClose, paused = false }: Pr
     try {
       const live = liveRef.current;
       if (!live) return;
-      onCapture(await live.capture());
+      onCapture(await live.capture(device?.hasFlash === true ? flash : 'off'));
     } catch (e) {
       console.error('Fotoğraf çekilemedi', e);
       setError('Fotoğraf çekilemedi. Tekrar dene.');
@@ -75,6 +82,7 @@ export default function CameraCapture({ onCapture, onClose, paused = false }: Pr
             device={device}
             active={!paused}
             onReady={setReady}
+            onZoomStops={(stops, selected) => setZoom({ stops, selected })}
             onError={() => setError('Kamera açılamadı. Kapatıp tekrar dene.')}
           />
         ) : null}
@@ -84,10 +92,12 @@ export default function CameraCapture({ onCapture, onClose, paused = false }: Pr
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Kamerayı kapat"
-          style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
+          hitSlop={8}
+          style={({ pressed }) => [styles.round, pressed && styles.pressed]}
         >
-          <Text style={styles.pillText}>Kapat</Text>
+          <Icon name="chevron-down" color="#FFFFFF" size={30} bold />
         </Pressable>
+        {device?.hasFlash ? <FlashButton value={flash} onChange={setFlash} disabled={capturing || paused} /> : null}
       </View>
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 24 }]}>
         {error ? (
@@ -95,6 +105,15 @@ export default function CameraCapture({ onCapture, onClose, paused = false }: Pr
             {error}
           </Text>
         ) : null}
+        <ZoomPills
+          stops={zoom.stops}
+          selected={zoom.selected}
+          onSelect={(stop) => {
+            const index = zoom.stops.indexOf(stop);
+            liveRef.current?.setZoom(stop.value);
+            setZoom((z) => ({ ...z, selected: index }));
+          }}
+        />
         <View style={styles.controls}>
           <View style={styles.side} />
           <Pressable
@@ -119,12 +138,13 @@ export default function CameraCapture({ onCapture, onClose, paused = false }: Pr
                 accessibilityRole="button"
                 accessibilityLabel={position === 'back' ? 'Ön kameraya geç' : 'Arka kameraya geç'}
                 style={({ pressed }) => [
-                  styles.pill,
+                  styles.round,
                   (capturing || paused) && styles.dim,
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={styles.pillText}>Çevir</Text>
+                <Icon name="camera-flip" color="#FFFFFF" size={30} />
+                <Text style={styles.flipText}>Çevir</Text>
               </Pressable>
             ) : null}
           </View>
@@ -134,13 +154,14 @@ export default function CameraCapture({ onCapture, onClose, paused = false }: Pr
   );
 }
 
-type LiveCameraHandle = { capture: () => Promise<CapturedPhoto> };
+type LiveCameraHandle = { capture: (flash: FlashSetting) => Promise<CapturedPhoto>; setZoom: (value: number) => void };
 
 type LiveCameraProps = {
   ref: Ref<LiveCameraHandle>;
   device: CameraDevice;
   active: boolean;
   onReady: (ready: boolean) => void;
+  onZoomStops: (stops: ZoomStop[], selected: number) => void;
   onError: () => void;
 };
 
@@ -149,7 +170,7 @@ type LiveCameraProps = {
  * iOS'ta eski oturum bellekten silinirken başka oturuma bağlanmış çıktıyı koparmaya çalışınca
  * AVFoundation uygulamayı kapatıyor (ön/arka geçişinden sonra çökme).
  */
-function LiveCamera({ ref, device, active, onReady, onError }: LiveCameraProps) {
+function LiveCamera({ ref, device, active, onReady, onZoomStops, onError }: LiveCameraProps) {
   const cameraRef = useRef<CameraRef>(null);
   const photoOutput = usePhotoOutput({
     targetResolution: CommonResolutions.UHD_16_9,
@@ -159,14 +180,22 @@ function LiveCamera({ ref, device, active, onReady, onError }: LiveCameraProps) 
   useImperativeHandle(
     ref,
     () => ({
-      async capture() {
-        const photo = await photoOutput.capturePhotoToFile({ enableShutterSound: true }, {});
+      async capture(flash) {
+        const photo = await photoOutput.capturePhotoToFile({ enableShutterSound: true, flashMode: flash }, {});
         return {
           uri: `file://${photo.filePath}`,
           width: photo.width,
           height: photo.height,
           format: photo.containerFormat,
         };
+      },
+      setZoom(value) {
+        const controller = cameraRef.current?.controller;
+        if (!controller) return;
+        const clamped = Math.min(controller.maxZoom, Math.max(controller.minZoom, value));
+        controller.setZoom(clamped).catch((e: unknown) => {
+          console.error('Zoom ayarlanamadı', e);
+        });
       },
     }),
     [photoOutput],
@@ -177,8 +206,18 @@ function LiveCamera({ ref, device, active, onReady, onError }: LiveCameraProps) 
     onReady(true);
     const hasUltraWide = device.physicalDevices.some((d) => d.type === 'ultra-wide-angle');
     const wideZoom = device.zoomLensSwitchFactors[0];
+    const controller = cameraRef.current?.controller;
+    // 1 kat: birleşik kamerada normal lense geçiş noktası, değilse 1 (oturumun sınırları içinde).
+    const min = controller?.minZoom ?? device.minZoom;
+    const max = controller?.maxZoom ?? device.maxZoom;
+    const base = hasUltraWide && wideZoom != null ? wideZoom : Math.min(max, Math.max(min, 1));
+    const stops = zoomStops(base, min, max);
+    onZoomStops(
+      stops,
+      stops.findIndex((s) => s.value === base),
+    );
     if (hasUltraWide && wideZoom != null) {
-      cameraRef.current?.controller?.setZoom(wideZoom).catch((e: unknown) => {
+      controller?.setZoom(wideZoom).catch((e: unknown) => {
         console.error('Başlangıç zoom ayarlanamadı', e);
       });
     }
@@ -216,16 +255,13 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     paddingHorizontal: 20,
-    alignItems: 'flex-start',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  pill: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderRadius: 22,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-  },
-  pillText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  // Pinterest kamerası gibi (Eda'nın örneği): arka plansız ikon, açık önizlemede seçilsin diye hafif gölge.
+  round: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 2, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 6, shadowOffset: { width: 0, height: 1 } },
+  flipText: { color: '#FFFFFF', fontSize: 13, fontWeight: '600', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 16 },
   controls: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingHorizontal: 20 },
   side: { flex: 1, alignItems: 'center' },

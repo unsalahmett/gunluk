@@ -26,6 +26,7 @@
     "scheme": "gunluk",
     "plugins": [
       "expo-router",
+      "./plugins/with-no-force-dark",
       [
         "expo-camera",
         {
