@@ -43,9 +43,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
           <Brand variant="yatay" />
           <span className={styles.tag}>Program paneli</span>
         </div>
-        <div className={styles.toggle}>
-          <ThemeToggle />
-        </div>
+        <ThemeToggle />
       </header>
 
       <main className={styles.main}>

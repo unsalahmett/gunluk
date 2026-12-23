@@ -1,5 +1,5 @@
 /* Üst çubuk her sayfada aynı: içerik alanının en üstüne yapışık, tam genişlik bir şerit. Sayfa kaydıkça yerinde
-   kalır; yalnız yol göstergesi ve sayfa açıklaması taşır. */
+   kalır; yol göstergesi, sayfa açıklaması ve tema düğmesini taşır. */
 .bar {
   position: sticky;
   top: 0;
@@ -77,7 +77,6 @@
 
 @media (max-width: 860px) {
   .bar {
-    flex-wrap: wrap;
     min-height: 64px;
     margin: -16px -16px 16px;
     padding: 10px 16px;

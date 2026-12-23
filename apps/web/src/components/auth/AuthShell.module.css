@@ -42,10 +42,6 @@
   text-transform: uppercase;
 }
 
-.toggle {
-  width: 168px;
-}
-
 /* ---------- Orta ---------- */
 .main {
   display: grid;

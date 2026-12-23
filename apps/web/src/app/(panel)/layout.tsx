@@ -2,12 +2,11 @@ import { Suspense } from "react";
 import Brand from "@/components/Brand";
 import PanelBrandLabel from "@/components/PanelBrandLabel";
 import PanelMenu from "@/components/PanelMenu";
-import ThemeToggle from "@/components/ThemeToggle";
 import TopBar from "@/components/TopBar";
 import UserBlock from "@/components/UserBlock";
 import styles from "./layout.module.css";
 
-// Oturum açmış kullanıcının panel sayfalarının ortak çerçevesi: sol menü (role göre), tema ve çıkış.
+// Oturum açmış kullanıcının panel sayfalarının ortak çerçevesi: sol menü (role göre), çıkış ve üst çubuk (tema düğmesi).
 // Giriş sayfası bu grubun dışındadır (app/login). Kullanıcıya bağlı kısımlar Suspense içindedir (cacheComponents).
 export default function PanelLayout({ children }: LayoutProps<"/">) {
   return (
@@ -23,7 +22,6 @@ export default function PanelLayout({ children }: LayoutProps<"/">) {
           <PanelMenu />
         </Suspense>
         <div className={styles.foot}>
-          <ThemeToggle />
           <Suspense fallback={null}>
             <UserBlock />
           </Suspense>

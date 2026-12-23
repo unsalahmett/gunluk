@@ -18,7 +18,7 @@ Bu not, yeni arayüzün `dev`'deki panelden farkını anlatır. PR yalnız refer
 
 **Eklendi**
 - Marka fontu THICCCBOI (divizyon.org ile aynı, SIL Open Font License). Dosyalar `src/app/fonts/thicccboi/` altında.
-- Açık ve koyu tema. Tema seçimi tarayıcıda saklanır.
+- Açık ve koyu tema. Üst çubuğun sağındaki güneş / ay düğmesiyle değişir; seçim tarayıcıda saklanır.
 - Ortak arayüz parçaları: `ui/Button`, `ui/Field`, `ui/Search`, `ui/Ticker`.
 - Kişi avatarı (`Avatar`): şimdilik baş harfler gösterilir. Profil fotoğrafı alanı gelince fotoğraf eklenecek.
 - Arama sonucunda eşleşen metin vurgulanır (`Highlight`).
@@ -26,7 +26,7 @@ Bu not, yeni arayüzün `dev`'deki panelden farkını anlatır. PR yalnız refer
 - Hareket dili: kartlar sırayla yerine oturur, sayılar kademeli sayar. "Hareketi azalt" ayarı açıksa animasyonlar kapanır.
 
 **Değişti**
-- Üst çubuk artık yalnız yol göstergesini ve sayfa açıklamasını gösterir. Örnek açıklamalar: "En yeni üstte · sayfa başına N kayıt", Direktörlük için "Yalnız toplu sonuçlar; kişi bazlı veri gösterilmez."
+- Üst çubuk artık yol göstergesini, sayfa açıklamasını ve tema düğmesini gösterir. Örnek açıklamalar: "En yeni üstte · sayfa başına N kayıt", Direktörlük için "Yalnız toplu sonuçlar; kişi bazlı veri gösterilmez."
 
 **Çıktı**
 - Üst çubuktaki kayıt arama kutusu (`SearchBox`). Arama artık her sayfanın kendi tablosunun üstünde.
@@ -38,7 +38,7 @@ Bu not, yeni arayüzün `dev`'deki panelden farkını anlatır. PR yalnız refer
 **Eklendi**
 - Yeni giriş iskeleti (`auth/AuthShell`): solda el çizimi illüstrasyon (`public/illustrations/panel-login.webp`), sağda iki adımlı e-posta kodu formu ve adım göstergesi ("Adım 1 / 2").
 - Alt yazıda daktilo gibi değişen kelime (`auth/TypedWord`): "Her gün bırakılan iz, programın … yazar."
-- Giriş ekranında tema seçimi (Açık / Koyu).
+- Giriş ekranında sağ üstte tema düğmesi (güneş / ay).
 
 **Değişmedi**
 - Giriş akışı ve sunucu tarafı (`login/actions.ts`, e-posta ile tek kullanımlık kod).
@@ -139,6 +139,12 @@ kapsıyor. Veri sorguları, yetki kontrolleri ve kayıt işlemleri (`actions.ts`
 - **Değişti:** Ekleme formu ve liste ayrı paneller oldu. Listede satırın üstüne gelince zemin açılıyor. Düzenlenen satırın solunda amber çizgi çıkıyor.
 - **Değişti:** Ana eylem (Ekle / Kaydet) amber, ikincil eylemler (Düzenle / Vazgeç) çerçeveli. Form alanları ortak alan stilini kullanıyor.
 - **Çıktı:** `LensNav` bileşeni. Başka yerde kullanılmıyordu.
+
+### Üyelik onayı (`/signup-approvals`, #228)
+
+- **Vitrin sayfası:** arayüz çalışır ama veritabanına bağlı değildir. Kişiler kurgu (`lib/signup-sample.ts`), kararlar kaydedilmez; sayfada "Örnek" etiketi durur.
+- Durum menüsü (Bekleyen, Onaylanan, Reddedilen, Tümü), ad ve e-posta araması, onay ve ret pencereleri, "Geri al".
+- Yalnız Program ekibi açar. Gerçek veri GNL-8.4-T2 ile bağlanacak.
 
 ### Stüdyo onayı (`/studio`, #203)
 - **Değişti:** İstekler tek panelde, başlıkta bekleyen sayısı var.

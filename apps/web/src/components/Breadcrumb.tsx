@@ -11,6 +11,7 @@ const TITLES: Record<string, string> = {
   attendance: "Katılım",
   "team-comparison": "Ekip karşılaştırma",
   "event-attendance": "Etkinlik katılımı",
+  "signup-approvals": "Üyelik onayı",
   studio: "Stüdyo onayı",
   "program-calendar": "Program takvimi",
   "request-settings": "Talep ayarları",

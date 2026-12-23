@@ -1,45 +1,38 @@
-.group {
-  position: relative;
+.toggle {
+  flex: none;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 4px;
-  border-radius: var(--r-lg);
-  background: var(--tray-fill);
-}
-
-/* Seçimi taşıyan mercek: konum tema değerine bağlı, yaylanarak kayar. */
-.lens {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 4px;
-  width: calc(50% - 4px);
-  border-radius: var(--r-md);
-  background: var(--card);
-  box-shadow: var(--shadow-2);
-  transition: transform 480ms var(--spring);
-}
-
-.group[data-theme-now="dark"] .lens {
-  transform: translateX(100%);
-}
-
-.group button {
-  position: relative;
-  z-index: 1;
-  height: 36px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: transparent;
-  box-shadow: none;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 18px;
-  font-weight: 700;
+  border: 1px solid var(--line);
+  background: var(--tray-fill);
+  color: var(--link);
 }
 
-.group button[aria-pressed="true"] {
-  color: var(--text);
-  font-weight: 700;
+.toggle:hover {
+  border-color: var(--accent);
+}
+
+/* İki simge üst üste durur; tema değişince biri dönerek kaybolur, öteki yerine gelir. */
+.toggle svg {
+  grid-area: 1 / 1;
+  width: 20px;
+  height: 20px;
+  transition: transform 480ms var(--spring), opacity 240ms;
+}
+
+.moon {
+  opacity: 0;
+  transform: rotate(-70deg) scale(0.4);
+}
+
+:global(:root[data-theme="dark"]) .moon {
+  opacity: 1;
+  transform: none;
+}
+
+:global(:root[data-theme="dark"]) .sun {
+  opacity: 0;
+  transform: rotate(70deg) scale(0.4);
 }
