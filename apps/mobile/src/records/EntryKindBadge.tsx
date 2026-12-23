@@ -31,7 +31,10 @@ export default function EntryKindBadge({ kind }: EntryKindBadgeProps) {
   return (
     <View style={[styles.badge, { backgroundColor: background }]}>
       <Icon name={icon} color={color} size={13} bold />
-      <Text style={[styles.label, { color }]}>{kindLabel(kind)}</Text>
+      {/* Android'de kalın yazı ölçüsü kısa kalıp "Yapılan iş veya faaliyet" ikinci satıra kayıyor, görünmüyordu: tek satır. */}
+      <Text style={[styles.label, { color }]} numberOfLines={1}>
+        {kindLabel(kind)}
+      </Text>
     </View>
   );
 }
@@ -48,6 +51,7 @@ const styles = StyleSheet.create({
     paddingRight: 12,
   },
   label: {
+    flexShrink: 0,
     fontSize: 13,
     lineHeight: 18,
     fontFamily: FONT.bold,

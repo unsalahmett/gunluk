@@ -1,5 +1,14 @@
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
@@ -14,11 +23,13 @@ import Text from '../ui/AppText';
 import { CARD_SHADOW } from '../ui/card-shadow';
 import GlassButton from '../ui/glass/GlassButton';
 import GlassField from '../ui/glass/GlassField';
+import GlassSheet from '../ui/glass/GlassSheet';
 import Icon from '../ui/Icon';
 import ScreenTopBar from '../ui/ScreenTopBar';
 import StackScene from '../ui/StackScene';
 import StatusMessage from '../ui/StatusMessage';
 import { showToast } from '../ui/toast';
+import { useKeyboardHeight } from '../ui/use-keyboard-height';
 import { carriedLabel, countDayTasks } from './day-tasks-parse';
 import {
   addPersonalTask,
@@ -61,6 +72,13 @@ function longDate(day: string): string {
 export default function DayTasksScreen() {
   const today = useToday();
   const insets = useSafeAreaInsets();
+  // Revize (Şule, 23 Aralık): ikinci görevi eklerken yazma alanı klavyenin altında kalıyordu. Klavye açılınca alt boşluk
+  // klavye kadar büyür ve sayfa sona (görev ekleme alanına) kayar.
+  const keyboard = useKeyboardHeight();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (keyboard > 0) requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+  }, [keyboard]);
   const load = useCallback(() => fetchDayTasks(today), [today]);
   const result = useAsyncData(load);
   useReloadOnFocus(result.reload);
@@ -85,25 +103,22 @@ export default function DayTasksScreen() {
     });
   };
 
-  const remove = (task: PersonalTask) => {
-    Alert.alert('Görev silinsin mi?', task.title, [
-      { text: 'Vazgeç', style: 'cancel' },
-      {
-        text: 'Sil',
-        style: 'destructive',
-        onPress: () => {
-          setTasks((list) => list?.filter((item) => item.key !== task.key) ?? null);
-          deletePersonalTask(task.taskId)
-            .then(() => showToast('Görev silindi'))
-            .catch((error: unknown) => {
-              console.error('Görev silinemedi', error);
-              setTasks((list) => (list ? [...list, task] : list));
-              result.reload();
-              Alert.alert('Görev silinemedi', 'Bağlantını kontrol edip tekrar dene.');
-            });
-        },
-      },
-    ]);
+  // Silme onayı alttan açılan çekmecede (Ahmet, 23 Aralık: sistem penceresi yerine; Stüdyo iptaliyle aynı).
+  const [removing, setRemoving] = useState<PersonalTask | null>(null);
+  const remove = (task: PersonalTask) => setRemoving(task);
+  const confirmRemove = () => {
+    const task = removing;
+    setRemoving(null);
+    if (!task) return;
+    setTasks((list) => list?.filter((item) => item.key !== task.key) ?? null);
+    deletePersonalTask(task.taskId)
+      .then(() => showToast('Görev silindi'))
+      .catch((error: unknown) => {
+        console.error('Görev silinemedi', error);
+        setTasks((list) => (list ? [...list, task] : list));
+        result.reload();
+        Alert.alert('Görev silinemedi', 'Bağlantını kontrol edip tekrar dene.');
+      });
   };
 
   const counts = tasks ? countDayTasks(tasks) : null;
@@ -125,7 +140,8 @@ export default function DayTasksScreen() {
         <ActivityIndicator color={RENK.metin} accessibilityLabel="Görevler yükleniyor" style={styles.loading} />
       ) : (
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: 40 + insets.bottom }]}
+          ref={scrollRef}
+          contentContainerStyle={[styles.content, { paddingBottom: keyboard > 0 ? keyboard + 24 : 40 + insets.bottom }]}
           keyboardShouldPersistTaps="handled"
           refreshControl={
             <RefreshControl refreshing={result.refreshing} onRefresh={result.refresh} tintColor={RENK.metin} colors={[RENK.metin]} />
@@ -178,6 +194,14 @@ export default function DayTasksScreen() {
           <AddTaskForm today={today} onAdded={result.reload} />
         </ScrollView>
       )}
+      <GlassSheet
+        visible={removing !== null}
+        title="Görevi sil"
+        description={removing ? `“${removing.title}” listenden kalkar.` : undefined}
+        confirmLabel="Sil"
+        onConfirm={confirmRemove}
+        onCancel={() => setRemoving(null)}
+      />
     </StackScene>
   );
 }

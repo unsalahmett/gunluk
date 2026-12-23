@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect } from 'react';
-import { Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
@@ -9,6 +9,7 @@ import { clearDraft, loadDraft, onDraftChange } from '../records/block-editor/dr
 import EntryKindBadge from '../records/EntryKindBadge';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
+import GlassSheet from '../ui/glass/GlassSheet';
 import GlassView from '../ui/glass/GlassView';
 import Icon from '../ui/Icon';
 import { showToast } from '../ui/toast';
@@ -28,6 +29,8 @@ export default function DraftSection({ userId }: { userId: string | null }) {
     [userId],
   );
   const { data, failed, reload } = useSectionData(load);
+  // Silme onayı alttan açılan çekmecede (Ahmet, 23 Aralık: sistem penceresi yerine).
+  const [confirming, setConfirming] = useState(false);
   // Hesap değişince önceki kişinin taslağı bir an bile görünmez.
   const draft = data && data.userId === userId ? data.draft : null;
   const now = data?.readAt ?? 0;
@@ -46,19 +49,14 @@ export default function DraftSection({ userId }: { userId: string | null }) {
   const firstLine = draftFirstLine(draft);
   const imageCount = draft.blocks.filter((block) => block.type === 'image').length;
 
-  const discard = () =>
-    Alert.alert('Taslak silinsin mi?', 'Yazdıkların geri gelmez.', [
-      { text: 'Vazgeç', style: 'cancel' },
-      {
-        text: 'Sil',
-        style: 'destructive',
-        onPress: () =>
-          void clearDraft(userId).catch((error: unknown) => {
-            console.error('Taslak silinemedi', error);
-            showToast('Taslak silinemedi. Tekrar dener misin?');
-          }),
-      },
-    ]);
+  const discard = () => setConfirming(true);
+  const confirmDiscard = () => {
+    setConfirming(false);
+    clearDraft(userId).catch((error: unknown) => {
+      console.error('Taslak silinemedi', error);
+      showToast('Taslak silinemedi. Tekrar dener misin?');
+    });
+  };
 
   return (
     <TodaySection testID="today-draft" title="Son kaldığın nokta">
@@ -91,6 +89,14 @@ export default function DraftSection({ userId }: { userId: string | null }) {
           </Pressable>
         </View>
       </GlassView>
+      <GlassSheet
+        visible={confirming}
+        title="Taslağı sil"
+        description="Yazdıkların geri gelmez."
+        confirmLabel="Sil"
+        onConfirm={confirmDiscard}
+        onCancel={() => setConfirming(false)}
+      />
     </TodaySection>
   );
 }

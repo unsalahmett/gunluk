@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
@@ -10,6 +10,7 @@ import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
 import Avatar from '../ui/Avatar';
 import Icon from '../ui/Icon';
+import ImageViewerModal from '../ui/ImageViewerModal';
 import { showToast } from '../ui/toast';
 import LiveReactionRow from './LiveReactionRow';
 import { deleteLivePost, type LivePost } from './live-store';
@@ -29,7 +30,7 @@ export default function LivePostSheet({ post, me, onClose }: Props) {
   if (post && post !== shown) setShown(post);
 
   return (
-    <Modal visible={post !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal visible={post !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose} statusBarTranslucent>
       {shown ? <SheetBody key={shown.id} post={shown} me={me} onClose={onClose} /> : null}
     </Modal>
   );
@@ -40,6 +41,7 @@ function SheetBody({ post, me, onClose }: { post: LivePost; me: ProfileInfo | nu
   const insets = useSafeAreaInsets();
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [viewing, setViewing] = useState(false);
   const own = post.isMine;
   const photoWidth = width - 32;
   const ratio = post.width > 0 && post.height > 0 ? post.height / post.width : 1;
@@ -61,7 +63,8 @@ function SheetBody({ post, me, onClose }: { post: LivePost; me: ProfileInfo | nu
   }
 
   return (
-    <View style={styles.sheet}>
+    // Android'de sayfa tam ekran açılıyor ve durum çubuğunun altına giriyordu; kapat düğmesine dokunulamıyordu (test, 23 Aralık).
+    <View style={[styles.sheet, Platform.OS === 'android' && { paddingTop: insets.top }]}>
       <View style={styles.grabber} />
       <View style={styles.top}>
         {post.author ? (
@@ -91,9 +94,18 @@ function SheetBody({ post, me, onClose }: { post: LivePost; me: ProfileInfo | nu
       </View>
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
-        <View style={[styles.photo, { height: photoHeight }]}>
-          <Image source={{ uri: post.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel="Paylaşılan fotoğraf" />
-        </View>
+        {/* Revize (Eda/Şule, 23 Aralık): fotoğrafa dokununca tam ekran açılır, kayıt detayındaki gibi büyütülür. */}
+        <Pressable
+          testID="live-sheet-photo"
+          onPress={() => setViewing(true)}
+          accessibilityRole="imagebutton"
+          accessibilityLabel="Paylaşılan fotoğraf"
+          accessibilityHint="Tam ekran açar"
+          style={[styles.photo, { height: photoHeight }]}
+        >
+          <Image source={{ uri: post.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        </Pressable>
+        <ImageViewerModal uri={viewing ? post.uri : null} accessibilityLabel="Paylaşılan fotoğraf" onClose={() => setViewing(false)} />
         <Text style={styles.text}>{post.text}</Text>
         <LiveReactionRow post={post} />
 
