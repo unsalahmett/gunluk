@@ -118,6 +118,9 @@ export default function GunlukScreen() {
   useDoubleBackToExit();
   const [month, setMonth] = useState<MonthRef>(() => monthOf(today));
   const [selected, setSelected] = useState(today);
+  // Revize (Ahmet, 23 Aralık): takvimde yalnız seçilen gün etkin görünür. Hafta/ay çevirmek seçimi taşımaz; görülen
+  // hafta ayrı tutulur (view). Seçim yalnız güne dokununca (ya da tarih seçici, "Bugün") değişir.
+  const [view, setView] = useState(today);
   // Takvim varsayılan olarak haftalık; sağ üstteki ok aylığa açar, tekrar dokununca haftaya döner.
   const [expanded, setExpanded] = useState(false);
   // Ay başlığına dokununca kartın içinde ay/yıl seçici açılır: ay ay geri gitmeden doğrudan istenen aya atlanır.
@@ -184,28 +187,32 @@ export default function GunlukScreen() {
   // Seçili günü ve ayı birlikte değiştirir (tarih seçici, komşu ay günü, hafta kaydırma).
   const jumpTo = (date: string) => {
     setSelected(date);
+    setView(date);
     const nextMonth = monthOf(date);
     if (nextMonth.year !== month.year || nextMonth.month !== month.month) setMonth(nextMonth);
   };
 
-  // Bir hafta geri: o hafta tümüyle program öncesindeyse gidilmez; program başlangıcını içeriyorsa başlangıç günü seçilir.
+  // Bir hafta geri: o hafta tümüyle program öncesindeyse gidilmez; program başlangıcını içeriyorsa başlangıç gününe gidilir.
   const previousWeekDay = (): string | null => {
-    const next = addDays(selected, -7);
+    const next = addDays(view, -7);
     if (!isBeforeProgram(next, calendar)) return next;
     const start = calendar?.programStart;
     return start != null && mondayOf(start) === mondayOf(next) ? start : null;
   };
 
-  // Haftalık görünümde sayfa çevirmek seçili günü bir hafta kaydırır; ay değişirse takvim de o aya geçer.
+  // Haftalık görünümde sayfa çevirmek görülen haftayı kaydırır (seçim yerinde kalır); ay değişirse takvim de o aya geçer.
   const goToWeek = (delta: number) => {
-    const next = delta < 0 ? previousWeekDay() : addDays(selected, 7);
-    if (next !== null) jumpTo(next);
+    const next = delta < 0 ? previousWeekDay() : addDays(view, 7);
+    if (next === null) return;
+    setView(next);
+    const nextMonth = monthOf(next);
+    if (nextMonth.year !== month.year || nextMonth.month !== month.month) setMonth(nextMonth);
   };
 
   const goToMonth = (delta: number) => {
     const next = addMonths(month, delta);
     setMonth(next);
-    setSelected(defaultSelectedDay(next, today));
+    setView(defaultSelectedDay(next, today));
   };
 
   const cells = useMemo(() => buildMonthCells(month), [month]);
@@ -214,6 +221,9 @@ export default function GunlukScreen() {
   // Ay değişince seçilen gün ayın 1'i olur; program o ay başladıysa 1'i gösterilmez, seçim başlangıç gününe kayar.
   const startInMonth = programStartInMonth(month, calendar);
   const shownSelected = isBeforeProgram(selected, calendar) && startInMonth !== null ? startInMonth : selected;
+  // Görülen hafta: ay değişip görülen gün o aydan değilse (ör. veri gelmeden) ayın varsayılan gününe düşülür.
+  const viewInMonth = monthOf(view).year === month.year && monthOf(view).month === month.month ? view : defaultSelectedDay(month, today);
+  const shownView = isBeforeProgram(viewInMonth, calendar) && startInMonth !== null ? startInMonth : viewInMonth;
   const selectedEvents = eventsByDay.get(shownSelected) ?? [];
   const selectedRecords = recordsByDay.get(shownSelected) ?? [];
   const selectedDay = calendar?.days.get(shownSelected) ?? null;
@@ -232,8 +242,8 @@ export default function GunlukScreen() {
   // çekilince önceki aya geçilmiyordu. Başlangıç hiç bilinmiyorsa eskisi gibi ayın verisi beklenir.
   const previousEnabled =
     knownStart !== null ? knownStart < dateKey(month, 1) : current !== null && canGoToPreviousMonth(month, calendar);
-  // Haftalık görünümde yalnız seçili günün haftası çizilir.
-  const selectedDayNumber = Number(shownSelected.slice(8, 10));
+  // Haftalık görünümde yalnız görülen haftası çizilir.
+  const selectedDayNumber = Number(shownView.slice(8, 10));
   const selectedRow = Math.max(0, rows.findIndex((row) => row.includes(selectedDayNumber)));
   const visibleRows = expanded ? rows.map((_, index) => index) : [selectedRow];
   // Ayın ilk satırındaki Pazartesi: komşu ayın günleri de bu tarihten sayılarak soluk çizilir.
@@ -304,7 +314,7 @@ export default function GunlukScreen() {
   // dokununca da açılır; açılan kat yukarı kaydırınca geri kapanmaz. Gün değişince yine yalnız ilk kat açık başlar.
   // "Bugün" çipi yalnız bugünden uzaklaşınca görünür: seçici açıkken, başka bir haftada ya da başka bir ayda.
   const awayFromToday =
-    picking || (expanded ? monthOf(today).month !== month.month || monthOf(today).year !== month.year : mondayOf(shownSelected) !== mondayOf(today));
+    picking || (expanded ? monthOf(today).month !== month.month || monthOf(today).year !== month.year : mondayOf(shownView) !== mondayOf(today));
   useEffect(() => {
     pager.setState({
       canTurn,
@@ -605,14 +615,14 @@ export default function GunlukScreen() {
                   setPicking(false);
                   setExpanded(true);
                   setMonth(next);
-                  setSelected(defaultSelectedDay(next, today));
+                  setView(defaultSelectedDay(next, today));
                 }}
               />
             ) : (
             <View style={styles.pager}>
             {turnAxis === 'x' && canTurn(peek) ? (
               <Animated.View pointerEvents="none" style={[styles.neighborPage, nextStyle]}>
-                <NeighborPage expanded={expanded} month={month} selected={shownSelected} delta={peek} />
+                <NeighborPage expanded={expanded} month={month} selected={shownView} delta={peek} />
               </Animated.View>
             ) : null}
             <Animated.View
@@ -676,7 +686,10 @@ export default function GunlukScreen() {
                       isSelected={date === shownSelected}
                       coverUri={coverOf(date)}
                       missed={date < today && calendar?.days.get(date)?.status === 'missed'}
-                      onPress={() => setSelected(date)}
+                      onPress={() => {
+                        setSelected(date);
+                        setView(date);
+                      }}
                     />
                   );
                 })}
