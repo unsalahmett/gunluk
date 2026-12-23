@@ -18,6 +18,18 @@ export const TEKRAR_GONDERME_SANIYE = 60;
  */
 export const CODE_LENGTH = 8;
 
+/**
+ * App Store inceleme hesabı (Ahmet, 23 Aralık): Apple'ın inceleme ekibi e-postaya gelen kodu alamaz. Bu adres için
+ * kod e-postası gönderilmez; kod alanına yazılan 8 hane, Supabase'te bu hesaba verilmiş şifre olarak doğrulanır.
+ * Şifre kodda değil, yalnız Supabase'te ve App Store Connect'teki inceleme bilgisinde durur. Diğer herkes için
+ * giriş aynen e-posta koduyla yapılır.
+ */
+const REVIEW_EMAIL = 'apple.test@icloud.com';
+
+function incelemeHesabiMi(eposta: string): boolean {
+  return eposta.trim().toLowerCase() === REVIEW_EMAIL;
+}
+
 function hatayiCevir(hata: unknown, islem: string): GirisHatasi {
   console.error(`Giriş: ${islem} başarısız`, hata);
   if (isAuthRetryableFetchError(hata)) {
@@ -49,6 +61,8 @@ function hatayiCevir(hata: unknown, islem: string): GirisHatasi {
  * hesaplar ortak girişte program ekibi tarafından açılır.
  */
 export async function kodGonder(eposta: string): Promise<GirisSonucu> {
+  // İnceleme hesabına e-posta gönderilmez; kod ekranında şifre yazılır.
+  if (incelemeHesabiMi(eposta)) return { tamam: true };
   try {
     const { error } = await supabase.auth.signInWithOtp({
       email: eposta,
@@ -66,6 +80,15 @@ export async function kodGonder(eposta: string): Promise<GirisSonucu> {
 /** Kodu doğrular; başarılıysa oturum açılır ve OturumSaglayici yeni oturumu yayar. */
 export async function koduDogrula(eposta: string, kod: string): Promise<GirisSonucu> {
   try {
+    if (incelemeHesabiMi(eposta)) {
+      const { error } = await supabase.auth.signInWithPassword({ email: eposta.trim().toLowerCase(), password: kod });
+      if (error) {
+        // Yanlış şifre, yanlış kodla aynı uyarıyı gösterir.
+        const hata = hatayiCevir(error, 'inceleme girişi');
+        return { tamam: false, hata: hata === 'bilinmeyen' && isAuthApiError(error) ? 'gecersiz-kod' : hata };
+      }
+      return { tamam: true };
+    }
     const { error } = await supabase.auth.verifyOtp({ email: eposta, token: kod, type: 'email' });
     if (error) {
       return { tamam: false, hata: hatayiCevir(error, 'kod doğrulama') };
