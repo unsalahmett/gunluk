@@ -62,6 +62,8 @@ export default function RequestsPageScreen() {
   const [list, setList] = useState<ListState>({ status: 'loading' });
   const [types, setTypes] = useState<RequestType[] | null | 'loading'>('loading');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  // Bir talep kartı sola çekilirken sayfa Açık/Kapanan arasında kaymasın (OwnRequestCard onSwipeLock).
+  const [cardSwipe, setCardSwipe] = useState(false);
   const [tab, setTab] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const pager = useRef<ScrollViewInstance>(null);
@@ -235,6 +237,7 @@ export default function RequestsPageScreen() {
             ref={pager}
             horizontal
             pagingEnabled
+            scrollEnabled={!cardSwipe}
             showsHorizontalScrollIndicator={false}
             onMomentumScrollEnd={onPageEnd}
             onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: false })}
@@ -266,6 +269,7 @@ export default function RequestsPageScreen() {
                       expanded={expandedId === request.id}
                       onToggle={() => setExpandedId((current) => (current === request.id ? null : request.id))}
                       onAction={(action, reason) => act(request, action, reason)}
+                      onSwipeLock={setCardSwipe}
                     />
                   ))
                 )}

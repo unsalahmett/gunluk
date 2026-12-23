@@ -29,6 +29,11 @@ type Props = {
   onToggle: () => void;
   /** İşlemi veritabanında yapar; başarılıysa true (liste yenilenir). Yeniden açmada gerekçe gelir. */
   onAction: (action: RequestAction, reason?: string) => Promise<boolean>;
+  /**
+   * Revize (Eda, 23 Aralık): kart sola çekilirken sayfa Açık/Kapanan arasında kayıyordu, işlem açılmıyordu. Parmak
+   * işlemi olan bir kartın üstündeyken sayfa kaydırması durdurulur (true), parmak kalkınca geri açılır (false).
+   */
+  onSwipeLock?: (locked: boolean) => void;
 };
 
 const ACTION_WIDTH = 92;
@@ -40,7 +45,7 @@ const ACTION_COLORS: Record<RequestAction, string> = { withdraw: '#C2413B', reso
  * işlem kartın "eylemler" menüsündedir. Açıkken: açıklama, ekibin yanıtı (çözüm mesajları) ve duruma göre metin
  * ve düğmeler. "Hayır" ve "Yeniden aç" gerekçe ister; talep Üstlenildi'ye döner (veritabanı kuralı).
  */
-export default function OwnRequestCard({ request, now, expanded, onToggle, onAction }: Props) {
+export default function OwnRequestCard({ request, now, expanded, onToggle, onAction, onSwipeLock }: Props) {
   const action = swipeAction(request, now);
   const colors = requestTypeColors(request.typeName);
   const progress = progressOf(request.status);
@@ -141,7 +146,13 @@ export default function OwnRequestCard({ request, now, expanded, onToggle, onAct
           </Pressable>
         </View>
       ) : null}
-      <Animated.View style={[styles.face, { transform: [{ translateX: swipe.translate }] }]} {...swipe.panHandlers}>
+      <Animated.View
+        style={[styles.face, { transform: [{ translateX: swipe.translate }] }]}
+        {...swipe.panHandlers}
+        onTouchStart={action ? () => onSwipeLock?.(true) : undefined}
+        onTouchEnd={action ? () => onSwipeLock?.(false) : undefined}
+        onTouchCancel={action ? () => onSwipeLock?.(false) : undefined}
+      >
         <Pressable
           testID={`own-request-${request.id}`}
           onPress={() => {
@@ -298,6 +309,8 @@ function createSwipe() {
         snap(0);
       }
     },
+    // Kart hareketi yakaladıktan sonra sayfa kaydırması onu elinden almasın.
+    onPanResponderTerminationRequest: () => false,
     onPanResponderTerminate: () => snap(open ? -ACTION_WIDTH : 0),
   });
 
