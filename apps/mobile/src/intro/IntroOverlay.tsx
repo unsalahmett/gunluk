@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Pattern, Rect, Stop } from 'react-native-svg';
 
 import { useReducedMotion } from '../lib/use-reduced-motion';
-import { FONT } from '../theme/fonts';
+import { FONT, FONT_FILES } from '../theme/fonts';
 import { WORDMARK_DOTS, WORDMARK_LENGTH, WORDMARK_PATH, WORDMARK_TRANSFORM } from './wordmark-path';
 
 const SEEN_KEY = 'gunluk.intro.seen';
@@ -176,12 +177,22 @@ function Wordmark({ offset, dotOpacity }: { offset: AnimatedNumber; dotOpacity: 
   );
 }
 
-/** "by Divizyon": "k"nin sağ kenarına hizalı, yazının hemen altında (assets/splash-icon.png ile aynı yer). */
+/**
+ * "by Divizyon": "k"nin sağ kenarına hizalı, yazının hemen altında (assets/splash-icon.png ile aynı yer).
+ * İki ayrı yazı: iç içe yazıda Android, henüz yüklenmemiş kalın yazı tipiyle "Divizyon"u hiç çizmiyordu.
+ * Yazı tipi yüklenene kadar sistemin kalın yazısı kullanılır.
+ */
 function Byline() {
+  const [fontsReady] = useFonts(FONT_FILES);
   return (
-    <Text style={styles.byline} allowFontScaling={false}>
-      by <Text style={styles.bylineName}>Divizyon</Text>
-    </Text>
+    <View style={styles.byline}>
+      <Text style={[styles.bylineText, fontsReady && styles.bylineRegular]} allowFontScaling={false}>
+        by{' '}
+      </Text>
+      <Text style={[styles.bylineText, styles.bylineBold, fontsReady && styles.bylineName]} allowFontScaling={false}>
+        Divizyon
+      </Text>
+    </View>
   );
 }
 
@@ -200,10 +211,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: LOGO_SIZE - (917 * LOGO_SIZE) / 1024,
     top: (606 * LOGO_SIZE) / 1024,
-    fontFamily: FONT.regular,
-    fontSize: 11,
-    color: '#E9DCC8',
-    includeFontPadding: false,
+    flexDirection: 'row',
+    alignItems: 'baseline',
   },
-  bylineName: { fontFamily: FONT.bold },
+  bylineText: { fontSize: 11, color: '#E9DCC8', includeFontPadding: false },
+  bylineRegular: { fontFamily: FONT.regular },
+  bylineBold: { fontWeight: '700' },
+  bylineName: { fontFamily: FONT.bold, fontWeight: 'normal' },
 });
