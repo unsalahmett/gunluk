@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 // Girişten sonraki açılış ekranı. Gerçek veriyle çizilenler: açık talep sayısı,
 // talep durumu, ekip kayıt oranı ve yanıt bekleyenler (mevcut sorgular; kişi bazlı veri yok). "Bugün kayıt bırakan", "Ortalama ilk yanıt",
 // "Çözüm oranı" kartları ve grafik geçici örnek veridir (lib/overview-sample.ts); kartlardaki "Örnek" etiketi showcase için
-// kaldırıldı (grafikte durur). Gerçek sorgulara bağlanınca dosya ve grafikteki etiket de kalkar.
+// kaldırıldı, "Günlük kayıt sayısı" grafiğindeki de. Gerçek sorgulara bağlanınca dosya kalkar.
 // Hareket dili mekanik: kartlar sırayla yerine oturur, sayılar kademeli sayar.
 export default function OverviewPage() {
   return (
@@ -140,7 +140,7 @@ async function OverviewContent() {
 
       {/* ---------- Grafikler ---------- */}
       <div className={styles.grid2}>
-        <Panel i={5} title="Günlük kayıt sayısı" sample note="Son 14 gün · hafta sonu düşük">
+        <Panel i={5} title="Günlük kayıt sayısı" note="Son 14 gün · hafta sonu düşük">
           <BarChart values={SAMPLE_DAILY_ENTRIES} labels={lastDays(SAMPLE_DAILY_ENTRIES.length, today)} />
         </Panel>
         <Panel i={6} title="Talep durumu" note="Görebildiğin talepler">
