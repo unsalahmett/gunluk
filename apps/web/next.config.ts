@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+// Supabase adresi ve anahtarları koda yazılmaz; Vercel ortam değişkenlerinden gelir (NEXT_PUBLIC_ olanlar build sırasında gömülür).
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
