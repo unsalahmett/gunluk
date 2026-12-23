@@ -248,6 +248,8 @@ export default function FeedScreen() {
             }
             contentContainerStyle={[styles.listContent, { paddingBottom: bottomSpace }]}
             keyboardShouldPersistTaps="handled"
+            // Revize (Şükran, 23 Aralık): aramadan sonra klavye kapanmıyordu; liste kaydırılınca kapanır.
+            keyboardDismissMode="on-drag"
             refreshControl={refreshControl}
           />
         )}

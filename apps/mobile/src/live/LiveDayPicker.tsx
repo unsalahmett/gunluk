@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import {
   WEEKDAY_HEADERS,
@@ -13,10 +13,10 @@ import {
   type MonthRef,
 } from '../calendar/calendar-grid';
 import { RENK } from '../giris/tema';
-import { useReducedMotion } from '../lib/use-reduced-motion';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
 import GlassView from '../ui/glass/GlassView';
+import { useSheetRise } from '../ui/glass/use-sheet-rise';
 import Icon from '../ui/Icon';
 
 // Anlık Akış gün seçici (revizyon task 18): Bugün, Dün ve bir tarih. Varsayılan Bugün.
@@ -95,11 +95,13 @@ type SheetProps = {
 };
 
 function DateSheet({ visible, value, today, daysWithPosts, onClose, onPick }: SheetProps) {
-  // Hareketi azalt açıksa pencere aşağıdan kaymaz, yerinde belirir (revizyon 30).
-  const reducedMotion = useReducedMotion();
+  // Revize (Şükran, 23 Aralık): `slide` karartmayı da pencereyle birlikte kaydırıyor, arkada siyah bir blok
+  // yükseliyordu. Karartma yerinde solar, pencere alttan kayar; hareket azaltılmışsa yerinde belirir (revizyon 30).
+  const riseStyle = useSheetRise(visible);
   return (
-    <Modal visible={visible} transparent animationType={reducedMotion ? 'fade' : 'slide'} onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Kapat">
+        <Animated.View style={riseStyle}>
         <Pressable onPress={() => undefined} accessibilityViewIsModal style={styles.sheetWrap}>
           <GlassView variant="clear" radius={28} style={styles.sheet}>
             {/* Her açılışta seçili günün ayından başlasın diye takvim pencereyle birlikte kurulur. */}
@@ -109,6 +111,7 @@ function DateSheet({ visible, value, today, daysWithPosts, onClose, onPick }: Sh
             </Pressable>
           </GlassView>
         </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );

@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import {
+  Animated,
   ActivityIndicator,
   FlatList,
   Modal,
@@ -15,6 +16,7 @@ import { useAsyncData } from "../lib/use-async-data";
 import { fetchReactors, type Reactor } from "./reactors-api";
 import Text from "../ui/AppText";
 import GlassView from "../ui/glass/GlassView";
+import { useSheetRise } from "../ui/glass/use-sheet-rise";
 
 type ReactorsSheetProps = {
   entryId: string;
@@ -40,12 +42,14 @@ export default function ReactorsSheet({
   onClose,
 }: ReactorsSheetProps) {
   const insets = useSafeAreaInsets();
+  // Karartma yerinde solar, panel alttan kayar (slide karartmayı da kaydırıyordu).
+  const riseStyle = useSheetRise(visible);
 
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="fade"
       onRequestClose={onClose}
     >
       <Pressable
@@ -54,6 +58,7 @@ export default function ReactorsSheet({
         accessibilityLabel="Kapat"
       >
         {/* İçerideki dokunuşlar arka plana geçip pencereyi kapatmasın. */}
+        <Animated.View style={riseStyle}>
         <Pressable
           style={{ padding: 12, paddingBottom: insets.bottom + 12 }}
           onPress={() => undefined}
@@ -78,6 +83,7 @@ export default function ReactorsSheet({
             </Pressable>
           </GlassView>
         </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );

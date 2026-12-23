@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Alert, Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
@@ -51,6 +51,14 @@ export default function OwnRequestCard({ request, now, expanded, onToggle, onAct
 
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false); // gerekçe kutusu açık mı
+  // Revize (Eda, 23 Aralık): autoFocus, kart daha açılırken klavyeyi çağırıyordu; iOS alanı klavyenin üstüne
+  // kaydıramıyor, alan yarım kalıyordu. Kutu yerleştikten sonra odaklanılır.
+  const reasonRef = useRef<ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (!asking) return;
+    const timer = setTimeout(() => reasonRef.current?.focus(), 300);
+    return () => clearTimeout(timer);
+  }, [asking]);
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -211,8 +219,8 @@ export default function OwnRequestCard({ request, now, expanded, onToggle, onAct
                   onChangeText={setReason}
                   placeholder="Kısaca yaz, ekip yeniden baksın"
                   placeholderTextColor="#A9AFBA"
+                  ref={reasonRef}
                   multiline
-                  autoFocus
                   style={styles.reason}
                   accessibilityLabel="Gerekçe"
                 />

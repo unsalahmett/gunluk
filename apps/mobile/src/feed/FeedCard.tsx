@@ -38,7 +38,8 @@ export default function FeedCard({ entry, today }: FeedCardProps) {
   const meta =
     entry.source === 'live'
       ? (entry.squadName ?? '')
-      : [entry.squadName, entry.iterationName, when].filter(Boolean).join(' · ');
+      : // Revize (Şükran/Eda, 23 Aralık): iterasyon/sprint adı kartlardan çıkarıldı.
+        [entry.squadName, when].filter(Boolean).join(' · ');
   const content = (
     <>
       <View style={styles.header}>

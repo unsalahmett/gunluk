@@ -92,7 +92,9 @@ export default function RecordTodaySection({ today, canRecord }: { today: string
           <Text style={styles.eyebrow}>{offDay ? 'BUGÜNÜN SAYFASI · PROGRAM DIŞI' : 'BUGÜNÜN SAYFASI'}</Text>
         </View>
         <Text style={styles.title}>{title}</Text>
-        <Text style={styles.hint}>{hint}</Text>
+        <Text style={styles.hint} numberOfLines={2}>
+          {hint}
+        </Text>
         <Animated.View style={[styles.cta, { transform: [{ rotate }] }]}>
           <Icon name="pencil" color={RENK.turuncuUstu} size={16} />
           <Text style={styles.ctaText}>Günlüğe yaz</Text>
@@ -104,9 +106,11 @@ export default function RecordTodaySection({ today, canRecord }: { today: string
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 28,
-    padding: 20,
-    gap: 8,
+    // Revize (Şükran, 23 Aralık): kart çok büyüktü ve + düğmesiyle neredeyse aynı işi görüyor; hızlı kayıt için
+    // kalıyor ama daha küçük: daha az boşluk, küçük başlık, iki satırla sınırlı açıklama, kısa düğme.
+    borderRadius: 24,
+    padding: 16,
+    gap: 6,
     marginTop: 10,
     backgroundColor: RENK.card,
     borderWidth: 1.5,
@@ -138,17 +142,19 @@ const styles = StyleSheet.create({
     backgroundColor: RENK.yumusak,
   },
   eyebrow: { fontFamily: FONT.black, fontSize: 11, lineHeight: 14, letterSpacing: 0.7, color: RENK.baglanti },
-  title: { fontFamily: FONT.black, fontSize: 24, lineHeight: 30, letterSpacing: -0.3, color: RENK.metin, marginTop: 2 },
-  hint: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: RENK.ikincil },
+  title: { fontFamily: FONT.black, fontSize: 19, lineHeight: 24, letterSpacing: -0.2, color: RENK.metin, marginTop: 2 },
+  hint: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: RENK.ikincil },
   cta: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 52,
-    borderRadius: 26,
-    marginTop: 8,
+    alignSelf: 'flex-start',
+    height: 42,
+    paddingHorizontal: 18,
+    borderRadius: 21,
+    marginTop: 6,
     backgroundColor: RENK.vurgu,
   },
-  ctaText: { fontFamily: FONT.bold, fontSize: 16, color: RENK.turuncuUstu },
+  ctaText: { fontFamily: FONT.bold, fontSize: 15, color: RENK.turuncuUstu },
 });

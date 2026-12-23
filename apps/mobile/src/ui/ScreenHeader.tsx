@@ -14,6 +14,8 @@ type ScreenHeaderProps = {
   subtitleTestID?: string;
   /** Başlık sığmazsa kaç satıra insin (Bugün'deki selamlama için 2). Düğmeler hep ilk satırla hizalı kalır. */
   titleLines?: number;
+  /** Başlığın hemen sağında duran küçük öğe (Bugün'de saate göre güneş/ay). */
+  titleAccessory?: ReactNode;
 };
 
 /**
@@ -21,13 +23,22 @@ type ScreenHeaderProps = {
  * Alt bardaki dört sekme (Bugün, Akış, Topluluk, Stüdyo) bunu kullanır; başlık boyu, satır yüksekliği ve sağdaki düğmeler her sekmede aynı kalsın
  * diye ekranlar kendi başlık stilini yazmaz.
  */
-export default function ScreenHeader({ title, subtitle, right, subtitleTestID, titleLines = 1 }: ScreenHeaderProps) {
+export default function ScreenHeader({ title, subtitle, right, subtitleTestID, titleLines = 1, titleAccessory }: ScreenHeaderProps) {
   return (
     <View>
       <View style={styles.row}>
-        <Text style={styles.title} accessibilityRole="header" numberOfLines={titleLines}>
-          {title}
-        </Text>
+        {titleAccessory ? (
+          <View style={styles.titleRow}>
+            <Text style={[styles.title, styles.titleShrink]} accessibilityRole="header" numberOfLines={titleLines}>
+              {title}
+            </Text>
+            <View style={styles.accessory}>{titleAccessory}</View>
+          </View>
+        ) : (
+          <Text style={styles.title} accessibilityRole="header" numberOfLines={titleLines}>
+            {title}
+          </Text>
+        )}
         {right}
         <HeaderActions />
       </View>
@@ -42,7 +53,13 @@ export default function ScreenHeader({ title, subtitle, right, subtitleTestID, t
 
 const styles = StyleSheet.create({
   // Düğmeler başlığın ilk satırıyla aynı hizada: başlık satırı (36) 44'lük düğme yüksekliğinde ortalanır.
-  row: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, minHeight: HEADER_BUTTON_SIZE },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 10,
+    minHeight: HEADER_BUTTON_SIZE,
+  },
   title: {
     flex: 1,
     minWidth: 0,
@@ -53,6 +70,15 @@ const styles = StyleSheet.create({
     letterSpacing: -0.96,
     color: RENK.metin,
   },
+  titleRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  titleShrink: { flex: 0, flexShrink: 1 },
+  accessory: { paddingTop: (HEADER_BUTTON_SIZE - 36) / 2 + 1 },
   subtitle: {
     marginTop: 4,
     fontSize: 13,

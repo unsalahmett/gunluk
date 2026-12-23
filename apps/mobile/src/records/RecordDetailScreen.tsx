@@ -118,10 +118,11 @@ export default function RecordDetailScreen({ recordId, onLoaded, canFeature = fa
   const placed = new Set((blocks ?? []).flatMap((block) => (block.type === 'image' ? [block.position] : [])));
   const programDay = formatProgramDay(record.programDay);
   // Tasarımdaki tek bilgi satırı: "Perşembe, 3 Aralık 14:30 · 12. gün · Sprint 1". Boş olan parça atlanır.
-  const metaParts = [formatCreatedAt(record.createdAt), programDay, record.sprintName];
+  // Revize (Şükran/Eda, 23 Aralık): "Sprint 5" kullanıcıya bir şey anlatmıyordu; bilgi satırından çıkarıldı.
+  const metaParts = [formatCreatedAt(record.createdAt), programDay];
   const metaLine = metaParts.filter((part): part is string => Boolean(part)).join(' · ');
   // Ekran okuyucu sprint adını "Sprint: …" diye okur (#62'deki gibi).
-  const metaLabel = [metaParts[0], metaParts[1], record.sprintName ? `Sprint: ${record.sprintName}` : null]
+  const metaLabel = [metaParts[0], metaParts[1]]
     .filter((part): part is string => Boolean(part))
     .join(', ');
 

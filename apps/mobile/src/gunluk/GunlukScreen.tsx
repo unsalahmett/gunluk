@@ -306,7 +306,19 @@ export default function GunlukScreen() {
   const awayFromToday =
     picking || (expanded ? monthOf(today).month !== month.month || monthOf(today).year !== month.year : mondayOf(shownSelected) !== mondayOf(today));
   useEffect(() => {
-    pager.setState({ canTurn, turnPage, canTurnMonth, turnMonth: goToMonth, reduced, width: pageWidth });
+    pager.setState({
+      canTurn,
+      turnPage,
+      canTurnMonth,
+      turnMonth: goToMonth,
+      expanded,
+      expand: () => {
+        if (!reduced) LayoutAnimation.configureNext(LAYER_SPRING);
+        setExpanded(true);
+      },
+      reduced,
+      width: pageWidth,
+    });
   });
   // Sayfa çevirme ipucu: takvim ilk kez yüklenince bir kez. Veri sonradan yeniden yüklense de başlamış ipucu iptal
   // olmaz; "gösterildi" ipucu oynayınca yazılır. Hareket azaltılmışsa gösterilmez.
@@ -375,6 +387,27 @@ export default function GunlukScreen() {
     onDeactivate: (event) => {
       if (event.canceled) pager.cancel();
       else pager.release(event.translationX, event.translationY, event.velocityX / 1000, event.velocityY / 1000);
+    },
+  });
+  // Revize (Şükran, 23 Aralık): takvimin altındaki tutamaç. Aşağı sürükleyince aylık takvim açılır, yukarı sürükleyince
+  // haftalığa döner. Kendi hareketi var: takvimin yaprak çevirme hareketinden önce yakalar (daha küçük eşik).
+  const expandedRef = useRef(expanded);
+  useEffect(() => {
+    expandedRef.current = expanded;
+  }, [expanded]);
+  const grabberPan = usePanGesture({
+    runOnJS: true,
+    activeOffsetY: [-4, 4],
+    onDeactivate: (event) => {
+      if (event.canceled) return;
+      const dy = event.translationY;
+      const vy = event.velocityY / 1000;
+      const open = dy > 24 || vy > 0.3;
+      const close = dy < -24 || vy < -0.3;
+      if ((open && !expandedRef.current) || (close && expandedRef.current)) {
+        if (!reduced) LayoutAnimation.configureNext(LAYER_SPRING);
+        setExpanded(open);
+      }
     },
   });
   // Günün içeriği (etkinlik ve kayıt listesi) sayfada nerede başlıyor; yapışkan şeritten gün seçilince oraya kayılır.
@@ -652,6 +685,18 @@ export default function GunlukScreen() {
             </Animated.View>
             </View>
             )}
+            {picking ? null : (
+              <GestureDetector gesture={grabberPan}>
+                <View
+                  testID="calendar-grabber"
+                  style={styles.grabberArea}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                >
+                  <View style={styles.grabber} />
+                </View>
+              </GestureDetector>
+            )}
           </Animated.View>
           </View>
           </GestureDetector>
@@ -850,6 +895,9 @@ type PageTurnState = {
   turnPage: (delta: number) => void;
   canTurnMonth: (delta: number) => boolean;
   turnMonth: (delta: number) => void;
+  /** Haftalık görünümde aşağı çekiş aylık takvimi açar (Revize, Şükran 23 Aralık). */
+  expanded: boolean;
+  expand: () => void;
   reduced: boolean;
   width: number;
 };
@@ -871,6 +919,8 @@ function createPageTurner(onPeek: (delta: number) => void, onAxis: (axis: 'x' | 
     turnPage: () => undefined,
     canTurnMonth: () => false,
     turnMonth: () => undefined,
+    expanded: false,
+    expand: () => undefined,
     reduced: false,
     width: 390,
   };
@@ -975,6 +1025,11 @@ function createPageTurner(onPeek: (delta: number) => void, onAxis: (axis: 'x' | 
     if (axis === 'y') {
       const direction = dy < 0 ? 1 : -1;
       const progress = Math.max(-1, Math.min(1, -dy / LIFT_DISTANCE));
+      // Haftalıkta aşağı çekiş yaprağı çevirmez, bırakınca aylık takvim açılır: yaprak yalnız hafifçe esner.
+      if (!state.expanded && direction < 0) {
+        lift.setValue(progress * 0.15);
+        return;
+      }
       lift.setValue(state.canTurnMonth(direction) ? progress : progress * 0.25);
       return;
     }
@@ -990,6 +1045,11 @@ function createPageTurner(onPeek: (delta: number) => void, onAxis: (axis: 'x' | 
     if (axis === null) axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
     if (axis === 'y') {
       const lifted = Math.abs(dy) > 36 || Math.abs(vy) > 0.35;
+      if (lifted && dy > 0 && !state.expanded) {
+        settleLift();
+        state.expand();
+        return;
+      }
       if (!lifted || dy === 0) settleLift();
       else finishLift(dy < 0 ? 1 : -1);
       return;
@@ -1466,6 +1526,9 @@ const styles = StyleSheet.create({
   // Katman sırası açıkça verilir: iOS'ta yaprağın 3B dönüşü (perspective) katmanları derinliğe göre sıralıyor, aynı
   // düzlemdeki arka sayfa yaprağın önüne geçip takvimi örtüyordu. zIndex iOS'ta katman derinliği (zPosition) olur.
   leaf: { zIndex: 2 },
+  // Alt kenardaki tutamaç: iOS sayfalarındaki gibi kısa, yuvarlak çizgi; dokunma alanı çizgiden geniş.
+  grabberArea: { alignItems: 'center', justifyContent: 'center', height: 22, marginTop: 2, marginBottom: -6 },
+  grabber: { width: 40, height: 5, borderRadius: 2.5, backgroundColor: RENK.cizgi },
   dropLeaf: { position: 'absolute', top: 0, left: 0, right: 0, bottom: BACK_SHEET, overflow: 'hidden', zIndex: 3 },
   calendarShadow: {
     position: 'absolute',

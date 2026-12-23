@@ -74,6 +74,7 @@ export default function GlassSearchBar({ value, onChangeText, placeholder, testI
           autoFocus={autoFocus}
           onBlur={() => setFocused(false)}
           returnKeyType="search"
+          submitBehavior="blurAndSubmit"
           autoCorrect={false}
           accessibilityLabel={placeholder}
           style={styles.input}

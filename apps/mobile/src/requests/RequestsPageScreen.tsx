@@ -97,6 +97,11 @@ export default function RequestsPageScreen() {
   useEffect(() => {
     loadTypes();
   }, [loadTypes]);
+  // Revize (Eda, 23 Aralık): liste yalnız useReloadOnFocus'a bağlıydı; o ilk odaklanmada çalışmadığı için sayfa ilk
+  // açılışta sonsuza kadar yükleniyor, ancak talep gönderince (loadList) doluyordu. İlk yükleme burada yapılır.
+  useEffect(() => {
+    loadList();
+  }, [loadList]);
   useReloadOnFocus(loadList);
 
   const goTab = (index: number) => {
@@ -296,7 +301,8 @@ const styles = StyleSheet.create({
   countTextSelected: { color: '#B85A0C' },
   indicator: { position: 'absolute', bottom: -1, height: 3, borderRadius: 3, backgroundColor: RENK.turuncuKoyu },
   pager: { flex: 1 },
-  page: { padding: 16, paddingBottom: 48 },
+  // Klavye açıkken son karttaki gerekçe kutusu da klavyenin üstüne kayabilsin diye altta boşluk.
+  page: { padding: 16, paddingBottom: 160 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   emptyText: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: RENK.ikincil, textAlign: 'center', paddingVertical: 32 },
 });

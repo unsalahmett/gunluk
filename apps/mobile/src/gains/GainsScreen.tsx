@@ -50,7 +50,7 @@ export default function GainsScreen() {
     const built = buildPeriods(sprints.data, today);
     return [...built.filter((item) => item.key === ALL_PERIOD_KEY), ...built.filter((item) => item.key !== ALL_PERIOD_KEY)];
   }, [sprints.data, sprints.failed, today]);
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const selectedKey = ALL_PERIOD_KEY;
   const period = periods ? (periods.find((item) => item.key === selectedKey) ?? periods[0]) : null;
 
   const gains = useAsyncData(fetchAllGains);
@@ -114,33 +114,7 @@ export default function GainsScreen() {
           contentContainerStyle={styles.content}
           refreshControl={<RefreshControl refreshing={gains.refreshing} onRefresh={gains.refresh} tintColor={RENK.metin} colors={[RENK.metin]} />}
         >
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.chipScroll}
-            contentContainerStyle={styles.chipRow}
-            accessibilityRole="radiogroup"
-            accessibilityLabel="Dönem"
-            testID="gains-period"
-          >
-            {periods.map((item) => {
-              const active = item.key === period.key;
-              const label = item.key === ALL_PERIOD_KEY ? 'Tümü' : item.label === 'Bu sprint' ? 'Bu sprint' : item.name;
-              return (
-                <Pressable
-                  key={item.key}
-                  testID={`gains-period-${item.key}`}
-                  onPress={() => setSelectedKey(item.key)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: active }}
-                  accessibilityLabel={item.label}
-                  style={[styles.chip, active && { backgroundColor: squad.soft, borderColor: squad.color }]}
-                >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          {/* Revize (Şükran/Eda, 23 Aralık): sprint süzgeci ("Tümü / Sprint 5") kaldırıldı; sayfa hep tüm kazanımları gösterir. */}
 
           {days.length === 0 ? (
             <GlassView variant="flat" radius={28} style={styles.emptyCard}>
@@ -148,7 +122,7 @@ export default function GainsScreen() {
                 <Icon name="star" color={KIND_STYLES.experience.color} size={24} bold />
               </View>
               <Text style={styles.emptyTitle}>{period.key === ALL_PERIOD_KEY ? 'Kazanımların burada birikecek' : 'Bu dönemde kazanım yok'}</Text>
-              <Text style={styles.emptyBody}>Kaydına “Bu kayıttan ne kazandın?” satırını ekledikçe burada toplanır.</Text>
+              <Text style={styles.emptyBody}>Kayıtlarına yazdığın kazanımlar burada toplanır.</Text>
             </GlassView>
           ) : (
             <>

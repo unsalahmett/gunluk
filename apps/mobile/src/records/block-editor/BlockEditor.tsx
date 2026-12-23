@@ -41,7 +41,6 @@ import { BODY_MAX_LENGTH, formatCount, hasContent, isNearLimit, type SaveFailure
 import { kindGroupOf, PICKABLE_KINDS, type PickableKind, type RecordKind } from '../record-types';
 import EditorImage from './EditorImage';
 import FormatToolbar from './FormatToolbar';
-import GainField from './GainField';
 import { bodyOfBlocks, fromStoredBlocks, toStoredBlocks, type EditorBlock, type StoredBlock } from './blocks-json';
 import { draftHasContent, type Draft, type DraftBlock } from './draft-data';
 import { clearDraft, saveDraft } from './draft-store';
@@ -191,7 +190,7 @@ export default function BlockEditor({ edit, onCreate, onCreated, draft, draftUse
   const insets = useSafeAreaInsets();
   const [now] = useState(() => whenLabel(edit ? new Date(edit.createdAt) : new Date()));
   const [title, setTitle] = useState(edit?.title ?? draft?.title ?? '');
-  const [gain, setGain] = useState(edit?.gain ?? draft?.gain ?? '');
+  const [gain] = useState(edit?.gain ?? draft?.gain ?? '');
   // Görseller kaydın klasörüne yüklenir (yeni kayıtta form açılınca üretilen kimlikle); düzenlemede kayda bağlı olanlar yüklenmiş başlar.
   const [entryId] = useState(() => edit?.id ?? uuid.v4());
   const uploads = useEntryImageUploads(entryId, edit?.images);
@@ -740,10 +739,8 @@ export default function BlockEditor({ edit, onCreate, onCreated, draft, draftUse
             {imageCount}/{maxImages}
           </Text>
         </Pressable>
-        {/* Kazanım (R · T-09): yeni kayıtta ve düzenlemede; Deneyim ve öğrenme türünde açık ve vurgulu. */}
-        {kind !== null ? (
-          <GainField value={gain} onChange={setGain} emphasized={kindGroupOf(kind) === 'experience'} onFocus={() => setFocusedId(null)} />
-        ) : null}
+        {/* Revize (Şükran, 23 Aralık): "Bu kayıttan ne kazandın?" alanı kaldırıldı; başlık zaten aynı işi görüyor.
+            Daha önce yazılmış kazanım düzenlemede korunur (gain state'i kayda aynen yazılır). */}
         {uploads.notice ? <Text style={styles.notice}>{uploads.notice}</Text> : null}
         {imagesWaiting && limitsFailed ? (
           <Pressable testID="editor-images-retry" onPress={() => void reloadLimits()} accessibilityRole="button" hitSlop={10}>

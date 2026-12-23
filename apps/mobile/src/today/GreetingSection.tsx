@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { squadIdentity } from '../feed/squad-identity';
 import { RENK } from '../giris/tema';
+import { isIstanbulNight } from '../lib/istanbul-time';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
 import Icon from '../ui/Icon';
@@ -23,12 +24,18 @@ export default function GreetingSection({ right }: { right?: ReactNode }) {
   const load = useCallback(() => fetchGreeting(), []);
   const { data, failed, reload } = useSectionData(load);
   const line = useGreetingLine();
+  const sky = useSky();
   const squad = squadIdentity(data?.squadName ?? null);
 
   return (
     <TodaySection testID="today-greeting" failed={failed && !data} onRetry={reload}>
       <View style={styles.wrap}>
-        <ScreenHeader title={data?.firstName ? `Selam, ${data.firstName}.` : 'Selam.'} titleLines={2} right={right} />
+        <ScreenHeader
+          title={data?.firstName ? `Selam, ${data.firstName}.` : 'Selam.'}
+          titleAccessory={<Icon name={sky} color={RENK.vurgu} size={34} />}
+          titleLines={2}
+          right={right}
+        />
         {/* Cümle sırası cihazdan okunana dek boş satır: başlık altındaki yer kaymasın. */}
         <Text style={styles.line} testID="today-greeting-line">
           {line ?? ' '}
@@ -40,7 +47,7 @@ export default function GreetingSection({ right }: { right?: ReactNode }) {
             ) : (
               <Chip testID="today-program-day" icon="calendar" label="Program dışı gün" muted />
             )}
-            {data.sprintName ? <Chip testID="today-sprint" icon="flag" label={data.sprintName} /> : null}
+            {/* Revize (Şükran/Eda, 23 Aralık): sprint etiketi kaldırıldı. */}
             {data.squadName ? (
               <View testID="today-squad" style={[styles.chip, { backgroundColor: squad?.soft ?? RENK.bgMuted }]}>
                 <View style={[styles.dot, { backgroundColor: squad?.color ?? RENK.pasifIkon }]} />
@@ -54,6 +61,19 @@ export default function GreetingSection({ right }: { right?: ReactNode }) {
       </View>
     </TodaySection>
   );
+}
+
+/**
+ * Revize (Şükran, 23 Aralık): selamlamanın yanında saate göre gökyüzü: 06.00–19.00 güneş, 19.00–06.00 ay. İkon, alttaki sekmeyle aynı çizim.
+ * Saat kuralı alttaki "Bugün" sekmesiyle aynıdır (isIstanbulNight); dakikada bir bakılır.
+ */
+function useSky(): 'sun' | 'moon' {
+  const [night, setNight] = useState(() => isIstanbulNight(new Date().toISOString()));
+  useEffect(() => {
+    const timer = setInterval(() => setNight(isIstanbulNight(new Date().toISOString())), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  return night ? 'moon' : 'sun';
 }
 
 const GREETING_TURN_KEY = 'gunluk.greetingTurn';
@@ -108,7 +128,12 @@ function Chip({ icon, label, muted, testID }: { icon: 'calendar' | 'flag'; label
 
 const styles = StyleSheet.create({
   wrap: { gap: 4 },
-  line: { fontFamily: FONT.medium, fontSize: 15, lineHeight: 20, color: RENK.ikincil },
+  line: {
+    fontFamily: FONT.medium,
+    fontSize: 15,
+    lineHeight: 20,
+    color: RENK.ikincil,
+  },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   chip: {
     flexDirection: 'row',
